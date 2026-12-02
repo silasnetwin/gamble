@@ -1341,13 +1341,13 @@ table{width:100%;border-collapse:collapse}td,th{padding:8px 6px;text-align:left;
  .app{padding:14px;gap:10px}
  .top{align-items:flex-start}
  .top-actions{justify-content:flex-start}
- .panel{max-width:96vw}
+ .panel{max-width:96vw;width:calc(100vw - 16px)}
 }
 @media (max-width: 700px){
  h1{font-size:20px;letter-spacing:.1em}
  .top{flex-direction:column;align-items:stretch}
  .top-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
- .top-actions button{width:100%;padding:10px 6px;font-size:13px;min-height:44px}
+ .top-actions button{width:100%;padding:10px 8px;font-size:13px;min-height:44px}
  .stat b{font-size:18px}
  .reels{gap:5px;padding:8px;border-radius:14px}
  .reel{--ch:clamp(56px,16vw,92px)}
@@ -1361,22 +1361,29 @@ table{width:100%;border-collapse:collapse}td,th{padding:8px 6px;text-align:left;
  .big-inner{padding:22px 16px}
 }
 @media (max-width: 480px){
- .app{padding:10px}
+ .app{padding:12px}
  .logo svg{width:min(240px,78vw)}
- .top-actions{grid-template-columns:repeat(2,minmax(0,1fr))}
- .stats{grid-template-columns:repeat(2,1fr)}
+ .top-actions{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .top-actions button{min-height:44px;font-size:14px}
+ .stats{grid-template-columns:repeat(2,1fr);gap:8px}
  .stat b{font-size:17px}
- .reels{gap:4px;padding:6px}
- .reel{--ch:clamp(52px,17vw,78px)}
- button{padding:8px 12px;min-height:38px}
- .betbox{gap:6px}
- .betbox button{padding:8px 10px}
+ .reels{gap:4px;padding:8px}
+ .reel{--ch:clamp(56px,18vw,84px)}
+ button{padding:10px 12px;min-height:44px}
+ .betbox{gap:8px;flex-wrap:wrap}
+ .betbox button{min-width:44px;min-height:44px;padding:10px 12px}
+ .bar{gap:10px}
+ .bar>div{gap:8px}
+ .spin{min-height:52px;font-size:18px}
  .big h2{letter-spacing:.03em}
  .big p{margin:10px 0 6px}
  .panel-head h3{font-size:20px}
- #dlgChat .chat-form{padding:0 12px 16px}
+ #dlgChat .chat-form{padding:0 12px calc(16px + env(safe-area-inset-bottom,0px))}
  #dlgChat .chat-log{padding:4px 0 12px}
  .con{width:100vw;border-left:0}
+ .con .close,.con button{min-height:44px}
+ .con input,.con select,.con textarea{min-height:44px}
+ .msg-hover-bar button,.react-chip{min-height:36px}
 }
 @media (min-width: 1400px){
  .app{max-width:1120px}
@@ -1800,7 +1807,7 @@ body.design-new .big.mega .big-badge,body.design-new .big.epic .big-badge{border
   body.design-new .app{padding:18px 14px 26px;gap:13px}
   body.design-new .top{gap:12px}
   body.design-new .top-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));justify-content:stretch;gap:7px;overflow:visible;padding:2px 0 4px}
-  body.design-new .top-actions button{width:auto;min-width:0;min-height:38px;flex:none;padding:6px 5px;font-size:11px}
+  body.design-new .top-actions button{width:auto;min-width:0;min-height:44px;flex:none;padding:8px 6px;font-size:12px}
   body.design-new .bar.card{grid-template-columns:1fr auto;gap:10px}
   body.design-new .bar>div:nth-child(2){grid-column:1;grid-row:2}
   body.design-new button.spin{grid-column:2;grid-row:1 / span 2;min-width:120px}
@@ -1811,18 +1818,20 @@ body.design-new .big.mega .big-badge,body.design-new .big.epic .big-badge{border
   body.design-new .app{padding:14px 10px 22px}
   body.design-new .logo svg{width:min(230px,65vw)}
   body.design-new .top-actions{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
-  body.design-new .top-actions button{min-height:38px;font-size:12px}
+  body.design-new .top-actions button{min-height:44px;font-size:13px}
   body.design-new .stats.card{padding:8px;gap:6px}
   body.design-new .stat{min-height:70px;padding:9px}
   body.design-new .stat b{font-size:17px}
   body.design-new .reels{padding:7px;gap:4px}
   body.design-new .reel{--ch:clamp(52px,16vw,72px)}
   body.design-new .bar.card{padding:10px;grid-template-columns:minmax(0,1fr) 108px;gap:8px}
-  body.design-new .betbox{gap:5px}
+  body.design-new .betbox{gap:6px}
   body.design-new .betbox b{min-width:48px;font-size:15px}
-  body.design-new #bm,body.design-new #bp{width:32px;min-width:32px;height:34px}
-  body.design-new #bMax{padding:7px 9px}
-  body.design-new button.spin{min-width:108px;padding:10px 12px}
+  body.design-new #bm,body.design-new #bp{width:44px;min-width:44px;height:44px}
+  body.design-new #bMax{padding:10px 10px;min-height:44px}
+  body.design-new #bTurbo,body.design-new #bAuto{min-height:44px;padding:10px 12px}
+  body.design-new button.spin{min-width:108px;padding:12px 12px;min-height:52px}
+  body.design-new .betbox #bm,body.design-new .betbox #bp{width:44px!important;min-width:44px!important;height:44px!important}
   body.design-new .hint{gap:6px 9px;font-size:10px}
 }
 body.design-new .cell.t-bar svg{transform:scale(1.13)}
