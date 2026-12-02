@@ -317,7 +317,7 @@ async function mcpExec(cmd, args={}){
       await new Promise(r=>setTimeout(r,0));
     }
     ui(); save();
-    return {ok:true, done, totalWon, totalWagered, hits, best, elapsedMs:Date.now()-t0, state:mcpState()};
+    clog(`MCP Spin: ${fmt(done)} Spins, Gewinn ${fmt(totalWon)}, Hits ${fmt(hits)}`,"ok"); clog(`MCP Spin: ${fmt(done)} Spins, Gewinn ${fmt(totalWon)}, Hits ${fmt(hits)}`,"ok"); return {ok:true, done, totalWon, totalWagered, hits, best, elapsedMs:Date.now()-t0, state:mcpState()};
   }
   throw new Error("Unbekannter Befehl: "+cmd);
 }
@@ -366,7 +366,7 @@ function mcpCopyConfig(){
   const cfg = { mcp: { servers: { "golden-spin": { type:"local", command:["node", mcpPath] } } } };
   const txt = JSON.stringify(cfg, null, 2);
   const ta=$("mcpConfig"); if(ta) ta.value = txt;
-  navigator.clipboard?.writeText(txt).then(()=>clog("MCP Config kopiert.","ok")).catch(()=>clog("Config in Textfeld angezeigt (Kopieren fehlgeschlagen).","warn"));
+  navigator.clipboard?.writeText(txt).then(()=>clog("MCP Config kopiert.","ok")).catch(()=>clog("Config im Textfeld angezeigt (Kopieren nicht möglich).","warn"));
 }
 const _mcpC=$("mcpConnect"); if(_mcpC) _mcpC.onclick=()=>{ if(!admin){ clog("Gesperrt - zuerst /login","err"); return; } mcpConnectToggle(); };
 const _mcpCopy=$("mcpCopy"); if(_mcpCopy) _mcpCopy.onclick=mcpCopyConfig;
@@ -403,7 +403,7 @@ async function changePasswordFromSettings(){
  const btn=$("setPwBtn"); if(btn){ btn.disabled=true; btn.textContent="Speichere..."; }
  const {error}=await sb.auth.updateUser({password:p1});
  if(btn){ btn.disabled=false; btn.textContent="Passwort speichern"; }
- if(error){ if(msg) msg.textContent=error.message; await uiAlert(error.message); return; }
+ if(error){ if(msg) msg.textContent=error.message; await uiAlert(friendlyErr(error)); return; }
  if($("setPw1")) $("setPw1").value=""; if($("setPw2")) $("setPw2").value="";
  if(msg) msg.textContent="Passwort wurde geändert.";
  SND.success(); await uiAlert("Passwort erfolgreich geändert.");
@@ -426,6 +426,7 @@ function sbReady(){ if(sb) return true; const msg = "Supabase ist noch nicht kon
 function esc(s=""){ return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c])); }
 function escAttr(s=""){ return esc(s).replace(/`/g,"&#96;"); }
 function openImage(url){ if(!url) return; const v=$("imgViewer"),img=$("imgViewerImg"); if(!v||!img) return; img.src=url; if(!v.open) v.showModal(); }
+function friendlyErr(e, fallback="Unbekannter Fehler"){ const msg=String(e?.message||e||fallback); if(!navigator.onLine) return "Keine Internetverbindung."; if(/Failed to fetch|NetworkError|Load failed/i.test(msg)) return "Netzwerkfehler – bitte Verbindung prüfen."; return msg; }
 function uiAlert(msg){ return new Promise(res=>{ const m=$("uiModal"), t=$("uiModalMsg"), ok=$("uiModalOk"), ca=$("uiModalCancel"); if(!m){ alert(String(msg)); return res(); } t.textContent=String(msg??""); ca.style.display="none"; ok.textContent="OK"; if(!m.open) m.showModal(); const close=()=>{ if(m.open) m.close(); ok.onclick=null; ca.onclick=null; m.onclick=null; document.removeEventListener("keydown",kd); res(); }; const kd=e=>{ if(e.key==="Escape"||e.key==="Enter"){ e.preventDefault(); close(); } }; ok.onclick=close; m.onclick=e=>{ if(e.target===m) close(); }; document.addEventListener("keydown",kd); ok.focus(); }); }
 function uiConfirm(msg){ return new Promise(res=>{ const m=$("uiModal"), t=$("uiModalMsg"), ok=$("uiModalOk"), ca=$("uiModalCancel"); if(!m){ return res(confirm(String(msg))); } t.textContent=String(msg??""); ca.style.display=""; ok.textContent="Best\u00e4tigen"; if(!m.open) m.showModal(); const done=v=>{ if(m.open) m.close(); ok.onclick=ca.onclick=null; m.onclick=null; document.removeEventListener("keydown",kd); res(v); }; const kd=e=>{ if(e.key==="Escape"){ e.preventDefault(); done(false); } if(e.key==="Enter"){ e.preventDefault(); done(true); } }; ok.onclick=()=>done(true); ca.onclick=()=>done(false); m.onclick=e=>{ if(e.target===m) done(false); }; document.addEventListener("keydown",kd); ok.focus(); }); }
 function fmtNum(n){ return fmt(Math.floor(Number(n)||0)); }
@@ -455,7 +456,7 @@ function renderAuth(){
 }
 function setRemember(prefix){const el=$(prefix+"Remember");rememberMe=!!(el?el.checked:rememberMe);localStorage.setItem(REMEMBER_KEY,rememberMe?"1":"0")}
 async function register(prefix="auth"){ if(!sbReady()) return; setRemember(prefix); const email=$(prefix+"Email").value.trim(), password=$(prefix+"Pass").value; if(!email||!email.includes("@")){ await uiAlert("Bitte eine gültige E-Mail eingeben."); return; } if(!password||password.length<6){ await uiAlert("Passwort muss mindestens 6 Zeichen haben."); return; } const {data,error}=await sb.auth.signUp({email,password}); if(error) { await uiAlert(error.message + "\n\nPrüfe in Supabase: Authentication > Providers > Email ist aktiviert und Anonymous Sign-Ins ist nicht versehentlich der genutzte Flow."); return; } if(data?.session){ await refreshAuth(); return; } await uiAlert("Registriert. Prüfe ggf. deine E-Mail-Bestätigung und logge dich dann ein."); await refreshAuth(); }
-async function login(prefix="auth"){ if(!sbReady()) return; setRemember(prefix); const email=$(prefix+"Email").value.trim(), password=$(prefix+"Pass").value; if(!email||!password){ await uiAlert("Bitte E-Mail und Passwort eingeben."); return; } const {error}=await sb.auth.signInWithPassword({email,password}); if(error){ await uiAlert(error.message); return; } await refreshAuth(); }
+async function login(prefix="auth"){ if(!sbReady()) return; setRemember(prefix); const email=$(prefix+"Email").value.trim(), password=$(prefix+"Pass").value; if(!email||!password){ await uiAlert("Bitte E-Mail und Passwort eingeben."); return; } const {error}=await sb.auth.signInWithPassword({email,password}); if(error){ await uiAlert(friendlyErr(error)); return; } await refreshAuth(); }
 async function logout(){ if(!sb) return; await sb.auth.signOut(); currentUser=null; profile=null; admin=false; god=false; force=null; renderAuth(); renderProfile(); updateGate(); conSync(); ui(); }
 
 async function loadProfile(){ if(!sb||!currentUser) { admin=false; return; } const {data} = await sb.from("profiles").select("*").eq("id", currentUser.id).maybeSingle();
@@ -482,9 +483,9 @@ async function loadProfile(){ if(!sb||!currentUser) { admin=false; return; } con
 }
 function profileStats(){ return { level:S.level, xp:S.xp, balance:S.balance, invested:S.stats.wagered, revenue:S.stats.won, best_win:S.stats.best, spins:S.stats.spins, playtime_ms:Math.floor(S.stats.playtimeMs||0) }; }
 async function syncProfile(){ if(!sbReady()||!currentUser) { await uiAlert("Bitte zuerst einloggen."); return; } const patch={ ...profileStats(), updated_at:new Date().toISOString() };
-  const {error}=await sb.from("profiles").update(patch).eq("id",currentUser.id); if(error){ await uiAlert(error.message); return; } await loadProfile(); renderProfile(); clog("Profil synchronisiert.","ok"); }
+  const {error}=await sb.from("profiles").update(patch).eq("id",currentUser.id); if(error){ await uiAlert(friendlyErr(error)); return; } await loadProfile(); renderProfile(); clog("Profil synchronisiert.","ok"); }
 
-async function uploadAsset(file, kind){ if(!sbReady()||!currentUser||!file) return null; const ext=(file.name.split(".").pop()||"png").toLowerCase(); const path=`${currentUser.id}/${kind}-${Date.now()}.${ext}`; const {error}=await sb.storage.from("profiles").upload(path,file,{upsert:true}); if(error){ await uiAlert(error.message); return null; } const {data}=sb.storage.from("profiles").getPublicUrl(path); return data.publicUrl; }
+async function uploadAsset(file, kind){ if(!sbReady()||!currentUser||!file) return null; const ext=(file.name.split(".").pop()||"png").toLowerCase(); const path=`${currentUser.id}/${kind}-${Date.now()}.${ext}`; const {error}=await sb.storage.from("profiles").upload(path,file,{upsert:true}); if(error){ await uiAlert(friendlyErr(error)); return null; } const {data}=sb.storage.from("profiles").getPublicUrl(path); return data.publicUrl; }
 
 function renderProfile(){
   const box=$("profileBox"); if(!box) return;
@@ -543,7 +544,7 @@ async function saveProfile(){ if(!sbReady()||!currentUser) return; const fx=$("p
   if(af) { const u=await uploadAsset(af,"avatar"); if(u) avatar_url=u; }
   if(bf) { const u=await uploadAsset(bf,"banner"); if(u) banner_url=u; }
   const patch={ username:$("pUser").value.trim().toLowerCase().replace(/[^a-z0-9_]/g,"").slice(0,24), display_name:$("pName").value.trim().slice(0,24), bio:$("pBio").value.trim().slice(0,160), name_effect:fx, is_public:$("pPriv").value==="public", show_balance:$("pShowBal").checked, show_stats:$("pShowStats").checked, avatar_url, banner_url, ...profileStats(), best_win:S.stats.best, spins:S.stats.spins, updated_at:new Date().toISOString() };
-  const {error}=await sb.from("profiles").update(patch).eq("id",currentUser.id); if(error){ await uiAlert(error.message); return; } await loadProfile(); renderProfile(); clog("Profil gespeichert.","ok"); }
+  const {error}=await sb.from("profiles").update(patch).eq("id",currentUser.id); if(error){ await uiAlert(friendlyErr(error)); return; } await loadProfile(); renderProfile(); clog("Profil gespeichert.","ok"); }
 function copyProfileLink(){ if(!profile?.username) return; const url = location.protocol.startsWith('http') ? (location.origin + '/@' + encodeURIComponent(profile.username)) : (location.href.split('?')[0] + '?u=' + encodeURIComponent(profile.username)); navigator.clipboard?.writeText(url).then(()=>clog("Profil-Link kopiert: "+url,"ok")).catch(()=>prompt('Profil-Link:',url)); }
 async function openPublicProfile(username){
   if(!sbReady()){ $("dlgUser").showModal(); return; }
@@ -661,14 +662,14 @@ async function loadChat(){ if(!sb) { const box=$("chatLog"); if(box){ box.innerH
 }
 function subscribeChat(){ if(!sb||chatSub) return; chatSub = sb.channel("public:messages").on("postgres_changes",{event:"*",schema:"public",table:"messages"}, async ()=>{ loadChat(); }).on("postgres_changes",{event:"*",schema:"public",table:"message_reactions"}, async ()=>{ loadChat(); }).subscribe(); }
 async function sendChat(content, win){ if(!sbReady()||!currentUser) { await uiAlert("Bitte zuerst einloggen."); return; } const payload={ user_id:currentUser.id, content:content.slice(0,300), win_amount:win?.amount||null, win_mult:win?.mult||null };
-  const {error}=await sb.from("messages").insert(payload); if(error){ await uiAlert(error.message); return; } $("chatInput").value=""; loadChat(); }
+  const {error}=await sb.from("messages").insert(payload); if(error){ await uiAlert(friendlyErr(error)); return; } $("chatInput").value=""; loadChat(); }
 async function editMsg(kind,id,prev=''){
   if(!sbReady()||!currentUser) return;
   const table=kind==='dm'?'dm_messages':'messages';
   const cur = prompt('Nachricht bearbeiten:', prev); if(cur===null) return;
   const text=cur.trim(); if(!text) return;
   const {error}=await sb.from(table).update({content:text.slice(0, kind==='dm'?500:300), edited_at:new Date().toISOString(), deleted:false}).eq('id',id).eq(kind==='dm'?'sender_id':'user_id', currentUser.id);
-  if(error){ await uiAlert(error.message); return; }
+  if(error){ await uiAlert(friendlyErr(error)); return; }
   kind==='dm' ? (dmFriend&&loadDm(dmFriend)) : loadChat();
 }
 async function deleteMsg(kind,id,purge=false){
@@ -678,7 +679,7 @@ async function deleteMsg(kind,id,purge=false){
   const ownerCol=kind==='dm'?'sender_id':'user_id';
   const q=purge ? sb.from(table).delete().eq('id',id).eq(ownerCol,currentUser.id) : sb.from(table).update({deleted:true, content:'', edited_at:new Date().toISOString()}).eq('id',id).eq(ownerCol,currentUser.id);
   const {error}=await q;
-  if(error){ await uiAlert(error.message); return; }
+  if(error){ await uiAlert(friendlyErr(error)); return; }
   kind==='dm' ? (dmFriend&&loadDm(dmFriend)) : loadChat();
 }
 async function toggleReact(kind,id,emoji){
@@ -689,7 +690,7 @@ async function toggleReact(kind,id,emoji){
   let error;
   if(ex){ ({error}=await sb.from(table).delete().eq('id',ex.id)); }
   else { ({error}=await sb.from(table).insert({[col]:id, user_id:currentUser.id, emoji})); }
-  if(error){ await uiAlert(error.message); return; }
+  if(error){ await uiAlert(friendlyErr(error)); return; }
   kind==='dm' ? (dmFriend&&loadDm(dmFriend)) : loadChat();
 }
 let _menuMsg=null;
@@ -745,6 +746,8 @@ function chatTab(which){
   $("chatDmPane").style.display=g?'none':'flex';
   $("tabGlobal").classList.toggle('on',g);
   $("tabDm").classList.toggle('on',!g);
+  $("tabGlobal").setAttribute('aria-selected', g?'true':'false');
+  $("tabDm").setAttribute('aria-selected', !g?'true':'false');
   if(!g && sbReady()){ loadFriends(); if(dmFriend) loadDm(dmFriend); }
 }
 $("tabGlobal").onclick=()=>chatTab('global');
@@ -803,13 +806,13 @@ async function addFriend(){
   const exists=dmFriends.find(r=>(r.requester_id===currentUser.id&&r.addressee_id===target.id)||(r.addressee_id===currentUser.id&&r.requester_id===target.id));
   if(exists){ await uiAlert(exists.status==='accepted'?'Ihr seid schon befreundet.':'Anfrage existiert bereits.'); return; }
   const {error}=await sb.from('friendships').insert({requester_id:currentUser.id, addressee_id:target.id, status:'pending'});
-  if(error){ await uiAlert(error.message); return; }
+  if(error){ await uiAlert(friendlyErr(error)); return; }
   $("dmUserInput").value=''; await loadFriends();
 }
 async function respondFriend(id,status){
   if(!sbReady()||!currentUser) return;
   const {error}=await sb.from('friendships').update({status, updated_at:new Date().toISOString()}).eq('id',id);
-  if(error){ await uiAlert(error.message); return; }
+  if(error){ await uiAlert(friendlyErr(error)); return; }
   await loadFriends();
 }
 function renderDmMsg(m){
@@ -837,7 +840,7 @@ async function sendDm(){
   if(!sbReady()||!currentUser||!dmFriend){ await uiAlert('Wähle zuerst einen Freund aus.'); return; }
   const v=$("dmInput").value.trim(); if(!v) return;
   const {error}=await sb.from('dm_messages').insert({sender_id:currentUser.id, receiver_id:dmFriend.id, content:v.slice(0,500)});
-  if(error){ await uiAlert(error.message); return; }
+  if(error){ await uiAlert(friendlyErr(error)); return; }
   $("dmInput").value=''; loadDm(dmFriend);
 }
 $("dmAddBtn").onclick=addFriend;
@@ -1212,3 +1215,18 @@ async function triggerKommunist(){
   ov.style.transition='opacity .5s'; ov.style.opacity='0';
   setTimeout(()=>ov.remove(),550);
 }
+
+
+window.addEventListener('offline', ()=>{ try{clog('Offline – Verbindung verloren.','warn');}catch(e){} });
+window.addEventListener('online', ()=>{ try{clog('Wieder online.','ok');}catch(e){} });
+
+
+(async function onboarding(){
+  try{
+    if(localStorage.getItem('gs_onboarding_v1')) return;
+    await new Promise(r=>setTimeout(r,1200));
+    if(!document.getElementById('uiModal')) return;
+    localStorage.setItem('gs_onboarding_v1','1');
+    await uiAlert('Willkommen bei Golden Spin!\n\n• Space/Enter = Spin\n• Chat/DMs/Freunde über den Chat-Button\n• Profil & Leaderboard oben\n• F1 öffnet Admin-Panel (nur für Admin-Konten)');
+  }catch(e){}
+})();

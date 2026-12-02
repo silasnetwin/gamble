@@ -43,19 +43,19 @@
 <canvas id="coinFx" aria-hidden="true"></canvas>
 <div class="big" id="big"><canvas id="fx"></canvas><div class="big-inner"><div class="big-badge" id="bigB">GEWINN</div><h2 id="bigT">BIG WIN</h2><p id="bigA">0</p><div class="big-mult" id="bigM">x0,0 Einsatz</div><div class="big-actions"><button id="bShareWin">Gewinn teilen</button><!-- <button id="bSaveRound">Runde speichern</button> --></div><small>SPACE / Klick zum Fortfahren</small></div></div>
 <dialog id="info"><h3>Paytable (× Linieneinsatz)</h3><table id="pt"></table><p><small>10 Gewinnlinien, Wild ersetzt alles außer Scatter. 3+ Scatter: Gewinn × Gesamteinsatz und 10/15/25 Free Spins mit 2× Gewinn.</small></p><button onclick="info.close()">Schließen</button></dialog>
-<dialog id="dlgProfile" class="panel">
+<dialog id="dlgProfile" class="panel" aria-label="Profil">
  <div class="panel-head"><h3>Profil</h3><button onclick="dlgProfile.close()">Schließen</button></div>
  <div id="authBox" class="panel-body"></div>
  <div id="profileBox" class="panel-body" style="display:none"></div>
 </dialog>
-<dialog id="dlgBoard" class="panel">
+<dialog id="dlgBoard" class="panel" aria-label="Leaderboard">
  <div class="panel-head"><h3>Leaderboard</h3><button onclick="dlgBoard.close()">Schließen</button></div>
  <div class="chat-tabs" style="padding-top:12px"><button id="boardAll" class="tab on" type="button">Alle</button><button id="boardFriends" class="tab" type="button">Nur Freunde</button></div>
  <div id="boardBox" class="panel-body">Lade...</div>
 </dialog>
-<dialog id="dlgChat" class="panel">
+<dialog id="dlgChat" class="panel" aria-label="Chat">
  <div class="panel-head"><h3>Chat</h3><button class="xbtn" aria-label="Schließen" onclick="dlgChat.close()">✕</button></div>
- <div class="chat-tabs"><button id="tabGlobal" class="tab on" type="button">Global</button><button id="tabDm" class="tab" type="button">DMs</button></div>
+ <div class="chat-tabs" role="tablist" aria-label="Chat Bereiche"><button id="tabGlobal" class="tab on" type="button" role="tab" aria-selected="true">Global</button><button id="tabDm" class="tab" type="button" role="tab" aria-selected="false">DMs</button></div>
  <div id="chatGlobalPane">
   <div id="chatLog" class="chat-log"></div>
   <div id="gifPanel" class="gif-panel" style="display:none">
@@ -107,7 +107,7 @@
  <div id="msgMenu" class="msg-menu" style="display:none"></div>
  <div id="emojiPicker" class="emoji-picker" style="display:none"><input id="emojiSearch" placeholder="Emoji suchen..." autocomplete="off"><div id="emojiGrid" class="emoji-grid"></div></div>
 </dialog>
-<dialog id="dlgSettings" class="panel">
+<dialog id="dlgSettings" class="panel" aria-label="Einstellungen">
  <div class="panel-head"><h3>Settings</h3><button onclick="dlgSettings.close()">Schließen</button></div>
  <div class="panel-body" id="settingsBox"></div>
 </dialog>
