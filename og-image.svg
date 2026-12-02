@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#17171c"/>
+      <stop offset="100%" stop-color="#0f0f14"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#F6D365"/>
+      <stop offset="100%" stop-color="#D4A017"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="630" fill="url(#bg)"/>
+  <circle cx="980" cy="160" r="220" fill="#E8B923" opacity=".06"/>
+  <circle cx="180" cy="520" r="260" fill="#E8B923" opacity=".05"/>
+  <g transform="translate(600,255)" fill="none" stroke="url(#gold)" stroke-width="10">
+    <circle cx="0" cy="0" r="92"/>
+    <path d="M0-58v58l42 28" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <g stroke="#F6D365" stroke-width="8" stroke-linecap="round">
+    <path d="M600 117v28M600 365v28M462 255h28M710 255h28M502 157l20 20M678 333l20 20M698 157l-20 20M522 333l-20 20"/>
+  </g>
+  <circle cx="600" cy="255" r="10" fill="#F6D365"/>
+  <text x="600" y="448" text-anchor="middle" font-size="88" font-weight="700" letter-spacing="6" font-family="Arial, sans-serif" fill="#F5F5F7">GOLDEN SPIN</text>
+  <text x="600" y="500" text-anchor="middle" font-size="28" font-family="Arial, sans-serif" fill="#A1A1AA">Spielgeld-Slot · Profile · Leaderboard · Gewinne teilen</text>
+</svg>

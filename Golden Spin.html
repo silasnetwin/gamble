@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="de" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Golden Spin – Spielgeld-Slot mit Stil</title>
+<meta name="description" content="Golden Spin ist ein moderner Spielgeld-Slot mit XP-System, Achievements, Tagesbonus, Admin-Panel und satten Gewinnanimationen. Nur zum Spaß – kein echtes Glücksspiel.">
+<meta name="theme-color" content="#121217">
+<meta name="color-scheme" content="dark">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="de_DE">
+<meta property="og:title" content="Golden Spin – Spielgeld-Slot mit Stil">
+<meta property="og:description" content="Moderner Spielgeld-Slot mit XP-System, Achievements, Tagesbonus, Admin-Panel und großen Gewinnanimationen.">
+<meta property="og:image" content="og-image.svg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Golden Spin – Spielgeld-Slot mit Stil">
+<meta name="twitter:description" content="Moderner Spielgeld-Slot mit XP-System, Achievements, Tagesbonus und großen Gewinnanimationen.">
+<meta name="twitter:image" content="og-image.svg">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="favicon.svg">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-astryx-theme="neutral">
+<div id="authGate" class="auth-gate">
+ <div class="auth-card">
+  <div class="auth-brand"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 180" style="width:min(320px,80vw);height:auto"><rect width="800" height="180" fill="none"/><text x="400" y="105" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="66" font-weight="600" letter-spacing="3" fill="#F4F1E9">GOLDEN<tspan fill="#C9A45C"> SPIN</tspan></text><rect x="330" y="127" width="140" height="2" rx="1" fill="#C9A45C"/></svg></div>
+  <p class="muted" style="text-align:center;margin:0 0 16px">Melde dich an oder erstelle einen Account, um zu spielen.</p>
+  <div id="gateAuthBox"></div>
+ </div>
+</div>
+<div class="app">
+ <div class="top"><h1 class="logo" aria-label="Golden Spin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 180" role="img" aria-hidden="true"><rect width="800" height="180" fill="none"/><text x="400" y="105" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="66" font-weight="600" letter-spacing="3" fill="#F4F1E9">GOLDEN<tspan fill="#C9A45C"> SPIN</tspan></text><rect x="330" y="127" width="140" height="2" rx="1" fill="#C9A45C"/></svg></h1><div class="top-actions"><button id="bProfile">Profil</button> <button id="bBoard">Leaderboard</button> <button id="bChat">Chat</button> <button id="bBonus">Bonus</button> <button id="bInfo">Paytable</button> <button id="bSettings">Settings</button> <button id="bSnd">Ton an</button></div></div>
+ <div class="card stats"><div class="stat"><small>Guthaben</small><b id="bal">0</b></div><div class="stat"><small>Letzter Gewinn</small><b id="last">0</b></div><div class="stat"><small id="fsl">Einsatz</small><b id="betv">0</b></div><div class="stat"><small id="lvlLbl">Level 1</small><b id="xpTxt">0 XP</b><div class="xpbar"><i id="xpFill"></i></div></div></div>
+ <div class="reels" id="reels"></div>
+ <div class="msg" id="msg">Nur Spielgeld – kein echtes Glücksspiel.</div>
+ <div class="card bar">
+  <div class="betbox"><button id="bm">−</button><b id="bet">100</b><button id="bp">+</button><button id="bMax">Max</button></div>
+  <div><button id="bTurbo">Turbo</button> <button id="bAuto">Auto</button></div>
+  <button class="spin" id="bSpin">SPIN</button>
+ </div>
+ <div class="hint"><span><kbd class="kbd">Space</kbd>/<kbd class="kbd">Enter</kbd> Spin</span><span><kbd class="kbd">↑</kbd><kbd class="kbd">↓</kbd> Einsatz</span><span><kbd class="kbd">A</kbd> Auto</span><span><kbd class="kbd">T</kbd> Turbo</span><span><kbd class="kbd">I</kbd> Paytable</span><span><kbd class="kbd">M</kbd> Ton</span><span><kbd class="kbd">F1</kbd> Admin</span></div>
+</div>
+<canvas id="coinFx" aria-hidden="true"></canvas>
+<div class="big" id="big"><canvas id="fx"></canvas><div class="big-inner"><div class="big-badge" id="bigB">GEWINN</div><h2 id="bigT">BIG WIN</h2><p id="bigA">0</p><div class="big-mult" id="bigM">x0,0 Einsatz</div><div class="big-actions"><button id="bShareWin">Gewinn teilen</button><!-- <button id="bSaveRound">Runde speichern</button> --></div><small>SPACE / Klick zum Fortfahren</small></div></div>
+<dialog id="info"><h3>Paytable (× Linieneinsatz)</h3><table id="pt"></table><p><small>10 Gewinnlinien, Wild ersetzt alles außer Scatter. 3+ Scatter: Gewinn × Gesamteinsatz und 10/15/25 Free Spins mit 2× Gewinn.</small></p><button onclick="info.close()">Schließen</button></dialog>
+<dialog id="dlgProfile" class="panel">
+ <div class="panel-head"><h3>Profil</h3><button onclick="dlgProfile.close()">Schließen</button></div>
+ <div id="authBox" class="panel-body"></div>
+ <div id="profileBox" class="panel-body" style="display:none"></div>
+</dialog>
+<dialog id="dlgBoard" class="panel">
+ <div class="panel-head"><h3>Leaderboard</h3><button onclick="dlgBoard.close()">Schließen</button></div>
+ <div class="chat-tabs" style="padding-top:12px"><button id="boardAll" class="tab on" type="button">Alle</button><button id="boardFriends" class="tab" type="button">Nur Freunde</button></div>
+ <div id="boardBox" class="panel-body">Lade...</div>
+</dialog>
+<dialog id="dlgChat" class="panel">
+ <div class="panel-head"><h3>Chat</h3><button class="xbtn" aria-label="Schließen" onclick="dlgChat.close()">✕</button></div>
+ <div class="chat-tabs"><button id="tabGlobal" class="tab on" type="button">Global</button><button id="tabDm" class="tab" type="button">DMs</button></div>
+ <div id="chatGlobalPane">
+  <div id="chatLog" class="chat-log"></div>
+  <div id="gifPanel" class="gif-panel" style="display:none">
+ <div class="gif-panel-head"><input id="gifSearch" placeholder="GIFs durchsuchen..." autocomplete="off"><button id="gifClose" type="button" class="gif-close">✕</button></div>
+ <div class="gif-cats" id="gifCats">
+  <button type="button" class="gif-cat on" data-q="__trending__">🔥 Trending</button>
+  <button type="button" class="gif-cat" data-q="haha">😂 Haha</button>
+  <button type="button" class="gif-cat" data-q="sad">😢 Sad</button>
+  <button type="button" class="gif-cat" data-q="love">❤️ Love</button>
+  <button type="button" class="gif-cat" data-q="wow">😮 Wow</button>
+  <button type="button" class="gif-cat" data-q="yes">👍 Yes</button>
+  <button type="button" class="gif-cat" data-q="no">👎 No</button>
+  <button type="button" class="gif-cat" data-q="celebrate">🎉 Celebrate</button>
+ </div>
+ <div id="gifPreview" class="gif-preview" style="display:none"><img id="gifPreviewImg" alt="Preview" draggable="false"><div class="gif-preview-actions"><button id="gifPreviewSend" type="button">Senden</button><button id="gifPreviewCancel" type="button" class="gif-cancel">Abbrechen</button></div></div>
+ <div class="gif-section-title" id="gifTitle">🔥 Trending GIFs</div>
+ <div id="gifResults" class="gif-results"></div>
+</div>
+  <div id="voiceBar" class="voice-bar" style="display:none"><span id="voiceRecDot" class="voice-dot"></span><span id="voiceStatus">Aufnahme...</span><span id="voiceTimer">0:00</span><div class="voice-bar-actions"><button id="voiceCancel" type="button" class="voice-cancel">Abbrechen</button><button id="voiceSend" type="button" class="voice-send">Senden</button></div></div><form id="chatForm" class="chat-form"><button id="gifBtn" type="button">GIF</button><button id="micBtn" type="button" class="mic-btn" title="Sprachnachricht">🎤</button><input id="chatInput" autocomplete="off" placeholder="Nachricht..." maxlength="300"><button>Senden</button></form>
+ </div>
+ <div id="chatDmPane" style="display:none">
+  <div class="dm-wrap">
+   <div class="dm-side">
+  <div class="dm-side-head">
+    <span>Freunde</span>
+    <button id="dmAddToggle" type="button" class="dm-add-toggle" title="Freund hinzufügen">+</button>
+  </div>
+  <div id="dmAddBox" class="dm-add-box">
+    <div class="dm-add-title">Freund hinzufügen</div>
+    <div class="dm-add-desc">Du kannst Freunde mit ihrem Golden-Spin-Username hinzufügen.</div>
+    <div class="dm-add"><input id="dmUserInput" placeholder="Username eingeben..." autocomplete="off"><button id="dmAddBtn" type="button">Anfrage senden</button></div>
+  </div>
+  <div class="dm-section" id="dmPendingSection" style="display:none">
+    <div class="dm-section-title">Ausstehend — <span id="dmPendingCount">0</span></div>
+    <div id="dmRequests" class="dm-requests"></div>
+  </div>
+  <div class="dm-section">
+    <div class="dm-section-title">Direktnachrichten</div>
+    <div id="dmFriends" class="dm-friends"></div>
+  </div>
+ </div>
+ <div class="dm-main">
+    <div id="dmHead" class="dm-head muted">Wähle einen Freund für DMs.</div>
+    <div id="dmLog" class="chat-log dm-log"></div>
+    <div id="dmVoiceBar" class="voice-bar" style="display:none"><span class="voice-dot"></span><span class="dm-voice-status">Aufnahme...</span><span class="dm-voice-timer">0:00</span><div class="voice-bar-actions"><button id="dmVoiceCancel" type="button" class="voice-cancel">Abbrechen</button><button id="dmVoiceSend" type="button" class="voice-send">Senden</button></div></div><form id="dmForm" class="chat-form"><button id="dmMicBtn" type="button" class="mic-btn" title="Sprachnachricht">🎤</button><input id="dmInput" autocomplete="off" placeholder="DM schreiben..." maxlength="500"><button>Senden</button></form>
+   </div>
+  </div>
+ </div>
+ <div id="msgMenu" class="msg-menu" style="display:none"></div>
+ <div id="emojiPicker" class="emoji-picker" style="display:none"><input id="emojiSearch" placeholder="Emoji suchen..." autocomplete="off"><div id="emojiGrid" class="emoji-grid"></div></div>
+</dialog>
+<dialog id="dlgSettings" class="panel">
+ <div class="panel-head"><h3>Settings</h3><button onclick="dlgSettings.close()">Schließen</button></div>
+ <div class="panel-body" id="settingsBox"></div>
+</dialog>
+<dialog id="dlgUser" class="panel">
+ <div class="panel-head"><h3>Profil</h3><button onclick="dlgUser.close()">Schließen</button></div>
+ <div class="panel-body" id="userViewBox">Lade...</div>
+</dialog>
+<div class="con" id="con">
+ <div class="head">
+  <div>
+   <div class="title">Admin Panel</div>
+   <div class="subtitle">Steuerung, Debug und Test-Tools</div>
+   <div class="badges">
+    <span class="badge" id="abLock">GESPERRT</span>
+    <span class="badge" id="abGod">GOD</span>
+    <span class="badge" id="abForce">FORCE</span>
+    <span class="badge" id="abLuck">LUCK</span>
+   </div>
+  </div>
+  <button class="close" id="bConClose">Schließen</button>
+ </div>
+ <div class="section">
+  <h3>Konsole</h3>
+  <div class="log" id="log"></div>
+  <div class="row" style="margin-top:10px"><span class="prompt">&gt;</span><input id="cin" autocomplete="off" spellcheck="false" placeholder="Befehl eingeben… (/help)"></div>
+ </div>
+ <div class="section">
+  <h3>Schnellaktionen</h3>
+  <div class="actions" id="conActions">
+   <button data-cmd="/help">Hilfe</button>
+   <button data-cmd="/stats">Stats</button>
+   <button data-cmd="/bonus">Tagesbonus</button>
+   <button data-cmd="/ach">Achievements</button>
+   <button data-cmd="/give 10000">+10k Coins</button>
+   <button data-cmd="/give 100000">+100k Coins</button>
+   <button data-cmd="/god">God Mode</button>
+   <button data-cmd="/fs 10">+10 Freispiele</button>
+   <button data-cmd="/jackpot">Jackpot</button>
+   <button data-cmd="/unforce">Force aus</button>
+   <button data-cmd="/hist">Gewinnhistorie</button>
+   <button data-cmd="/clear">Log leeren</button>
+  </div>
+ </div>
+ <div class="section">
+  <h3>MCP Bridge (für OpenCode / AI)</h3>
+  <p class="muted" style="margin:0 0 10px;font-size:12px">Starte <code>node golden-spin-mcp.mjs</code> im Projektordner und verbinde dann die Bridge. Danach kann deine AI (z.B. OpenCode) das Spiel steuern.</p>
+  <div class="actions" style="margin-bottom:10px">
+   <button id="mcpConnect" type="button">MCP verbinden</button>
+   <button id="mcpCopy" type="button">OpenCode Config kopieren</button>
+  </div>
+  <div class="muted" style="font-size:12px;margin-bottom:6px">Status: <span id="mcpStatus">Getrennt</span></div>
+  <textarea id="mcpConfig" readonly style="width:100%;min-height:120px;background:#101014;border:1px solid #30303a;color:#ddd;border-radius:10px;padding:10px;font:12px/1.4 ui-monospace,monospace;resize:vertical"></textarea>
+ </div>
+</div>
+<dialog id="uiModal" class="ui-modal"><div class="ui-modal-card"><div id="uiModalMsg" class="ui-modal-msg"></div><div class="ui-modal-actions"><button id="uiModalCancel" type="button">Abbrechen</button><button id="uiModalOk" type="button">OK</button></div></div></dialog>
+<dialog id="imgViewer" class="img-viewer"><img id="imgViewerImg" alt="Bild" draggable="false"></dialog>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="script.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,14 @@
+# env
+.env
+.env.local
+
+# OS/editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.log
+
+# playground
+.playwright-mcp/
+golden-spin-*.png
