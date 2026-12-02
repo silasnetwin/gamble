@@ -257,7 +257,7 @@ async function run(line){cin._lastLine=line;const p=line.replace(/^\//,"").trim(
 function complete(v){const p=v.replace(/^\//,"");const parts=p.split(/\s+/);if(parts.length<=1){const m=CMDS.map(x=>"/"+x.c.split(/[\s\[]/)[0]).filter(x=>x.startsWith("/"+parts[0].toLowerCase()));return m.length===1?m[0]+" ":v}
  const cmd=parts[0].toLowerCase();if(["force"].includes(cmd)){const s=parts[1]||"";const m=SYMS.filter(x=>x.startsWith(s.toLowerCase()));if(m.length===1)return "/"+cmd+" "+m[0]+" "}
  return v}
-function toggleCon(o){conOpen=o===undefined?!conOpen:o;con.classList.toggle("open",conOpen);if(conOpen){conSync();setTimeout(()=>cin.focus(),50)}else cin.blur()}
+function toggleCon(o){conOpen=o===undefined?!conOpen:o;con.classList.toggle("open",conOpen);con.setAttribute("aria-hidden",conOpen?"false":"true");con.toggleAttribute("inert",!conOpen);if(conOpen){conSync();setTimeout(()=>cin.focus(),50)}else cin.blur()}
 const _bc=$("bCon"); if(_bc) _bc.onclick=()=>toggleCon();
 $("bConClose").onclick=()=>toggleCon(false);
 document.querySelectorAll("#conActions [data-cmd]").forEach(b=>b.onclick=()=>{const c=b.dataset.cmd;clog("> "+c,"cmd");run(c);cin.focus()});
@@ -320,6 +320,7 @@ function markChatSeen(ids){ const maxId=Math.max(_chatLastSeen, ...(ids||[]).map
 function sbReady(){ if(sb) return true; const msg = "Supabase ist noch nicht konfiguriert. Trage SUPABASE_URL und SUPABASE_ANON_KEY in script.js ein und führe supabase-setup.sql in Supabase aus."; const b=$("authBox"); if(b){b.innerHTML=`<p class="muted">${msg}</p>`;} clog(msg,"warn"); return false; }
 function esc(s=""){ return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c])); }
 function escAttr(s=""){ return esc(s).replace(/`/g,"&#96;"); }
+function safeCssUrl(u=""){ u=String(u||""); if(!u) return ""; if(/^(https?:\/\/|\.?\/?[\w.#%+-])/i.test(u)) return u.replace(/['"\\()<>]/g,c=>"%"+c.charCodeAt(0).toString(16)); return ""; }
 function openImage(url){ if(!url) return; const v=$("imgViewer"),img=$("imgViewerImg"); if(!v||!img) return; img.src=url; if(!v.open) v.showModal(); }
 function friendlyErr(e, fallback="Unbekannter Fehler"){ const msg=String(e?.message||e||fallback); if(!navigator.onLine) return "Keine Internetverbindung."; if(/Failed to fetch|NetworkError|Load failed/i.test(msg)) return "Netzwerkfehler – bitte Verbindung prüfen."; return msg; }
 function uiAlert(msg){ return new Promise(res=>{ const m=$("uiModal"), t=$("uiModalMsg"), ok=$("uiModalOk"), ca=$("uiModalCancel"); if(!m){ alert(String(msg)); return res(); } t.textContent=String(msg??""); ca.style.display="none"; ok.textContent="OK"; if(!m.open) m.showModal(); const close=()=>{ if(m.open) m.close(); ok.onclick=null; ca.onclick=null; m.onclick=null; document.removeEventListener("keydown",kd); res(); }; const kd=e=>{ if(e.key==="Escape"||e.key==="Enter"){ e.preventDefault(); close(); } }; ok.onclick=close; m.onclick=e=>{ if(e.target===m) close(); }; document.addEventListener("keydown",kd); ok.focus(); }); }
@@ -339,7 +340,7 @@ async function refreshAuth(){
   renderAuth(); renderProfile(); updateGate();
   if(currentUser) { subscribeChat(); loadBoard(); loadChat(); }
 }
-function authForm(prefix){return `<div class="row2"><div class="field"><label>E-Mail</label><input id="${prefix}Email" type="email" placeholder="du@example.com"></div><div class="field"><label>Passwort</label><input id="${prefix}Pass" type="password" placeholder="Passwort"></div></div><label class="pill" style="margin:0 0 12px;display:inline-flex;gap:8px;align-items:center"><input type="checkbox" id="${prefix}Remember" ${rememberMe?"checked":""}> Angemeldet bleiben</label><div style="display:flex;gap:8px;flex-wrap:wrap"><button id="${prefix}Login">Login</button><button id="${prefix}Register">Registrieren</button></div><p class="muted" style="margin-top:10px">Jeder braucht einen Account zum Spielen. E-Mail/Passwort in Supabase Auth aktivieren.</p>`}
+function authForm(prefix){return `<div class="row2"><div class="field"><label>E-Mail</label><input id="${prefix}Email" type="email" placeholder="du@example.com"></div><div class="field"><label>Passwort</label><input id="${prefix}Pass" type="password" placeholder="Passwort"></div></div><label class="pill" style="margin:0 0 12px;display:inline-flex;gap:8px;align-items:center"><input type="checkbox" id="${prefix}Remember" ${rememberMe?"checked":""}> Angemeldet bleiben</label><div style="display:flex;gap:8px;flex-wrap:wrap"><button id="${prefix}Login">Login</button><button id="${prefix}Register">Registrieren</button></div><p class="muted" style="margin-top:10px">Melde dich mit deiner E-Mail an, um deinen Fortschritt zu speichern.</p>`}
 function wireAuth(prefix){const l=$(prefix+"Login"),r=$(prefix+"Register");if(l)l.onclick=()=>login(prefix);if(r)r.onclick=()=>register(prefix)}
 function renderAuth(){
   const boxes=["authBox","gateAuthBox"].map(id=>$(id)).filter(Boolean);
@@ -416,9 +417,9 @@ function renderProfile(){
   const effects=unlockedEffects(S.level).map(v=>`<option value="${v}" ${fx===v?"selected":""}>${v}</option>`).join("");
   box.innerHTML = `
   <div class="profile-card">
-    <div class="profile-banner" style="${profile.banner_url?`background-image:url('${esc(profile.banner_url)}')`:''}"></div>
+    <div class="profile-banner" style="${profile.banner_url?`background-image:url('${safeCssUrl(profile.banner_url)}')`:''}"></div>
     <div class="profile-main">
-      <div class="profile-avatar ${profile.avatar_url?"has-img":""}" ${profile.avatar_url?`data-img="${escAttr(profile.avatar_url)}"`:""} style="${profile.avatar_url?`background-image:url('${esc(profile.avatar_url)}')`:''}">${profile.avatar_url?"":esc((profile.display_name||"P")[0].toUpperCase())}</div>
+      <div class="profile-avatar ${profile.avatar_url?"has-img":""}" ${profile.avatar_url?`data-img="${escAttr(profile.avatar_url)}"`:""} style="${profile.avatar_url?`background-image:url('${safeCssUrl(profile.avatar_url)}')`:''}">${profile.avatar_url?"":esc((profile.display_name||"P")[0].toUpperCase())}</div>
       <div class="profile-name ${fxClass}">${esc(profile.display_name||profile.username||"Player")}</div>
       <div class="profile-sub">@${esc(profile.username||"player")} · ${esc(levelTitle(S.level))} · Level ${S.level}</div>
       ${profile.bio?`<div class="profile-bio">${esc(profile.bio)}</div>`:""}
@@ -477,9 +478,9 @@ async function openPublicProfile(username){
   const fxClass=nameFxClass(data.name_effect||'none');
   box.innerHTML = `
     <div class="profile-card">
-      <div class="profile-banner" style="${data.banner_url?`background-image:url('${esc(data.banner_url)}')`:''}"></div>
+      <div class="profile-banner" style="${data.banner_url?`background-image:url('${safeCssUrl(data.banner_url)}')`:''}"></div>
       <div class="profile-main">
-        <div class="profile-avatar ${data.avatar_url?"has-img":""}" ${data.avatar_url?`data-img="${escAttr(data.avatar_url)}"`:""} style="${data.avatar_url?`background-image:url('${esc(data.avatar_url)}')`:''}">${data.avatar_url?'':esc((data.display_name||'P')[0].toUpperCase())}</div>
+        <div class="profile-avatar ${data.avatar_url?"has-img":""}" ${data.avatar_url?`data-img="${escAttr(data.avatar_url)}"`:""} style="${data.avatar_url?`background-image:url('${safeCssUrl(data.avatar_url)}')`:''}">${data.avatar_url?'':esc((data.display_name||'P')[0].toUpperCase())}</div>
         <div class="profile-name ${fxClass}">${esc(data.display_name||data.username||'Player')}</div>
         <div class="profile-sub">@${esc(data.username||'player')} · ${esc(levelTitle(data.level||1))} · Level ${data.level||1}</div>
         ${data.bio?`<div class="profile-bio">${esc(data.bio)}</div>`:''}
@@ -501,7 +502,7 @@ async function loadBoard(){ if(!sbReady()) return; const box=$("boardBox"); box.
   let rows=(data||[]).filter(p=>boardFilter!=="friends" || friendIds.has(p.id) || p.id===currentUser?.id);
   if(boardFilter==="friends") rows=rows.slice(0,20);
   if(!rows.length){ box.innerHTML=`<p class="muted">${boardFilter==="friends"?"Noch keine Freunde im Leaderboard.":"Noch keine \u00f6ffentlichen Profile."}</p>`; return; }
-  box.innerHTML = rows.map((p,i)=>`<div class="board-item"><div class="board-rank">#${i+1}</div><div class="board-user" data-u="${escAttr(p.username||'')}" style="cursor:pointer"><div class="mini-avatar" style="${p.avatar_url?`background-image:url('${esc(p.avatar_url)}')`:''}">${p.avatar_url?"":esc((p.display_name||"P")[0].toUpperCase())}</div><div><div class="${nameFxClass(p.name_effect)}" style="font-weight:700">${esc(p.display_name||p.username||"Player")}</div><div class="muted">@${esc(p.username||"player")} \u00b7 Lv ${p.level||1}</div></div></div><div style="text-align:right"><div style="font-weight:700">${fmtNum(p.revenue||0)}</div><div class="muted">Umsatz</div></div></div>`).join("");
+  box.innerHTML = rows.map((p,i)=>`<div class="board-item"><div class="board-rank">#${i+1}</div><div class="board-user" data-u="${escAttr(p.username||'')}" style="cursor:pointer"><div class="mini-avatar" style="${p.avatar_url?`background-image:url('${safeCssUrl(p.avatar_url)}')`:''}">${p.avatar_url?"":esc((p.display_name||"P")[0].toUpperCase())}</div><div><div class="${nameFxClass(p.name_effect)}" style="font-weight:700">${esc(p.display_name||p.username||"Player")}</div><div class="muted">@${esc(p.username||"player")} \u00b7 Lv ${p.level||1}</div></div></div><div style="text-align:right"><div style="font-weight:700">${fmtNum(p.revenue||0)}</div><div class="muted">Umsatz</div></div></div>`).join("");
   box.querySelectorAll("[data-u]").forEach(el=>el.onclick=()=>openPublicProfile(el.dataset.u));
 }
 
@@ -530,7 +531,7 @@ function renderChatMsg(m){ const p=m.profiles||{}; const mine=currentUser && m.u
   const body=msgBody(m.content,m.deleted);
   const edited=m.edited_at && !m.deleted ? `<span class="muted" style="font-size:11px">(bearbeitet)</span>` : '';
   const uname=p.username||"";
-  const av=p.avatar_url?`style="background-image:url('${esc(p.avatar_url)}')"`:"";
+  const av=p.avatar_url?`style="background-image:url('${safeCssUrl(p.avatar_url)}')"`:"";
   const initial=esc((p.display_name||p.username||"P")[0]||"P").toUpperCase();
   return `<div class="chat-msg" data-kind="chat" data-mid="${m.id}" data-mine="${mine?1:0}" data-deleted="${m.deleted?1:0}" data-content="${escAttr(m.content||'')}">${hoverBar('chat',m.id,mine,!!m.deleted,m.content||'')}<div class="msg-avatar" ${uname?`data-profile="${escAttr(uname)}"`:""} ${av}>${p.avatar_url?"":initial}</div><div class="msg-body"><div class="meta"><b class="${nameFxClass(p.name_effect)} ${uname?"u-link":""}" ${uname?`data-profile="${escAttr(uname)}"`:""}>${esc(p.display_name||p.username||"Player")}</b><span>${new Date(m.created_at).toLocaleString("de-DE")} ${edited}</span></div><div class="msg-text">${body.startsWith('<div class="muted">')?body:body}</div>${win}${renderReacts(m.message_reactions,m.id,'chat')}</div></div>`;
 }
@@ -555,7 +556,7 @@ const JONAS_LINES = [
 ];
 let jonasMsgs=[];
 function renderJonasMsg(m){
-  return `<div class="chat-msg chat-msg-bot" data-kind="bot"><div class="msg-avatar" style="background-image:url('${esc(JONAS.avatar)}')"></div><div class="msg-body"><div class="meta"><b>${esc(JONAS.name)}</b><span>${new Date(m.at).toLocaleString("de-DE")}</span></div><div class="msg-text"><div>${esc(m.text)}</div></div></div></div>`;
+  return `<div class="chat-msg chat-msg-bot" data-kind="bot"><div class="msg-avatar" style="background-image:url('${safeCssUrl(JONAS.avatar)}')"></div><div class="msg-body"><div class="meta"><b>${esc(JONAS.name)}</b><span>${new Date(m.at).toLocaleString("de-DE")}</span></div><div class="msg-text"><div>${esc(m.text)}</div></div></div></div>`;
 }
 function pushJonasMsg(){
   const text = JONAS_LINES[Math.floor(Math.random()*JONAS_LINES.length)];
@@ -658,7 +659,7 @@ $("bShareWin").onclick=()=>{ if(!lastSharedWin) return; $("dlgChat").showModal()
 
 const _bigShowOrig = bigShow;
 // wrap bigShow to remember last win for sharing
-bigShow = async function(amount,title,m){ lastSharedWin={amount, mult:m, title:title||""}; return _bigShowOrig(amount,title,m); };
+bigShow = async function(amount,title,m,winCells=[]){ lastSharedWin={amount, mult:m, title:title||""}; return _bigShowOrig(amount,title,m,winCells); };
 
 refreshAuth();
 
@@ -684,7 +685,7 @@ function dmName(p){ return p?.display_name || p?.username || 'Player'; }
 function dmAvatar(p, cls='dm-av'){
   const url=p?.avatar_url||'';
   const ini=esc((dmName(p)[0]||'P').toUpperCase());
-  return `<div class="${cls}" ${url?`style="background-image:url('${esc(url)}')"`:''}>${url?'':ini}</div>`;
+  return `<div class="${cls}" ${url?`style="background-image:url('${safeCssUrl(url)}')"`:''}>${url?'':ini}</div>`;
 }
 function renderDmRequests(){
   const box=$("dmRequests"); if(!box) return;
@@ -747,7 +748,7 @@ function renderDmMsg(m){
   const who = mine ? (profile||{}) : (dmFriend||{});
   const name = mine ? (profile?.display_name||profile?.username||'Du') : dmName(dmFriend);
   const avUrl = who.avatar_url;
-  const av=avUrl?`style="background-image:url('${esc(avUrl)}')"`:"";
+  const av=avUrl?`style="background-image:url('${safeCssUrl(avUrl)}')"`:"";
   const initial=esc((name||"P")[0]||"P").toUpperCase();
   const body=msgBody(m.content,m.deleted);
   const edited=m.edited_at && !m.deleted ? `<span class="muted" style="font-size:11px">(bearbeitet)</span>` : '';
@@ -1088,6 +1089,7 @@ function renderEmojiGrid(q){
 $('emojiSearch').addEventListener('input',e=>renderEmojiGrid(e.target.value.trim()));
 document.addEventListener('click',e=>{ if(!e.target.closest('#emojiPicker') && !e.target.closest('[data-emoji-open]')) closeEmojiPicker(); });
 ;(()=>{const v=document.getElementById('imgViewer'); if(!v) return; v.addEventListener('click',e=>{ if(e.target===v) v.close(); });})();
+document.querySelectorAll('dialog.panel, dialog#info').forEach(d=>d.addEventListener('click',e=>{ if(e.target===d) d.close(); }));
 
 
 // ---- Secret: Kommunisten-Modus ----
@@ -1151,10 +1153,12 @@ window.addEventListener('online', ()=>{ try{clog('Wieder online.','ok');}catch(e
 (async function onboarding(){
   try{
     if(localStorage.getItem('gs_onboarding_v1')) return;
+    const show=async()=>{ if(localStorage.getItem('gs_onboarding_v1')) return; localStorage.setItem('gs_onboarding_v1','1'); await uiAlert('Willkommen bei Golden Spin!\n\n• Space/Enter = Spin\n• Chat/DMs/Freunde über den Chat-Button\n• Profil & Leaderboard oben\n• F1 öffnet Admin-Panel (nur für Admin-Konten)'); };
     await new Promise(r=>setTimeout(r,1200));
     if(!document.getElementById('uiModal')) return;
-    localStorage.setItem('gs_onboarding_v1','1');
-    await uiAlert('Willkommen bei Golden Spin!\n\n• Space/Enter = Spin\n• Chat/DMs/Freunde über den Chat-Button\n• Profil & Leaderboard oben\n• F1 öffnet Admin-Panel (nur für Admin-Konten)');
+    if(currentUser){ await show(); return; }
+    const w=setInterval(()=>{ if(currentUser){ clearInterval(w); show(); } }, 800);
+    setTimeout(()=>clearInterval(w), 120000);
   }catch(e){}
 })();
 

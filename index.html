@@ -20,8 +20,8 @@
 <link rel="apple-touch-icon" href="favicon.svg">
 <link rel="stylesheet" href="style.css?v=6">
 </head>
-<body data-astryx-theme="neutral">
-<div id="authGate" class="auth-gate">
+<body data-astryx-theme="neutral" class="design-new" style="overflow:hidden">
+<div id="authGate" class="auth-gate show">
  <div class="auth-card">
   <div class="auth-brand"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 180" role="img" aria-hidden="true">
   <defs>
@@ -55,7 +55,7 @@
  </div>
 </div>
 <div class="app">
- <div class="top"><h1 class="logo" aria-label="Golden Spin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 180" role="img" aria-hidden="true"><rect width="800" height="180" fill="none"/><text x="400" y="105" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="66" font-weight="600" letter-spacing="3" fill="#F4F1E9">GOLDEN<tspan fill="#C9A45C"> SPIN</tspan></text><rect x="330" y="127" width="140" height="2" rx="1" fill="#C9A45C"/></svg></h1><div class="top-menu-wrap"><button id="bMenu" class="menu-btn" type="button" aria-expanded="false" aria-controls="topActions">☰ Menü</button><div class="top-actions" id="topActions"><button id="bProfile">Profil</button> <button id="bBoard">Leaderboard</button> <button id="bChat">Chat <span id="chatBadge" class="badge-dot" style="display:none"></span></button> <button id="bBonus">Bonus</button> <button id="bInfo">Paytable</button> <button id="bSettings">Settings</button> <button id="bSnd">Ton an</button></div></div></div>
+ <div class="top"><h1 class="logo" aria-label="Golden Spin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 180" role="img" aria-hidden="true"><rect width="800" height="180" fill="none"/><text x="400" y="105" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="66" font-weight="600" letter-spacing="3" fill="#F4F1E9">GOLDEN<tspan fill="#C9A45C"> SPIN</tspan></text><rect x="330" y="127" width="140" height="2" rx="1" fill="#C9A45C"/></svg></h1><div class="top-menu-wrap"><button id="bMenu" class="menu-btn" type="button" aria-expanded="false" aria-controls="topActions">☰ Menü</button><div class="top-actions" id="topActions"><button id="bProfile">Profil</button> <button id="bBoard">Leaderboard</button> <button id="bChat">Chat <span id="chatBadge" class="badge-dot" style="display:none"></span></button> <button id="bBonus">Bonus</button> <button id="bInfo">Paytable</button> <button id="bSettings">Einstellungen</button> <button id="bSnd">Ton an</button></div></div></div>
  <div class="card stats"><div class="stat"><small>Guthaben</small><b id="bal">0</b></div><div class="stat"><small>Letzter Gewinn</small><b id="last">0</b></div><div class="stat"><small id="fsl">Einsatz</small><b id="betv">0</b></div><div class="stat"><small id="lvlLbl">Level 1</small><b id="xpTxt">0 XP</b><div class="xpbar"><i id="xpFill"></i></div></div></div>
  <div class="reels" id="reels"></div>
  <div class="msg" id="msg">Nur Spielgeld – kein echtes Glücksspiel.</div>
@@ -134,14 +134,14 @@
  <div id="emojiPicker" class="emoji-picker" style="display:none"><input id="emojiSearch" placeholder="Emoji suchen..." autocomplete="off"><div id="emojiGrid" class="emoji-grid"></div></div>
 </dialog>
 <dialog id="dlgSettings" class="panel" aria-label="Einstellungen">
- <div class="panel-head"><h3>Settings</h3><button onclick="dlgSettings.close()">Schließen</button></div>
+ <div class="panel-head"><h3>Einstellungen</h3><button onclick="dlgSettings.close()">Schließen</button></div>
  <div class="panel-body" id="settingsBox"></div>
 </dialog>
 <dialog id="dlgUser" class="panel">
  <div class="panel-head"><h3>Profil</h3><button onclick="dlgUser.close()">Schließen</button></div>
  <div class="panel-body" id="userViewBox">Lade...</div>
 </dialog>
-<div class="con" id="con">
+<div class="con" id="con" aria-hidden="true" inert>
  <div class="head">
   <div>
    <div class="title">Admin Panel</div>

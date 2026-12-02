@@ -1913,7 +1913,8 @@ body.design-new .big.epic{background:radial-gradient(ellipse at 50% 42%,rgba(76,
 .top-menu-wrap{position:relative;margin-left:auto}
 .menu-btn{display:none!important}
 @media (max-width: 700px){
-  .top{align-items:center}
+  .top{flex-direction:row;align-items:center;justify-content:space-between}
+  .hint{display:none}
   .menu-btn{display:inline-flex!important;align-items:center;gap:8px;min-height:44px!important;padding:10px 14px;font-weight:700}
   .top-actions{display:none!important;position:absolute;right:0;top:calc(100% + 8px);background:#18181d;border:1px solid #2a2a33;border-radius:14px;padding:10px;min-width:220px;box-shadow:0 16px 40px rgba(0,0,0,.45);z-index:50;grid-template-columns:1fr;gap:8px}
   .top-actions.open{display:grid!important}
