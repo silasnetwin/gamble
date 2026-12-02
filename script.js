@@ -421,6 +421,10 @@ let profile = null;
 let chatSub = null;
 let lastSharedWin = null;
 let boardFilter="all";
+let _chatLastSeen = Number(localStorage.getItem('gs_chat_seen')||0);
+function updateChatBadge(n){ const b=$('chatBadge'); if(!b) return; const v=Math.max(0,Number(n)||0); b.style.display=v>0?'inline-flex':'none'; b.textContent=v>99?'99+':String(v); }
+function markChatSeen(ids){ const maxId=Math.max(_chatLastSeen, ...(ids||[]).map(Number).filter(Number.isFinite)); if(maxId>_chatLastSeen){ _chatLastSeen=maxId; localStorage.setItem('gs_chat_seen', String(_chatLastSeen)); } updateChatBadge(0); }
+
 
 function sbReady(){ if(sb) return true; const msg = "Supabase ist noch nicht konfiguriert. Trage SUPABASE_URL und SUPABASE_ANON_KEY in script.js ein und führe supabase-setup.sql in Supabase aus."; const b=$("authBox"); if(b){b.innerHTML=`<p class="muted">${msg}</p>`;} clog(msg,"warn"); return false; }
 function esc(s=""){ return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c])); }
@@ -485,7 +489,33 @@ function profileStats(){ return { level:S.level, xp:S.xp, balance:S.balance, inv
 async function syncProfile(){ if(!sbReady()||!currentUser) { await uiAlert("Bitte zuerst einloggen."); return; } const patch={ ...profileStats(), updated_at:new Date().toISOString() };
   const {error}=await sb.from("profiles").update(patch).eq("id",currentUser.id); if(error){ await uiAlert(friendlyErr(error)); return; } await loadProfile(); renderProfile(); clog("Profil synchronisiert.","ok"); }
 
-async function uploadAsset(file, kind){ if(!sbReady()||!currentUser||!file) return null; const ext=(file.name.split(".").pop()||"png").toLowerCase(); const path=`${currentUser.id}/${kind}-${Date.now()}.${ext}`; const {error}=await sb.storage.from("profiles").upload(path,file,{upsert:true}); if(error){ await uiAlert(friendlyErr(error)); return null; } const {data}=sb.storage.from("profiles").getPublicUrl(path); return data.publicUrl; }
+async function compressImageFile(file, maxW=1280, maxH=1280, quality=.82){
+  if(!/^image\/(png|jpe?g|webp|gif)$/i.test(file.type||'')) return file;
+  if(/gif/i.test(file.type||'')) return file;
+  const url = URL.createObjectURL(file);
+  try{
+    const img = await new Promise((res,rej)=>{ const i=new Image(); i.onload=()=>res(i); i.onerror=rej; i.src=url; });
+    let {width:w,height:h}=img; const ratio=Math.min(1,maxW/w,maxH/h); w=Math.max(1,Math.round(w*ratio)); h=Math.max(1,Math.round(h*ratio));
+    const c=document.createElement('canvas'); c.width=w; c.height=h; c.getContext('2d').drawImage(img,0,0,w,h);
+    const blob=await new Promise(res=>c.toBlob(res,'image/jpeg',quality));
+    if(!blob) return file;
+    return new File([blob], (file.name.replace(/\.[^.]+$/,'')||'image')+'.jpg', {type:'image/jpeg'});
+  } finally { URL.revokeObjectURL(url); }
+}
+async function uploadAsset(file, kind){
+  if(!sbReady()||!currentUser||!file) return null;
+  const allowed=['image/png','image/jpeg','image/webp','image/gif','audio/webm','audio/ogg','audio/mpeg','audio/mp4','audio/wav'];
+  if(file.type && !allowed.includes(file.type) && !/^image\//.test(file.type) && !/^audio\//.test(file.type)){ await uiAlert('Dateityp nicht erlaubt.'); return null; }
+  const maxSize = kind==='voice' ? 8*1024*1024 : 5*1024*1024;
+  if(file.size > maxSize){ await uiAlert(`Datei zu groß (max ${Math.round(maxSize/1024/1024)} MB).`); return null; }
+  let up=file;
+  if(/^image\//.test(file.type||'')) up = await compressImageFile(file, kind==='avatar'?512:1600, kind==='avatar'?512:900, .84);
+  const ext=(up.name.split(".").pop()||"bin").toLowerCase();
+  const path=`${currentUser.id}/${kind}-${Date.now()}.${ext}`;
+  const {error}=await sb.storage.from("profiles").upload(path,up,{upsert:true, contentType: up.type||undefined});
+  if(error){ await uiAlert(friendlyErr(error)); return null; }
+  const {data}=sb.storage.from("profiles").getPublicUrl(path); return data.publicUrl;
+}
 
 function renderProfile(){
   const box=$("profileBox"); if(!box) return;
@@ -655,13 +685,18 @@ setTimeout(()=>{ pushJonasMsg(); scheduleJonas(); }, 45000 + Math.floor(Math.ran
 
 async function loadChat(){ if(!sb) { const box=$("chatLog"); if(box){ box.innerHTML=jonasMsgs.map(renderJonasMsg).join("") || '<p class="muted">Noch keine Nachrichten.</p>'; } return; } const {data,error}=await sb.from("messages").select("id,user_id,content,created_at,edited_at,deleted,win_amount,win_mult,profiles(username,display_name,avatar_url,name_effect),message_reactions(emoji,user_id)").order("created_at",{ascending:false}).limit(40);
   const box=$("chatLog"); if(error){ box.innerHTML=`<p class="muted">${esc(error.message)}</p>` + jonasMsgs.map(renderJonasMsg).join(""); return; }
-  const real=(data||[]).reverse().map(renderChatMsg).join("");
+  const list=(data||[]).slice().reverse();
+  const real=list.map(renderChatMsg).join("");
   const bots=jonasMsgs.map(renderJonasMsg).join("");
   box.innerHTML=(real+bots) || '<p class="muted">Noch keine Nachrichten.</p>';
   bindMsgActions(box,'chat'); box.scrollTop=box.scrollHeight;
+  const ids=list.map(m=>Number(m.id)).filter(Number.isFinite);
+  if($('dlgChat')?.open && $('chatGlobalPane')?.style.display!=='none') markChatSeen(ids);
+  else { const unseen=ids.filter(id=>id>_chatLastSeen).length; updateChatBadge(unseen); }
 }
 function subscribeChat(){ if(!sb||chatSub) return; chatSub = sb.channel("public:messages").on("postgres_changes",{event:"*",schema:"public",table:"messages"}, async ()=>{ loadChat(); }).on("postgres_changes",{event:"*",schema:"public",table:"message_reactions"}, async ()=>{ loadChat(); }).subscribe(); }
-async function sendChat(content, win){ if(!sbReady()||!currentUser) { await uiAlert("Bitte zuerst einloggen."); return; } const payload={ user_id:currentUser.id, content:content.slice(0,300), win_amount:win?.amount||null, win_mult:win?.mult||null };
+let _lastChatSend=0;
+async function sendChat(content, win){ if(!sbReady()||!currentUser) { await uiAlert("Bitte zuerst einloggen."); return; } const now=Date.now(); if(now-_lastChatSend<1200){ return; } _lastChatSend=now; const payload={ user_id:currentUser.id, content:content.slice(0,300), win_amount:win?.amount||null, win_mult:win?.mult||null };
   const {error}=await sb.from("messages").insert(payload); if(error){ await uiAlert(friendlyErr(error)); return; } $("chatInput").value=""; loadChat(); }
 async function editMsg(kind,id,prev=''){
   if(!sbReady()||!currentUser) return;
@@ -726,7 +761,7 @@ $("bProfile").onclick=async()=>{ $("dlgProfile").showModal(); await refreshAuth(
 $("bBoard").onclick=async()=>{ $("dlgBoard").showModal(); if(sbReady()) loadBoard(); };
 const _ba=$("boardAll"); if(_ba) _ba.onclick=()=>{ boardFilter="all"; $("boardAll").classList.add("on"); $("boardFriends").classList.remove("on"); loadBoard(); };
 const _bf=$("boardFriends"); if(_bf) _bf.onclick=()=>{ boardFilter="friends"; $("boardFriends").classList.add("on"); $("boardAll").classList.remove("on"); loadBoard(); };
-$("bChat").onclick=async()=>{ $("dlgChat").showModal(); if(sbReady()){ await refreshAuth(); loadChat(); } };
+$("bChat").onclick=async()=>{ $("dlgChat").showModal(); if(sbReady()){ await refreshAuth(); loadChat(); } markChatSeen([]); updateChatBadge(0); };
 $("dlgChat").addEventListener("close",()=>{ $("gifPanel").style.display="none"; setGifPreview(null); $("gifSearch").value=""; $("gifResults").innerHTML=""; try{closeEmojiPicker()}catch(e){} closeMsgMenu(); try{resetVoice()}catch(e){} });
 $("bShareWin").onclick=()=>{ if(!lastSharedWin) return; $("dlgChat").showModal(); if(!sbReady()) return; $("chatInput").value=`Ich habe gerade +${fmtNum(lastSharedWin.amount)} Coins gewonnen!`; $("chatInput").focus(); };
 
@@ -748,6 +783,7 @@ function chatTab(which){
   $("tabDm").classList.toggle('on',!g);
   $("tabGlobal").setAttribute('aria-selected', g?'true':'false');
   $("tabDm").setAttribute('aria-selected', !g?'true':'false');
+  if(g){ const ids=[...document.querySelectorAll('#chatLog .chat-msg[data-mid]')].map(e=>Number(e.dataset.mid)).filter(Number.isFinite); markChatSeen(ids); }
   if(!g && sbReady()){ loadFriends(); if(dmFriend) loadDm(dmFriend); }
 }
 $("tabGlobal").onclick=()=>chatTab('global');
