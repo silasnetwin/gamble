@@ -1157,3 +1157,15 @@ window.addEventListener('online', ()=>{ try{clog('Wieder online.','ok');}catch(e
     await uiAlert('Willkommen bei Golden Spin!\n\n• Space/Enter = Spin\n• Chat/DMs/Freunde über den Chat-Button\n• Profil & Leaderboard oben\n• F1 öffnet Admin-Panel (nur für Admin-Konten)');
   }catch(e){}
 })();
+
+
+(()=>{
+  const btn=document.getElementById('bMenu');
+  const menu=document.getElementById('topActions');
+  if(!btn||!menu) return;
+  const close=()=>{ menu.classList.remove('open'); btn.setAttribute('aria-expanded','false'); };
+  btn.onclick=(e)=>{ e.stopPropagation(); const open=menu.classList.toggle('open'); btn.setAttribute('aria-expanded', open?'true':'false'); };
+  menu.querySelectorAll('button').forEach(b=>b.addEventListener('click', close));
+  document.addEventListener('click', (e)=>{ if(!menu.classList.contains('open')) return; if(menu.contains(e.target)||btn.contains(e.target)) return; close(); });
+  addEventListener('resize', ()=>{ if(innerWidth>700) close(); });
+})();
