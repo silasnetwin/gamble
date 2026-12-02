@@ -313,7 +313,7 @@ let chatSub = null;
 let lastSharedWin = null;
 let boardFilter="all";
 let _chatLastSeen = Number(localStorage.getItem('gs_chat_seen')||0);
-function updateChatBadge(n){ const b=$('chatBadge'); if(!b) return; const v=Math.max(0,Number(n)||0); b.style.display=v>0?'inline-flex':'none'; b.textContent=v>99?'99+':String(v); }
+function updateChatBadge(n){ const b=$('chatBadge'); if(!b) return; const v=Math.max(0,Number(n)||0); b.style.display=v>0?'inline-flex':'none'; b.textContent=v>0?(v>99?'99+':String(v)):''; }
 function markChatSeen(ids){ const maxId=Math.max(_chatLastSeen, ...(ids||[]).map(Number).filter(Number.isFinite)); if(maxId>_chatLastSeen){ _chatLastSeen=maxId; localStorage.setItem('gs_chat_seen', String(_chatLastSeen)); } updateChatBadge(0); }
 
 
