@@ -738,7 +738,76 @@ function bindMsgActions(box,kind){
   box.querySelectorAll('[data-profile]').forEach(el=>el.onclick=(e)=>{ e.stopPropagation(); openPublicProfile(el.dataset.profile); });
 }
 
-$("chatForm").addEventListener("submit",e=>{e.preventDefault(); const v=$("chatInput").value.trim(); if(v) sendChat(v,null); });
+// ---- Chat @mention suggestions ----
+let chatMentionTimer=null, chatMentionItems=[], chatMentionIdx=-1;
+function getMentionQuery(){
+  const inp=$("chatInput"); if(!inp) return null;
+  const pos=inp.selectionStart ?? inp.value.length;
+  const left=inp.value.slice(0,pos);
+  const m=left.match(/(^|\s)@([a-zA-Z0-9_]*)$/);
+  if(!m) return null;
+  return { q:m[2]||"", start:pos - m[2].length - 1, end:pos };
+}
+function hideChatMention(){ chatMentionItems=[]; chatMentionIdx=-1; const box=$("chatMentionSuggest"); if(box){ box.innerHTML=""; box.style.display="none"; } }
+function renderChatMention(items){
+  chatMentionItems=items||[]; chatMentionIdx=items.length?0:-1;
+  const box=$("chatMentionSuggest"); if(!box) return;
+  if(!items.length){ hideChatMention(); return; }
+  box.style.display="flex";
+  box.innerHTML=items.map((p,i)=>{
+    const av=p.avatar_url?`style="background-image:url('${safeCssUrl(p.avatar_url)}')"`:'';
+    const ini=esc((p.display_name||p.username||'P')[0]||'P').toUpperCase();
+    return `<div class="mention-item ${i===0?'active':''}" data-mention-i="${i}"><div class="dm-av" ${av}>${p.avatar_url?'':ini}</div><div><div class="mention-name">${esc(p.display_name||p.username||'Player')}</div><div class="mention-sub">@${esc(p.username||'')}</div></div></div>`;
+  }).join('');
+  box.querySelectorAll('[data-mention-i]').forEach(el=>el.onmousedown=(e)=>{e.preventDefault(); insertChatMention(+el.dataset.mentionI);});
+}
+function insertChatMention(i){
+  const item=chatMentionItems[i]; if(!item) return;
+  const inp=$("chatInput"); const ctx=getMentionQuery();
+  if(!inp || !ctx) { hideChatMention(); return; }
+  const uname=item.username||item.display_name||'';
+  const before=inp.value.slice(0,ctx.start);
+  const after=inp.value.slice(ctx.end);
+  const insert='@'+uname+' ';
+  inp.value=before+insert+after;
+  const np=before.length+insert.length;
+  inp.focus(); inp.setSelectionRange(np,np);
+  hideChatMention();
+}
+async function searchChatMention(q=''){
+  if(!sbReady()){ hideChatMention(); return; }
+  let req=sb.from('profiles').select('id,username,display_name,avatar_url').order('username',{ascending:true}).limit(8);
+  q=(q||'').trim().replace(/^@/,'');
+  if(q){ const qq=q.replace(/[*%,()\\]/g,''); req=req.or(`username.ilike.*${qq}*,display_name.ilike.*${qq}*`); }
+  const {data,error}=await req;
+  if(error){ console.error(error); hideChatMention(); return; }
+  renderChatMention(data||[]);
+}
+function updateChatMentionActive(){
+  const box=$("chatMentionSuggest"); if(!box) return;
+  box.querySelectorAll('.mention-item').forEach((el,i)=>el.classList.toggle('active', i===chatMentionIdx));
+  const active=box.querySelector('.mention-item.active'); if(active) active.scrollIntoView({block:'nearest'});
+}
+const _chatInp=$("chatInput");
+if(_chatInp){
+  _chatInp.addEventListener('input',()=>{
+    const ctx=getMentionQuery();
+    clearTimeout(chatMentionTimer);
+    if(!ctx){ hideChatMention(); return; }
+    chatMentionTimer=setTimeout(()=>searchChatMention(ctx.q),150);
+  });
+  _chatInp.addEventListener('keydown',(e)=>{
+    const box=$("chatMentionSuggest");
+    const open=box && box.style.display!=='none' && chatMentionItems.length;
+    if(!open) return;
+    if(e.key==='ArrowDown'){ e.preventDefault(); chatMentionIdx=Math.min(chatMentionItems.length-1, chatMentionIdx+1); updateChatMentionActive(); }
+    else if(e.key==='ArrowUp'){ e.preventDefault(); chatMentionIdx=Math.max(0, chatMentionIdx-1); updateChatMentionActive(); }
+    else if(e.key==='Enter' || e.key==='Tab'){ e.preventDefault(); insertChatMention(chatMentionIdx>=0?chatMentionIdx:0); }
+    else if(e.key==='Escape'){ e.preventDefault(); hideChatMention(); }
+  });
+  _chatInp.addEventListener('blur',()=>setTimeout(hideChatMention,150));
+}
+$("chatForm").addEventListener("submit",e=>{e.preventDefault(); const v=$("chatInput").value.trim(); if(v){ hideChatMention(); sendChat(v,null); } });
 $("bProfile").onclick=async()=>{ $("dlgProfile").showModal(); await refreshAuth(); };
 $("bBoard").onclick=async()=>{ $("dlgBoard").showModal(); if(sbReady()) loadBoard(); };
 const _ba=$("boardAll"); if(_ba) _ba.onclick=()=>{ boardFilter="all"; $("boardAll").classList.add("on"); $("boardFriends").classList.remove("on"); loadBoard(); };

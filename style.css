@@ -2024,3 +2024,13 @@ body.design-new .msg.win-pill{animation:winMsgPop .45s cubic-bezier(.2,.9,.2,1)}
 @keyframes winMsgPop{0%{transform:scale(.96) translateY(4px);opacity:.5}100%{transform:scale(1) translateY(0);opacity:1}}
 @media (max-width:640px){.win-banner{top:38%}.win-banner-inner{padding:14px 20px 12px}}
 @media (prefers-reduced-motion:reduce){.win-banner,.win-banner.show,.win-banner.hide,.stat.win-pulse,.reels.win-glow{transition:none!important;animation:none!important}}
+/* Chat @mention suggestions */
+.chat-mention-suggest{margin:0 16px 8px;padding:6px;border-radius:12px;background:#1e1f22;border:1px solid #2b2d31;max-height:220px;overflow:auto;display:flex;flex-direction:column;gap:4px}
+.chat-mention-suggest:empty{display:none!important}
+.mention-item{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:8px;cursor:pointer;color:#dbdee1}
+.mention-item:hover,.mention-item.active{background:#35373c;color:#fff}
+.mention-item .dm-av{width:30px;height:30px;border-radius:50%;background:#5865f2 center/cover no-repeat;display:flex;align-items:center;justify-content:center;font-weight:700;color:#fff;flex:0 0 30px;font-size:12px}
+.mention-item .mention-name{font-weight:700;font-size:14px}
+.mention-item .mention-sub{font-size:12px;color:#949ba4}
+body.design-new .chat-mention-suggest{background:rgba(20,20,28,.96);border:1px solid rgba(255,255,255,.08);backdrop-filter:blur(10px)}
+body.design-new .mention-item:hover,body.design-new .mention-item.active{background:rgba(155,120,232,.14)}
