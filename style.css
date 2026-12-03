@@ -1176,10 +1176,10 @@ h1{margin:0;font-size:22px;letter-spacing:.14em;color:var(--color-text-accent,#e
 @media (max-width:640px){.stats{grid-template-columns:repeat(2,1fr)}}
 .reels{position:relative;display:grid;grid-template-columns:repeat(5,1fr);gap:6px;padding:10px;background:var(--color-background-surface,#0f0f13);border:2px solid var(--color-border-emphasized,#3a3a46);border-radius:18px}
 .reel{height:calc(var(--ch)*3);overflow:hidden;border-radius:10px;background:var(--color-background-muted,#1c1c23);position:relative;--ch:clamp(64px,15vw,112px)}
-.strip{will-change:transform}
-.cell{height:var(--ch);display:flex;align-items:center;justify-content:center;font-size:calc(var(--ch)*.55);font-weight:800;transition:transform .2s,filter .2s}
-.cell svg{width:68%;height:68%;display:block;filter:drop-shadow(0 2px 4px #0006)}
-.cell.win{transform:scale(1.15);filter:drop-shadow(0 0 10px #e8b923)}
+.strip{will-change:transform;backface-visibility:hidden;transform:translateZ(0)}
+.cell{height:var(--ch);display:flex;align-items:center;justify-content:center;font-size:calc(var(--ch)*.55);font-weight:800;backface-visibility:hidden}
+.cell svg{width:68%;height:68%;display:block;filter:drop-shadow(0 2px 4px #0006);backface-visibility:hidden}
+.cell.win{transform:scale(1.15);filter:drop-shadow(0 0 10px #e8b923);transition:transform .18s ease,filter .18s ease}
 .cell.win svg{filter:drop-shadow(0 2px 4px #0006)}
 .dim .cell:not(.win){opacity:.35}
 .cell.t-bar,.cell.t-wild{font-size:calc(var(--ch)*.24);color:#f5c84c;letter-spacing:.04em;text-shadow:0 2px 8px #0008}

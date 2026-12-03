@@ -102,9 +102,9 @@ const cellHTML=s=>{const u=Math.random().toString(36).slice(2,6);return `<div cl
 for(let c=0;c<COLS;c++){const d=document.createElement("div");d.className="reel";d.innerHTML='<div class="strip"></div>';reelsEl.appendChild(d);const st=d.firstChild;R.push({el:d,st,col:c});setReel(c,roll()[c])}
 function setReel(c,syms){R[c].st.innerHTML=syms.map(cellHTML).join("");R[c].st.style.transform="none"}
 async function spinReel(c,final,delay,dur){const{st}=R[c];const ch=st.parentElement.clientHeight/3,n=14+c*3;
- const seq=[...Array(n)].map(()=>strips[c][ri(strips[c].length)]).concat(final);st.innerHTML=seq.map(cellHTML).join("");
- st.style.transition="none";st.style.transform=`translateY(${-(seq.length-3)*ch}px)`;st.getBoundingClientRect();await sleep(0);
- st.style.transition=`transform ${dur}ms cubic-bezier(.2,.8,.25,1.08)`;st.style.transform="translateY(0)";await sleep(dur);SND.stop()}
+ const seq=[...final, ...Array(n)].map((v)=>v||strips[c][ri(strips[c].length)]);st.innerHTML=seq.map(cellHTML).join("");
+ st.style.transition="none";st.style.transform=`translateY(${-(seq.length-3)*ch}px)`;st.getBoundingClientRect();
+ st.style.transition=`transform ${dur}ms cubic-bezier(.16,.84,.24,1)`;st.style.transform="translate3d(0,0,0)";await sleep(dur)}
 const WIN_COLORS=['#f59e0b','#a855f7','#22d3ee','#fb7185','#4ade80','#60a5fa','#f97316','#e879f9','#facc15','#38bdf8'];
 function mark(cells,wins=[]){document.querySelectorAll(".cell.win").forEach(e=>e.classList.remove("win"));reelsEl.classList.toggle("dim",!!cells&&cells.length>0);
  (cells||[]).forEach(([c,r])=>{const e=R[c].st.children[r];if(e)e.classList.add("win")});
@@ -212,7 +212,8 @@ async function spin(){if(!currentUser){updateGate();return}if(busy){skip=true;re
  if(free){fsLeft--}else{if(!god&&S.balance<b){const ok=BETS.map((x,i)=>x<=S.balance?i:-1).filter(i=>i>=0);if(!ok.length){say("Nicht genug Coins! Öffne das Admin-Panel über das Menü.");SND.err();auto=false;ui();return}S.bet_i=ok[ok.length-1];b=bet();say("Einsatz auf "+fmt(b)+" gesenkt")}
   if(!god)S.balance-=b;S.stats.spins++;S.stats.wagered+=b;addXP(5+Math.floor(b/500));achieve("s10","10 Spins gespielt",S.stats.spins>=10);achieve("s100","100 Spins gespielt",S.stats.spins>=100)}
  busy=true;skip=false;mark(null,[]);lastWin=0;const g=makeGrid(),res=evaluate(g,b,free?FSM:1);lastRound={grid:g.map(c=>c.slice()),wins:res.wins,scatter:res.scatter,total:res.total,bet:b,mult:b?res.total/b:0,ts:Date.now()};ui();SND.start();say(free?"Freispiel\u2026":"");
- const k=turbo?.45:1;await Promise.all(g.map((col,c)=>sleep(c*(turbo?90:260)).then(()=>spinReel(c,col,0,(900+c*260)*k*(skip?.4:1)))));
+ const k=turbo?.35:1;await Promise.all(g.map((col,c)=>sleep(c*(turbo?60:140)).then(()=>spinReel(c,col,0,(520+c*120)*k*(skip?.28:1)))));
+ SND.stop();
  const total=res.total;let cells=[];res.wins.forEach(w=>cells.push(...w.cells));if(res.scatter)cells.push(...res.scatter.cells);
  if(total){S.balance+=total;S.stats.won+=total;S.stats.best=Math.max(S.stats.best,total);if(free)fsTotal+=total;lastWin=total;mark(cells,res.wins);SND.win();addXP(10+Math.floor(total/200));pushHist(total,total/b);
   achieve("first","Erster Gewinn");achieve("big","Big Win",total/b>=BIG);achieve("mega","Mega Win",total/b>=MEGA);achieve("epic","Epic Win",total/b>=EPIC);
