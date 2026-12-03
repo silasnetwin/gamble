@@ -18,7 +18,7 @@
 <meta name="twitter:image" content="og-image.svg">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="favicon.svg">
-<link rel="stylesheet" href="style.css?v=21">
+<link rel="stylesheet" href="style.css?v=22">
 </head>
 <body data-astryx-theme="neutral" class="design-new" style="overflow:hidden">
 <div id="authGate" class="auth-gate show">
@@ -144,16 +144,25 @@
  <div class="panel-body" id="userViewBox">Lade...</div>
 </dialog>
 <div id="callOverlay" class="call-overlay" style="display:none" aria-live="polite">
- <div class="call-card">
-  <div class="call-avatar" id="callAvatar"></div>
+ <div class="call-card" id="callCard">
+  <div class="call-card-bg"></div>
+  <div class="call-avatar-wrap"><div class="call-avatar-ring"></div><div class="call-avatar" id="callAvatar"></div></div>
   <div class="call-name" id="callName">Anruf</div>
+  <div class="call-sub" id="callSub">Sprachanruf</div>
   <div class="call-status" id="callStatus">Verbindet...</div>
   <div class="call-actions" id="callActions"></div>
  </div>
 </div>
 <div id="callBar" class="call-bar" style="display:none">
- <div class="call-bar-info"><span class="call-bar-dot"></span><span id="callBarName">Anruf</span><span id="callBarTime">00:00</span></div>
- <div class="call-bar-actions"><button id="callMuteBtn" type="button">Stumm</button><button id="callHangupBtn" type="button" class="call-hangup">Auflegen</button></div>
+ <div class="call-bar-left">
+  <div class="call-bar-status"><span class="call-bar-dot"></span><span id="callBarStatusText">Sprachverbindung</span></div>
+  <div class="call-bar-meta"><span id="callBarName">Anruf</span> <span class="call-bar-sep">•</span> <span id="callBarTime">00:00</span></div>
+ </div>
+ <div class="call-bar-actions">
+  <button id="callMuteBtn" type="button" class="call-ctrl" title="Stummschalten" aria-label="Stummschalten"><svg viewBox="0 0 24 24" fill="currentColor" width="20" height="20"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3Z"/><path d="M19 11v1a7 7 0 0 1-14 0v-1h2v1a5 5 0 1 0 10 0v-1h2Z"/><path d="M11 19.95V22H8v2h8v-2h-3v-2.05A7.002 7.002 0 0 0 19 13v-1h-2v1a5 5 0 0 1-10 0v-1H5v1a7.002 7.002 0 0 0 6 6.95Z"/></svg></button>
+  <button id="callDeafenBtn" type="button" class="call-ctrl" title="Ein- und Ausgabe deaktivieren" aria-label="Ein- und Ausgabe deaktivieren"><svg viewBox="0 0 24 24" fill="currentColor" width="20" height="20"><path d="M12 3a7 7 0 0 0-7 7v3.5L3.5 15v1h17v-1L19 13.5V10a7 7 0 0 0-7-7Zm0 18a2.5 2.5 0 0 0 2.45-2h-4.9A2.5 2.5 0 0 0 12 21Z"/></svg></button>
+  <button id="callHangupBtn" type="button" class="call-ctrl call-hangup" title="Trennen" aria-label="Trennen"><svg viewBox="0 0 24 24" fill="currentColor" width="20" height="20"><path d="M21 15.46l-5.27-.61-2.52 2.52a15.045 15.045 0 0 1-6.59-6.59l2.53-2.53L8.54 3H3.03C2.45 13.18 10.82 21.55 21 20.97v-5.51z"/></svg></button>
+ </div>
 </div>
 <audio id="callRemoteAudio" autoplay playsinline></audio>
 <div class="con" id="con" aria-hidden="true" inert>
@@ -201,6 +210,6 @@
 <dialog id="uiModal" class="ui-modal"><div class="ui-modal-card"><div id="uiModalMsg" class="ui-modal-msg"></div><div class="ui-modal-actions"><button id="uiModalCancel" type="button">Abbrechen</button><button id="uiModalOk" type="button">OK</button></div></div></dialog>
 <dialog id="imgViewer" class="img-viewer"><img id="imgViewerImg" alt="Bild" draggable="false"></dialog>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="script.js?v=21" defer></script>
+<script src="script.js?v=22" defer></script>
 </body>
 </html>

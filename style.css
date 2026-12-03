@@ -2100,35 +2100,67 @@ body.design-new .chat-mention-suggest{background:rgba(20,20,28,.96);border:1px s
 body.design-new .mention-item:hover,body.design-new .mention-item.active{background:rgba(155,120,232,.14)}
 
 
-/* ===== Calls ===== */
-.call-overlay{position:fixed;inset:0;z-index:12000;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.55);backdrop-filter:blur(6px)}
+/* ===== Calls (Discord-like) ===== */
+.call-overlay{position:fixed;inset:0;z-index:12000;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.65);backdrop-filter:blur(8px)}
 .call-overlay.show{display:flex}
-.call-card{width:min(360px,calc(100vw - 32px));background:#1e1f22;border:1px solid #2b2d31;border-radius:16px;padding:28px 24px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.6)}
-.call-avatar{width:88px;height:88px;border-radius:50%;margin:0 auto 14px;background:#5865f2 center/cover no-repeat;display:flex;align-items:center;justify-content:center;font-size:34px;font-weight:800;color:#fff}
-.call-name{font-size:22px;font-weight:800;color:#f2f3f5;margin-bottom:4px}
-.call-status{font-size:14px;color:#b5bac1;margin-bottom:20px;min-height:20px}
-.call-actions{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
-.call-actions button{min-height:44px;padding:10px 18px;border-radius:999px;border:0;font-weight:700;cursor:pointer;font:inherit}
-.call-btn-accept{background:#23a55a;color:#fff}
-.call-btn-accept:hover{background:#1a8b4c}
-.call-btn-decline,.call-hangup{background:#f23f43;color:#fff}
-.call-btn-decline:hover,.call-hangup:hover{background:#d83c3e}
-.call-btn-mute{background:#4e5058;color:#fff}
-.call-btn-mute:hover{background:#6d6f78}
-.call-btn-mute.on{background:#f23f43}
-.call-bar{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:11900;display:none;align-items:center;gap:14px;padding:10px 14px 10px 16px;background:#1e1f22;border:1px solid #2b2d31;border-radius:999px;box-shadow:0 8px 30px rgba(0,0,0,.45);color:#f2f3f5;max-width:calc(100vw - 24px)}
+.call-card{position:relative;width:min(380px,calc(100vw - 32px));background:#313338;border-radius:16px;padding:32px 24px 28px;text-align:center;box-shadow:0 24px 80px rgba(0,0,0,.7);overflow:hidden}
+.call-card-bg{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 0%,rgba(88,101,242,.18),transparent 60%);pointer-events:none}
+.call-avatar-wrap{position:relative;width:96px;height:96px;margin:0 auto 16px}
+.call-avatar{position:relative;z-index:2;width:96px;height:96px;border-radius:50%;background:#5865f2 center/cover no-repeat;display:flex;align-items:center;justify-content:center;font-size:38px;font-weight:700;color:#fff;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+.call-avatar-ring{position:absolute;inset:-8px;border-radius:50%;border:3px solid rgba(88,101,242,.45);opacity:0;transform:scale(.9)}
+.call-overlay.is-ringing .call-avatar-ring{opacity:1;animation:callPulse 1.8s ease-out infinite}
+@keyframes callPulse{0%{transform:scale(.85);opacity:.7}70%{transform:scale(1.25);opacity:0}100%{transform:scale(1.25);opacity:0}}
+.call-name{position:relative;font-size:24px;font-weight:700;color:#f2f3f5;margin-bottom:2px;line-height:1.2}
+.call-sub{position:relative;font-size:13px;color:#b5bac1;margin-bottom:4px;font-weight:500;text-transform:uppercase;letter-spacing:.04em}
+.call-status{position:relative;font-size:14px;color:#949ba4;margin-bottom:24px;min-height:20px}
+.call-actions{position:relative;display:flex;gap:24px;justify-content:center;align-items:flex-start;flex-wrap:wrap}
+.call-action-wrap{display:flex;flex-direction:column;align-items:center;gap:8px}
+.call-action-label{font-size:12px;color:#b5bac1;font-weight:500}
+.call-round{width:56px;height:56px;border-radius:50%;border:0;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;color:#fff;transition:transform .15s ease,filter .15s ease,box-shadow .15s ease;box-shadow:0 4px 12px rgba(0,0,0,.3)}
+.call-round:hover{transform:scale(1.06);filter:brightness(1.05)}
+.call-round:active{transform:scale(.96)}
+.call-round svg{pointer-events:none;display:block}
+.call-round-accept{background:#23a55a}
+.call-round-accept:hover{background:#2dc770}
+.call-round-decline{background:#f23f43}
+.call-round-decline:hover{background:#ff5b5e}
+.call-round-decline svg{transform:rotate(135deg)}
+
+/* Active call bar - Discord style */
+.call-bar{position:fixed;left:16px;bottom:16px;z-index:11900;display:none;align-items:center;justify-content:space-between;gap:16px;padding:10px 10px 10px 14px;background:#232428;border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.45);color:#f2f3f5;min-width:280px;max-width:calc(100vw - 32px)}
 .call-bar.show{display:flex}
-.call-bar-info{display:flex;align-items:center;gap:10px;font-weight:650;font-size:14px;white-space:nowrap}
-.call-bar-dot{width:8px;height:8px;border-radius:50%;background:#23a55a;box-shadow:0 0 0 4px rgba(35,165,90,.18)}
-.call-bar-actions{display:flex;gap:8px}
-.call-bar-actions button{min-height:36px;padding:8px 14px;border-radius:999px;border:0;font:inherit;font-weight:700;cursor:pointer;background:#4e5058;color:#fff}
-.call-bar-actions button:hover{background:#6d6f78}
-.call-bar-actions .call-hangup{background:#f23f43}
-.call-bar-actions .call-hangup:hover{background:#d83c3e}
-.dm-call-btn{margin-left:auto;background:rgba(255,255,255,.06);color:#dbdee1;border:1px solid rgba(255,255,255,.08);border-radius:8px;width:36px;height:36px;min-height:36px;padding:0;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
-.dm-call-btn:hover{background:#23a55a;color:#fff;border-color:#23a55a}
-.dm-call-btn svg{width:18px;height:18px;pointer-events:none}
-body.design-new .call-card, body.design-new .call-bar{background:rgba(20,20,28,.96);border:1px solid rgba(255,255,255,.08);backdrop-filter:blur(12px)}
-body.design-new .dm-call-btn{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08);color:#e7e1f5}
-body.design-new .dm-call-btn:hover{background:#23a55a;border-color:#23a55a;color:#fff}
-@media (max-width:560px){.call-bar{left:12px;right:12px;bottom:12px;transform:none;border-radius:16px;justify-content:space-between}.call-bar-info{font-size:13px}}
+.call-bar-left{display:flex;flex-direction:column;gap:2px;min-width:0}
+.call-bar-status{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;color:#23a55a}
+.call-bar-dot{width:8px;height:8px;border-radius:50%;background:#23a55a;box-shadow:0 0 0 3px rgba(35,165,90,.2);flex:0 0 8px}
+.call-bar-meta{font-size:12px;color:#b5bac1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.call-bar-sep{margin:0 2px;color:#949ba4}
+.call-bar-actions{display:flex;gap:8px;align-items:center}
+.call-ctrl{width:40px;height:40px;min-height:40px;padding:0;border:0;border-radius:8px;background:#383a40;color:#dbdee1;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;transition:background .15s ease,color .15s ease}
+.call-ctrl:hover{background:#4e5058;color:#fff}
+.call-ctrl.on{background:#f23f43;color:#fff}
+.call-ctrl.on:hover{background:#ff5b5e}
+.call-ctrl.call-hangup{background:#f23f43;color:#fff}
+.call-ctrl.call-hangup:hover{background:#ff5b5e}
+.call-ctrl svg{pointer-events:none;display:block}
+
+.dm-call-btn{margin-left:auto;background:rgba(255,255,255,.06);color:#b5bac1;border:0;border-radius:8px;width:36px;height:36px;min-height:36px;padding:0;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+.dm-call-btn:hover{background:#23a55a;color:#fff}
+.dm-call-btn svg{width:20px;height:20px;pointer-events:none}
+
+body.design-new .call-card{background:#313338;border:0}
+body.design-new .call-bar{background:#232428;border:0;backdrop-filter:none}
+body.design-new .call-ctrl{background:#383a40;border:0;color:#dbdee1;border-radius:8px}
+body.design-new .call-ctrl:hover{background:#4e5058;color:#fff;transform:none;box-shadow:none}
+body.design-new .call-ctrl.on, body.design-new .call-ctrl.call-hangup{background:#f23f43;color:#fff}
+body.design-new .call-ctrl.on:hover, body.design-new .call-ctrl.call-hangup:hover{background:#ff5b5e}
+body.design-new .dm-call-btn{background:rgba(255,255,255,.06);border:0;color:#b5bac1}
+body.design-new .dm-call-btn:hover{background:#23a55a;color:#fff;transform:none;box-shadow:none}
+body.design-new .call-round{border:0;box-shadow:0 4px 12px rgba(0,0,0,.3)}
+
+@media (max-width:560px){
+  .call-bar{left:12px;right:12px;bottom:12px;min-width:0;width:auto;border-radius:12px}
+  .call-bar-meta{font-size:11px}
+  .call-bar-status{font-size:12px}
+  .call-ctrl{width:44px;height:44px;min-height:44px}
+  .call-card{padding:28px 20px 24px}
+}

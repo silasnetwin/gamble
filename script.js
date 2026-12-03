@@ -1120,7 +1120,7 @@ let callInbox=null, callPeerChannel=null, callPc=null, callLocalStream=null, cal
 let callState='idle'; // idle|calling|ringing|active
 let callPeer=null; // {id, username, display_name, avatar_url}
 let callDir=null; // 'out'|'in'
-let callStartAt=0, callTimerIv=null, callRingTimeout=null, callMuted=false;
+let callStartAt=0, callTimerIv=null, callRingTimeout=null, callMuted=false, callDeafened=false;
 let callIceBuffer=[];
 const CALL_STUN=[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']}];
 
@@ -1128,29 +1128,38 @@ function callDisplayName(p){ return p?.display_name || p?.username || 'Player'; 
 function callSetUI(){
   const ov=$('callOverlay'), bar=$('callBar');
   const inOverlay = callState==='calling' || callState==='ringing';
-  if(ov){ ov.classList.toggle('show', inOverlay); ov.style.display=inOverlay?'flex':'none'; }
+  if(ov){ ov.classList.toggle('show', inOverlay); ov.style.display=inOverlay?'flex':'none'; ov.classList.toggle('is-ringing', inOverlay); }
   if(bar){ const show = callState==='active'; bar.classList.toggle('show', show); bar.style.display=show?'flex':'none'; }
   const name = callDisplayName(callPeer);
   if($('callName')) $('callName').textContent = name;
   if($('callBarName')) $('callBarName').textContent = name;
-  if($('callStatus')) $('callStatus').textContent = callState==='calling' ? 'Ruft an…' : callState==='ringing' ? 'Eingehender Anruf…' : callState==='active' ? 'Verbunden' : '';
+  if($('callSub')) $('callSub').textContent = callState==='ringing' ? 'Eingehender Sprachanruf' : 'Sprachanruf';
+  if($('callStatus')) $('callStatus').textContent = callState==='calling' ? 'Klingelt…' : callState==='ringing' ? 'Eingehender Anruf…' : callState==='active' ? 'Sprachverbindung aktiv' : '';
+  if($('callBarStatusText')) $('callBarStatusText').textContent = callDeafened ? 'Tonausgabe deaktiviert' : 'Sprachverbindung';
   const av=$('callAvatar');
   if(av){
     const url=callPeer?.avatar_url||'';
     av.style.backgroundImage = url ? `url('${safeCssUrl(url)}')` : '';
-    av.textContent = url ? '' : esc((name[0]||'P').toUpperCase());
+    av.textContent = url ? '' : (name[0]||'P').toUpperCase();
   }
   const actions=$('callActions');
   if(actions){
-    if(callState==='calling') actions.innerHTML=`<button type="button" class="call-btn-decline" id="callCancelBtn">Abbrechen</button>`;
-    else if(callState==='ringing') actions.innerHTML=`<button type="button" class="call-btn-accept" id="callAcceptBtn">Annehmen</button><button type="button" class="call-btn-decline" id="callDeclineBtn">Ablehnen</button>`;
+    if(callState==='calling') actions.innerHTML=`<button type="button" class="call-round call-round-decline" id="callCancelBtn" title="Abbrechen" aria-label="Abbrechen"><svg viewBox="0 0 24 24" fill="currentColor" width="28" height="28"><path d="M21 15.46l-5.27-.61-2.52 2.52a15.045 15.045 0 0 1-6.59-6.59l2.53-2.53L8.54 3H3.03C2.45 13.18 10.82 21.55 21 20.97v-5.51z"/></svg></button><div class="call-action-label">Abbrechen</div>`;
+    else if(callState==='ringing') actions.innerHTML=`<div class="call-action-wrap"><button type="button" class="call-round call-round-decline" id="callDeclineBtn" title="Ablehnen" aria-label="Ablehnen"><svg viewBox="0 0 24 24" fill="currentColor" width="28" height="28"><path d="M21 15.46l-5.27-.61-2.52 2.52a15.045 15.045 0 0 1-6.59-6.59l2.53-2.53L8.54 3H3.03C2.45 13.18 10.82 21.55 21 20.97v-5.51z"/></svg></button><div class="call-action-label">Ablehnen</div></div><div class="call-action-wrap"><button type="button" class="call-round call-round-accept" id="callAcceptBtn" title="Annehmen" aria-label="Annehmen"><svg viewBox="0 0 24 24" fill="currentColor" width="28" height="28"><path d="M20.01 15.38c-1.23 0-2.42-.2-3.53-.56a.977.977 0 0 0-1.01.24l-1.57 1.97c-2.83-1.35-5.48-3.9-6.89-6.83l1.95-1.66c.27-.28.35-.67.24-1.02-.37-1.11-.56-2.3-.56-3.53 0-.54-.45-.99-.99-.99H4.19C3.65 3 3 3.24 3 3.99 3 13.28 10.73 21 20.01 21c.71 0 .99-.63.99-1.18v-3.45c0-.54-.45-.99-.99-.99z"/></svg></button><div class="call-action-label">Annehmen</div></div>`;
     else actions.innerHTML='';
     $('callCancelBtn')?.addEventListener('click', ()=>hangupCall('cancelled'));
     $('callAcceptBtn')?.addEventListener('click', acceptCall);
     $('callDeclineBtn')?.addEventListener('click', ()=>hangupCall('declined'));
   }
   const muteBtn=$('callMuteBtn');
-  if(muteBtn){ muteBtn.textContent = callMuted ? 'Stumm aus' : 'Stumm'; muteBtn.classList.toggle('on', callMuted); }
+  const micEffective = callMuted || callDeafened;
+  if(muteBtn){ muteBtn.classList.toggle('on', micEffective); muteBtn.title = micEffective ? 'Stummschaltung aufheben' : 'Stummschalten'; muteBtn.setAttribute('aria-label', muteBtn.title); muteBtn.innerHTML = micEffective
+    ? '<svg viewBox="0 0 24 24" fill="currentColor" width="20" height="20"><path d="M19 11v1c0 .6-.1 1.2-.3 1.7l1.5 1.5c.5-.9.8-2 .8-3.2v-1h-2Zm-7 5c.3 0 .6 0 .9-.1l-1.4-1.4c-.2 0-.3.1-.5.1-2.8 0-5-2.2-5-5v-1H4v1c0 3.5 2.6 6.4 6 6.9V20H8v2h8v-2h-2v-2.1c.5-.1 1-.2 1.5-.4l-1.5-1.5c-.3.1-.7.1-1 .1v-.1Zm5-5V5c0-2.8-2.2-5-5-5S7 2.2 7 5v.2l10 10V11ZM2.4 2.4 1 3.8l5 5V11c0 3.3 2.7 6 6 6 .3 0 .7 0 1-.1l1.6 1.6c-.8.3-1.7.5-2.6.5-3.9 0-7-3.1-7-7v-1h-2v1c0 4.6 3.4 8.4 7.9 8.9V22H8v2h8v-2h-3v-1.1c1.1-.1 2.1-.4 3-.9l3.6 3.6 1.4-1.4L2.4 2.4Z"/></svg>'
+    : '<svg viewBox="0 0 24 24" fill="currentColor" width="20" height="20"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3Z"/><path d="M19 11v1a7 7 0 0 1-14 0v-1h2v1a5 5 0 1 0 10 0v-1h2Z"/><path d="M11 19.95V22H8v2h8v-2h-3v-2.05A7.002 7.002 0 0 0 19 13v-1h-2v1a5 5 0 0 1-10 0v-1H5v1a7.002 7.002 0 0 0 6 6.95Z"/></svg>'; }
+  const defBtn=$('callDeafenBtn');
+  if(defBtn){ defBtn.classList.toggle('on', callDeafened); defBtn.title = callDeafened ? 'Ein- und Ausgabe aktivieren' : 'Ein- und Ausgabe deaktivieren'; defBtn.setAttribute('aria-label', defBtn.title); defBtn.innerHTML = callDeafened
+    ? '<svg viewBox="0 0 24 24" fill="currentColor" width="20" height="20"><path d="M3.63 3.63 2.22 5.04l4.29 4.29L5 10.84V15h3.17L12 18.83v-5.59l2.45 2.45c-.39.3-.83.53-1.31.68v2.06c1.01-.23 1.93-.66 2.72-1.25l2.1 2.1 1.41-1.41L3.63 3.63ZM12 4 9.91 6.09 12 8.18V4Zm4.5 8c0-1.77-1.02-3.29-2.5-4.03v1.79l2.48 2.48c.01-.08.02-.16.02-.24Zm-2.5-7.58v2.06c2.89.86 5 3.54 5 6.71 0 .69-.1 1.36-.29 1.99l1.57 1.57c.46-1.09.72-2.3.72-3.56 0-4.28-2.99-7.86-7-8.77Z"/></svg>'
+    : '<svg viewBox="0 0 24 24" fill="currentColor" width="20" height="20"><path d="M3 10v4h4l5 5V5L7 10H3Zm13.5 2A4.5 4.5 0 0 0 14 8.97v6.02A4.47 4.47 0 0 0 16.5 12ZM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77Z"/></svg>'; }
 }
 function callFmtTime(ms){ const s=Math.max(0,Math.floor(ms/1000)); return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0'); }
 function startCallTimer(){ stopCallTimer(); callStartAt=Date.now(); const tick=()=>{ const el=$('callBarTime'); if(el) el.textContent=callFmtTime(Date.now()-callStartAt); }; tick(); callTimerIv=setInterval(tick,1000); }
@@ -1190,7 +1199,8 @@ function cleanupCall(sendHangup=false, reason=''){
     sendCallSignal(callPeer.id, ev, {reason});
   }
   if(callPeerChannel){ const ch=callPeerChannel; callPeerChannel=null; try{ sb.removeChannel(ch); }catch(e){} }
-  callState='idle'; callPeer=null; callDir=null; callMuted=false; callIceBuffer=[]; window._pendingCallOffer=null;
+  callState='idle'; callPeer=null; callDir=null; callMuted=false; callDeafened=false; callIceBuffer=[]; window._pendingCallOffer=null;
+  const ra2=$('callRemoteAudio'); if(ra2) ra2.muted=false;
   callSetUI();
 }
 function createPc(peerId){
@@ -1299,8 +1309,18 @@ function unsubscribeCallInbox(){
 $('callHangupBtn')?.addEventListener('click', ()=>hangupCall('hangup'));
 $('callMuteBtn')?.addEventListener('click', ()=>{
   if(!callLocalStream) return;
+  if(callDeafened){ callDeafened=false; const ra=$('callRemoteAudio'); if(ra) ra.muted=false; }
   callMuted=!callMuted;
   callLocalStream.getAudioTracks().forEach(t=>t.enabled=!callMuted);
+  callSetUI();
+});
+$('callDeafenBtn')?.addEventListener('click', ()=>{
+  callDeafened=!callDeafened;
+  const ra=$('callRemoteAudio'); if(ra) ra.muted=callDeafened;
+  if(callLocalStream){
+    if(callDeafened){ callLocalStream.getAudioTracks().forEach(t=>t.enabled=false); }
+    else { callLocalStream.getAudioTracks().forEach(t=>t.enabled=!callMuted); }
+  }
   callSetUI();
 });
 window.startCall = startCall;
