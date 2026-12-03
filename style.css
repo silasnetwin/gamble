@@ -2228,3 +2228,11 @@ body.design-new .shop-top{background:linear-gradient(135deg,rgba(201,164,92,.14)
 .name-fx-rainbow{background:linear-gradient(90deg,#ff6b6b,#ffd93d,#6bcb77,#4d96ff,#c77dff,#ff6b6b);background-size:200% auto;-webkit-background-clip:text;background-clip:text;color:transparent;animation:rainbowShift 3s linear infinite}
 @keyframes rainbowShift{to{background-position:200% center}}
 .name-fx-ice{color:#bfefff;text-shadow:0 0 10px rgba(140,220,255,.55),0 0 24px rgba(140,220,255,.25)}
+
+
+/* DM empty state */
+.dm-empty-state{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:48px 24px;min-height:220px;color:#b5bac1}
+.dm-empty-icon{font-size:48px;margin-bottom:12px;filter:grayscale(.1)}
+.dm-empty-title{font-size:20px;font-weight:700;color:#f2f3f5;margin-bottom:6px}
+.dm-empty-sub{font-size:14px;color:#949ba4;max-width:320px;line-height:1.4}
+#dlgChat .dm-log .dm-empty-state{height:100%;min-height:260px}

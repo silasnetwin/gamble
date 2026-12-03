@@ -18,7 +18,7 @@
 <meta name="twitter:image" content="og-image.svg">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="favicon.svg">
-<link rel="stylesheet" href="style.css?v=26">
+<link rel="stylesheet" href="style.css?v=27">
 </head>
 <body data-astryx-theme="neutral" class="design-new" style="overflow:hidden">
 <div id="authGate" class="auth-gate show">
@@ -131,7 +131,7 @@
  </div>
  <div class="dm-main">
     <div id="dmHead" class="dm-head muted">Wähle einen Freund für DMs.</div>
-    <div id="dmLog" class="chat-log dm-log"></div>
+    <div id="dmLog" class="chat-log dm-log"><div class="dm-empty-state"><div class="dm-empty-icon">💬</div><div class="dm-empty-title">Deine Direktnachrichten</div><div class="dm-empty-sub">Wähle links einen Freund aus oder füge einen neuen hinzu.</div></div></div>
     <div id="dmVoiceBar" class="voice-bar" style="display:none"><span class="voice-dot"></span><span class="dm-voice-status">Aufnahme...</span><span class="dm-voice-timer">0:00</span><div class="voice-bar-actions"><button id="dmVoiceCancel" type="button" class="voice-cancel">Abbrechen</button><button id="dmVoiceSend" type="button" class="voice-send">Senden</button></div></div><form id="dmForm" class="chat-form"><div class="composer"><button id="dmMicBtn" type="button" class="composer-btn mic-btn" title="Sprachnachricht" aria-label="Sprachnachricht"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3Z"/><path d="M19 11v1a7 7 0 0 1-14 0v-1h2v1a5 5 0 1 0 10 0v-1h2Z"/><path d="M11 19.95V22H8v2h8v-2h-3v-2.05A7.002 7.002 0 0 0 19 13v-1h-2v1a5 5 0 0 1-10 0v-1H5v1a7.002 7.002 0 0 0 6 6.95Z"/></svg></button><input id="dmInput" autocomplete="off" placeholder="Nachricht senden..." maxlength="500"><button type="submit" class="composer-btn send-btn" title="Senden" aria-label="Senden"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M2 21l21-9L2 3v7l15 2-15 2v7z"/></svg></button></div></form>
    </div>
   </div>
@@ -214,6 +214,6 @@
 <dialog id="uiModal" class="ui-modal"><div class="ui-modal-card"><div id="uiModalMsg" class="ui-modal-msg"></div><div class="ui-modal-actions"><button id="uiModalCancel" type="button">Abbrechen</button><button id="uiModalOk" type="button">OK</button></div></div></dialog>
 <dialog id="imgViewer" class="img-viewer"><img id="imgViewerImg" alt="Bild" draggable="false"></dialog>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="script.js?v=26" defer></script>
+<script src="script.js?v=27" defer></script>
 </body>
 </html>
