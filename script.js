@@ -1283,7 +1283,7 @@ async function triggerKommunist(force=false){
   ov.style.transition='opacity .5s'; ov.style.opacity='0';
   setTimeout(()=>ov.remove(),550);
 }
-const _bKarl=$("bKarl"); if(_bKarl) _bKarl.onclick=()=>triggerKommunist(true);
+
 
 
 window.addEventListener('offline', ()=>{ try{clog('Offline – Verbindung verloren.','warn');}catch(e){} });
@@ -1293,7 +1293,7 @@ window.addEventListener('online', ()=>{ try{clog('Wieder online.','ok');}catch(e
 (async function onboarding(){
   try{
     if(localStorage.getItem('gs_onboarding_v1')) return;
-    const show=async()=>{ if(localStorage.getItem('gs_onboarding_v1')) return; localStorage.setItem('gs_onboarding_v1','1'); await uiAlert('Willkommen bei Golden Spin!\n\n• Space/Enter = Spin\n• Chat/DMs/Freunde über den Chat-Button\n• Profil & Leaderboard oben\n• ☭ Karl-Button für den Karl-Marx-Modus\n• Admin-Panel über Menü/Admin-Button (Passwort nötig)'); };
+    const show=async()=>{ if(localStorage.getItem('gs_onboarding_v1')) return; localStorage.setItem('gs_onboarding_v1','1'); await uiAlert('Willkommen bei Golden Spin!\n\n• Space/Enter = Spin\n• Chat/DMs/Freunde über den Chat-Button\n• Profil & Leaderboard oben\n• Karl-Marx-Modus über Einstellungen\n• Admin-Panel über Menü/Admin-Button (Passwort nötig)'); };
     await new Promise(r=>setTimeout(r,1200));
     if(!document.getElementById('uiModal')) return;
     if(currentUser){ await show(); return; }

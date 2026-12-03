@@ -1615,7 +1615,6 @@ body.design-new .top-actions button:hover:not(:disabled){
 body.design-new .top-actions button:active:not(:disabled){transform:translateY(0)}
 body.design-new #bAdmin{color:#f0dca8;border-color:rgba(232,189,98,.2);background:rgba(232,189,98,.06)}
 body.design-new #bAdmin:hover:not(:disabled){background:rgba(232,189,98,.14);border-color:rgba(232,189,98,.4);color:#fff4d4;box-shadow:0 8px 24px rgba(232,189,98,.08)}
-body.design-new #bKarl{color:#dccfff;border-color:rgba(155,120,232,.18);background:rgba(155,120,232,.06)}
 
 /* Cards / stats */
 body.design-new .card{
