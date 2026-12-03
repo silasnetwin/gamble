@@ -866,6 +866,7 @@ const JONAS_LINES = [
   'das casino hat mich wieder zerstört 💀'
 ];
 let jonasMsgs=[];
+let jonasEnabled=false;
 function renderJonasMsg(m, opts={}){
   const ts = Number(m.at)||Date.now();
   const grouped=!!opts.grouped;
@@ -878,6 +879,7 @@ function renderJonasMsg(m, opts={}){
   return `<div class="chat-msg chat-msg-bot${grouped?' grouped':''}" data-kind="bot" data-ts="${ts}" data-author="__jonas__">${gutter}<div class="msg-body">${meta}<div class="msg-text"><div>${esc(m.text)}</div></div></div></div>`;
 }
 function pushJonasMsg(){
+  if(!jonasEnabled) return;
   const text = JONAS_LINES[Math.floor(Math.random()*JONAS_LINES.length)];
   const msg = {at:Date.now(), text};
   jonasMsgs.push(msg);
@@ -888,10 +890,10 @@ function pushJonasMsg(){
   }
 }
 function scheduleJonas(){
+  if(!jonasEnabled) return;
   const delay = 120000 + Math.floor(Math.random()*180000); // 2-5 min
   setTimeout(()=>{ pushJonasMsg(); scheduleJonas(); }, delay);
 }
-setTimeout(()=>{ pushJonasMsg(); scheduleJonas(); }, 45000 + Math.floor(Math.random()*45000));
 
 async function loadChatNow(){ const box=$("chatLog"); if(!box) return;
   const renderMerged=(realList)=>{
