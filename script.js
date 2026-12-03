@@ -1110,8 +1110,23 @@ function bindMsgActions(box,kind){
   box.querySelectorAll('[data-profile]').forEach(el=>el.onclick=(e)=>{ e.stopPropagation(); openUserPopover(el.dataset.profile, el); });
 }
 
+
+const EMOJI_SHORTCODES = [
+  ['grinning','😀'],['smiley','😃'],['smile','😄'],['grin','😁'],['laughing','😆'],['sweat_smile','😅'],['joy','😂'],['rofl','🤣'],
+  ['slight_smile','🙂'],['upside_down','🙃'],['wink','😉'],['blush','😊'],['innocent','😇'],['heart_eyes','😍'],['star_struck','🤩'],
+  ['kissing_heart','😘'],['yum','😋'],['stuck_out_tongue','😛'],['zany_face','🤪'],['money_mouth','🤑'],['hugs','🤗'],['thinking','🤔'],
+  ['shushing','🤫'],['raised_eyebrow','🤨'],['neutral_face','😐'],['expressionless','😑'],['smirk','😏'],['unamused','😒'],['rolling_eyes','🙄'],
+  ['grimacing','😬'],['relieved','😌'],['pensive','😔'],['sleepy','😪'],['sleeping','😴'],['mask','😷'],['sick','🤒'],['vomiting','🤮'],
+  ['hot','🥵'],['cold','🥶'],['dizzy_face','😵'],['mind_blown','🤯'],['sunglasses','😎'],['nerd','🤓'],['confused','😕'],['worried','😟'],
+  ['frowning','☹️'],['astonished','😲'],['pleading','🥺'],['cry','😢'],['sob','😭'],['scream','😱'],['angry','😠'],['rage','😡'],
+  ['skull','💀'],['poop','💩'],['clown','🤡'],['ghost','👻'],['alien','👽'],['robot','🤖'],['heart','❤️'],['broken_heart','💔'],
+  ['fire','🔥'],['star','⭐'],['sparkles','✨'],['zap','⚡'],['boom','💥'],['100','💯'],['tada','🎉'],['gift','🎁'],
+  ['trophy','🏆'],['clap','👏'],['pray','🙏'],['muscle','💪'],['ok_hand','👌'],['thumbsup','👍'],['+1','👍'],['thumbsdown','👎'],['-1','👎'],
+  ['wave','👋'],['eyes','👀'],['brain','🧠'],['check','✅'],['x','❌'],['warning','⚠️'],['question','❓'],['exclamation','❗'],
+  ['rocket','🚀'],['moneybag','💰'],['gem','💎'],['slot_machine','🎰'],['coin','🪙'],['party','🥳'],['cool','😎'],['salute','🫡']
+].map(([name,emoji])=>({name,emoji}));
 // ---- Chat @mention suggestions ----
-let chatMentionTimer=null, chatMentionItems=[], chatMentionIdx=-1;
+let chatMentionTimer=null, chatMentionItems=[], chatMentionIdx=-1, chatSuggestMode='mention';
 function getMentionQuery(){
   const inp=$("chatInput"); if(!inp) return null;
   const pos=inp.selectionStart ?? inp.value.length;
@@ -1120,8 +1135,17 @@ function getMentionQuery(){
   if(!m) return null;
   return { q:m[2]||"", start:pos - m[2].length - 1, end:pos };
 }
-function hideChatMention(){ chatMentionItems=[]; chatMentionIdx=-1; const box=$("chatMentionSuggest"); if(box){ box.innerHTML=""; box.style.display="none"; } }
+function getEmojiQuery(){
+  const inp=$("chatInput"); if(!inp) return null;
+  const pos=inp.selectionStart ?? inp.value.length;
+  const left=inp.value.slice(0,pos);
+  const m=left.match(/(^|\s):([a-zA-Z0-9_+-]{1,32})$/);
+  if(!m) return null;
+  return { q:m[2]||"", start:pos - m[2].length - 1, end:pos };
+}
+function hideChatMention(){ chatMentionItems=[]; chatMentionIdx=-1; chatSuggestMode='mention'; const box=$("chatMentionSuggest"); if(box){ box.innerHTML=""; box.style.display="none"; } }
 function renderChatMention(items){
+  chatSuggestMode='mention';
   chatMentionItems=items||[]; chatMentionIdx=items.length?0:-1;
   const box=$("chatMentionSuggest"); if(!box) return;
   if(!items.length){ hideChatMention(); return; }
@@ -1133,14 +1157,23 @@ function renderChatMention(items){
   }).join('');
   box.querySelectorAll('[data-mention-i]').forEach(el=>el.onmousedown=(e)=>{e.preventDefault(); insertChatMention(+el.dataset.mentionI);});
 }
+function renderEmojiSuggest(items){
+  chatSuggestMode='emoji';
+  chatMentionItems=items||[]; chatMentionIdx=items.length?0:-1;
+  const box=$("chatMentionSuggest"); if(!box) return;
+  if(!items.length){ hideChatMention(); return; }
+  box.style.display="flex";
+  box.innerHTML=items.map((it,i)=>`<div class="mention-item ${i===0?'active':''}" data-mention-i="${i}"><div class="emoji-suggest-icon">${it.emoji}</div><div><div class="mention-name">:${esc(it.name)}:</div><div class="mention-sub">Emoji</div></div></div>`).join('');
+  box.querySelectorAll('[data-mention-i]').forEach(el=>el.onmousedown=(e)=>{e.preventDefault(); insertChatMention(+el.dataset.mentionI);});
+}
 function insertChatMention(i){
   const item=chatMentionItems[i]; if(!item) return;
-  const inp=$("chatInput"); const ctx=getMentionQuery();
+  const inp=$("chatInput");
+  const ctx = chatSuggestMode==='emoji' ? getEmojiQuery() : getMentionQuery();
   if(!inp || !ctx) { hideChatMention(); return; }
-  const uname=item.username||item.display_name||'';
   const before=inp.value.slice(0,ctx.start);
   const after=inp.value.slice(ctx.end);
-  const insert='@'+uname+' ';
+  const insert = chatSuggestMode==='emoji' ? (item.emoji+' ') : ('@'+(item.username||item.display_name||'')+' ');
   inp.value=before+insert+after;
   const np=before.length+insert.length;
   inp.focus(); inp.setSelectionRange(np,np);
@@ -1155,6 +1188,12 @@ async function searchChatMention(q=''){
   if(error){ console.error(error); hideChatMention(); return; }
   renderChatMention(data||[]);
 }
+function searchEmojiSuggest(q=''){
+  q=(q||'').toLowerCase().replace(/[^a-z0-9_+-]/g,'');
+  if(!q){ hideChatMention(); return; }
+  const items=EMOJI_SHORTCODES.filter(e=>e.name.includes(q)).slice(0,10);
+  renderEmojiSuggest(items);
+}
 function updateChatMentionActive(){
   const box=$("chatMentionSuggest"); if(!box) return;
   box.querySelectorAll('.mention-item').forEach((el,i)=>el.classList.toggle('active', i===chatMentionIdx));
@@ -1163,10 +1202,26 @@ function updateChatMentionActive(){
 const _chatInp=$("chatInput");
 if(_chatInp){
   _chatInp.addEventListener('input',()=>{
-    const ctx=getMentionQuery();
+    // :shortcode: complete
+    const pos=_chatInp.selectionStart ?? _chatInp.value.length;
+    const left=_chatInp.value.slice(0,pos);
+    const cm=left.match(/:([a-zA-Z0-9_+-]{2,32}):$/);
+    if(cm){
+      const found=EMOJI_SHORTCODES.find(e=>e.name===cm[1].toLowerCase());
+      if(found){
+        const before=_chatInp.value.slice(0,pos-cm[0].length);
+        const after=_chatInp.value.slice(pos);
+        _chatInp.value=before+found.emoji+' '+after;
+        const np=(before+found.emoji+' ').length;
+        _chatInp.setSelectionRange(np,np);
+      }
+    }
+    const ectx=getEmojiQuery();
+    const mctx=getMentionQuery();
     clearTimeout(chatMentionTimer);
-    if(!ctx){ hideChatMention(); return; }
-    chatMentionTimer=setTimeout(()=>searchChatMention(ctx.q),150);
+    if(ectx){ chatMentionTimer=setTimeout(()=>searchEmojiSuggest(ectx.q),50); return; }
+    if(mctx){ chatMentionTimer=setTimeout(()=>searchChatMention(mctx.q),150); return; }
+    hideChatMention();
   });
   _chatInp.addEventListener('keydown',(e)=>{
     const box=$("chatMentionSuggest");
