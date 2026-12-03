@@ -583,17 +583,21 @@ function formatMsgText(c){
 }
 function isAudioUrl(c){ return /^https:\/\/.+\.(webm|ogg|mp3|m4a|wav|mp4)(\?.*)?$/i.test(c||"") || /\/voice-\d+\.(webm|ogg|mp3|m4a|wav|mp4)/i.test(c||""); }
 function msgBody(c,deleted){ if(deleted) return `<div class="muted"><i>Nachricht gelöscht</i></div>`; c=c||""; const isAudio=isAudioUrl(c); if(isAudio) return `<div class="voice-msg"><span class="voice-label">🎤 Sprachnachricht</span><audio controls preload="metadata" src="${esc(c)}"></audio></div>`; const isGif=/^https:\/\/(media\d*\.tenor\.com|static\.klipy\.com|[\w.-]*klipy\.com)\/.+/i.test(c)||/^https:\/\/.+\.(gif|png|jpg|jpeg|webp)(\?.*)?$/i.test(c); return isGif?`<div><img class="gif" src="${esc(c)}" alt="GIF" loading="lazy"></div>`:`<div>${formatMsgText(c)}</div>`; }
+const ICO_REACT=`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/><path d="M19 3v4M17 5h4" stroke-width="2"/></svg>`;
+const ICO_EDIT=`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>`;
+const ICO_DEL=`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>`;
+const ICO_ADD_REACT=`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/><path d="M19 3v4M17 5h4"/></svg>`;
 function renderReacts(reacts, msgId, kind){
   const map={}; (reacts||[]).forEach(r=>{ map[r.emoji]=(map[r.emoji]||[]); map[r.emoji].push(r.user_id); });
-  const chips=Object.entries(map).map(([em,users])=>{ const mine=currentUser&&users.includes(currentUser.id); return `<button class="react-chip ${mine?'mine':''}" data-ract="${kind}" data-mid="${msgId}" data-em="${esc(em)}">${esc(em)} <span>${users.length}</span></button>`; }).join('');
-  return chips?`<div class="react-row">${chips}</div>`:'';
+  const chips=Object.entries(map).map(([em,users])=>{ const mine=currentUser&&users.includes(currentUser.id); return `<button class="react-chip ${mine?'mine':''}" data-ract="${kind}" data-mid="${msgId}" data-em="${esc(em)}" title="${esc(em)}">${esc(em)} <span class="react-count">${users.length}</span></button>`; }).join('');
+  const addBtn=`<button class="react-chip react-add" data-emoji-open="${kind}" data-mid="${msgId}" title="Reaktion hinzufügen" aria-label="Reaktion hinzufügen">${ICO_ADD_REACT}</button>`;
+  return (chips||'') ? `<div class="react-row">${chips}${addBtn}</div>` : '';
 }
 function hoverBar(kind, id, mine, deleted, content){
-  const reacts = QUICK_REACT.map(em=>`<button data-radd="${kind}" data-mid="${id}" data-em="${em}" title="Reagieren">${em}</button>`).join('') + `<button data-emoji-open="${kind}" data-mid="${id}" title="Weitere Emojis">＋</button>`;
-  const edit = (!deleted && mine) ? `<button data-edit="${kind}" data-mid="${id}" data-content="${escAttr(content||'')}">Edit</button>` : '';
-  const del = mine ? `<button data-del="${kind}" data-mid="${id}" ${deleted?'data-purge="1"':''}>${deleted?'Entfernen':'Del'}</button>` : '';
-  if(!reacts && !edit && !del) return '';
-  return `<div class="msg-hover-bar">${reacts}${edit}${del}</div>`;
+  const addReact = `<button class="hb-btn" data-emoji-open="${kind}" data-mid="${id}" title="Reaktion hinzufügen" aria-label="Reaktion hinzufügen">${ICO_REACT}</button>`;
+  const edit = (!deleted && mine) ? `<button class="hb-btn" data-edit="${kind}" data-mid="${id}" data-content="${escAttr(content||'')}" title="Bearbeiten" aria-label="Bearbeiten">${ICO_EDIT}</button>` : '';
+  const del = mine ? `<button class="hb-btn hb-del" data-del="${kind}" data-mid="${id}" ${deleted?'data-purge="1"':''} title="${deleted?'Endgültig entfernen':'Löschen'}" aria-label="${deleted?'Endgültig entfernen':'Löschen'}">${ICO_DEL}</button>` : '';
+  return `<div class="msg-hover-bar">${addReact}${edit}${del}</div>`;
 }
 function renderChatMsg(m){ const p=m.profiles||{}; const mine=currentUser && m.user_id===currentUser.id;
   const win=m.win_amount?`<div class="win-card"><b>\ud83c\udfb0 Gewinn geteilt:</b> +${fmtNum(m.win_amount)} Coins${m.win_mult?` (${Number(m.win_mult).toFixed(1)}x)`:""}</div>`:"";
@@ -718,7 +722,7 @@ function openMsgMenu(e,msgEl){
   const m=$('msgMenu'); if(!m) return;
   _menuMsg=msgEl; msgEl.classList.add('menu-open');
   const reactBtns=QUICK_REACT.map(em=>`<button data-radd="${kind}" data-mid="${id}" data-em="${em}">${em}</button>`).join('');
-  let html=`<div class="label">Reagieren</div><div class="reacts-row">${reactBtns}</div><button data-emoji-open="${kind}" data-mid="${id}">＋ Weitere Emojis</button>`;
+  let html=`<div class="label">Reagieren</div><div class="reacts-row">${reactBtns}</div><button data-emoji-open="${kind}" data-mid="${id}"><span style="font-size:18px;line-height:1">＋</span> Reaktion hinzufügen</button>`;
   if(mine && !deleted){ html+=`<div class="sep"></div><button data-edit="${kind}" data-mid="${id}" data-content="${escAttr(content)}">✏️ Bearbeiten</button>`; }
   if(mine){ html+=`<div class="sep"></div><button data-del="${kind}" data-mid="${id}" ${deleted?'data-purge="1"':''}>🗑️ ${deleted?'Endgültig entfernen':'Löschen'}</button>`; }
   m.innerHTML=html; m.style.display='block';
@@ -812,15 +816,56 @@ $("bProfile").onclick=async()=>{ $("dlgProfile").showModal(); await refreshAuth(
 $("bBoard").onclick=async()=>{ $("dlgBoard").showModal(); if(sbReady()) loadBoard(); };
 const _ba=$("boardAll"); if(_ba) _ba.onclick=()=>{ boardFilter="all"; $("boardAll").classList.add("on"); $("boardFriends").classList.remove("on"); loadBoard(); };
 const _bf=$("boardFriends"); if(_bf) _bf.onclick=()=>{ boardFilter="friends"; $("boardFriends").classList.add("on"); $("boardAll").classList.remove("on"); loadBoard(); };
-$("bChat").onclick=async()=>{ $("dlgChat").showModal(); if(sbReady()){ await refreshAuth(); loadChat(); } markChatSeen([]); updateChatBadge(0); };
-$("dlgChat").addEventListener("close",()=>{ $("gifPanel").style.display="none"; setGifPreview(null); $("gifSearch").value=""; $("gifResults").innerHTML=""; try{closeEmojiPicker()}catch(e){} closeMsgMenu(); try{resetVoice()}catch(e){} });
-$("bShareWin").onclick=()=>{ if(!lastSharedWin) return; $("dlgChat").showModal(); if(!sbReady()) return; $("chatInput").value=`Ich habe gerade +${fmtNum(lastSharedWin.amount)} Coins gewonnen!`; $("chatInput").focus(); };
+function chatBasePath(){
+  let p = location.pathname;
+  p = p.replace(/\/chat\/?$/i, '/');
+  p = p.replace(/index\.html$/i, '');
+  if(!p.endsWith('/')) p += '/';
+  return p;
+}
+function openChatDialog(pushUrl=true){
+  $("dlgChat").showModal();
+  if(pushUrl){
+    const want = chatBasePath() + 'Chat';
+    try{
+      if(location.pathname.toLowerCase()!==want.toLowerCase()) history.pushState({chat:true}, '', want);
+    }catch(e){
+      try{ location.hash='chat'; }catch(_){}
+    }
+  }
+  (async()=>{ if(sbReady()){ await refreshAuth(); loadChat(); } })();
+  markChatSeen([]); updateChatBadge(0);
+}
+function closeChatDialog(updateUrl=true){
+  if($("dlgChat")?.open) $("dlgChat").close();
+  if(updateUrl && (location.pathname.toLowerCase().endsWith('/chat') || location.hash.toLowerCase()==='#chat')){
+    try{ history.pushState({}, '', chatBasePath()); }catch(e){ try{ history.replaceState({}, '', location.pathname + location.search); }catch(_){} }
+    try{ if(location.hash.toLowerCase()==='#chat') history.replaceState({}, '', chatBasePath()); }catch(_){}
+  }
+}
+$("bChat").onclick=()=>{ openChatDialog(true); };
+$("dlgChat").addEventListener("close",()=>{ $("gifPanel").style.display="none"; setGifPreview(null); $("gifSearch").value=""; $("gifResults").innerHTML=""; try{closeEmojiPicker()}catch(e){} closeMsgMenu(); try{resetVoice()}catch(e){}; if(location.pathname.toLowerCase().endsWith('/chat') || location.hash.toLowerCase()==='#chat'){ try{ history.replaceState({}, '', chatBasePath()); }catch(e){} } });
+$("bShareWin").onclick=()=>{ if(!lastSharedWin) return; openChatDialog(true); if(!sbReady()) return; setTimeout(()=>{ $("chatInput").value=`Ich habe gerade +${fmtNum(lastSharedWin.amount)} Coins gewonnen!`; $("chatInput").focus(); }, 50); };
 
 const _bigShowOrig = bigShow;
 // wrap bigShow to remember last win for sharing
 bigShow = async function(amount,title,m,winCells=[]){ lastSharedWin={amount, mult:m, title:title||""}; return _bigShowOrig(amount,title,m,winCells); };
 
 refreshAuth();
+
+function handleChatRoute(){
+  let p = location.pathname.toLowerCase();
+  const h = location.hash.toLowerCase();
+  try{
+    const r=sessionStorage.getItem('gs_redirect');
+    if(r){ sessionStorage.removeItem('gs_redirect'); const rp=r.toLowerCase(); if(rp.includes('/chat')) { if(!$("dlgChat")?.open) openChatDialog(false); return; } }
+  }catch(e){}
+  if(p.endsWith('/chat') || h === '#chat'){
+    if(!$("dlgChat")?.open) openChatDialog(false);
+  }
+}
+window.addEventListener('popstate', handleChatRoute);
+handleChatRoute();
 
 
 // ---- DMs / Friends ----

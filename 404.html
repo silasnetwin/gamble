@@ -1,5 +1,8 @@
 <!doctype html><meta charset="utf-8"><script>
-const m=location.pathname.match(/\/@([^\/?#]+)/);
-if(m){ location.replace('index.html?u='+encodeURIComponent(decodeURIComponent(m[1]))); }
-else { location.replace('index.html'); }
+(function(){
+  var p = location.pathname || '/';
+  var base = p.replace(/\/chat\/?$/i,'/').replace(/\/+$/,'/') || '/';
+  sessionStorage.setItem('gs_redirect', p + location.search + location.hash);
+  location.replace(base + 'index.html');
+})();
 </script>

@@ -1385,7 +1385,7 @@ table{width:100%;border-collapse:collapse}td,th{padding:8px 6px;text-align:left;
  .con{width:100vw;border-left:0}
  .con .close,.con button{min-height:44px}
  .con input,.con select,.con textarea{min-height:44px}
- .msg-hover-bar button,.react-chip{min-height:36px}
+ .hb-btn,.react-chip{min-height:36px;min-width:36px}
 }
 @media (min-width: 1400px){
  .app{max-width:1120px}
@@ -1499,21 +1499,31 @@ table{width:100%;border-collapse:collapse}td,th{padding:8px 6px;text-align:left;
 
 /* Message actions & reactions */
 .chat-msg{position:relative}
-.msg-hover-bar{position:absolute;top:-16px;right:16px;display:none;gap:2px;align-items:center;padding:2px;background:#313338;border:1px solid #232428;border-radius:8px;box-shadow:0 2px 8px #0005;z-index:5}
-.chat-msg:hover .msg-hover-bar,.chat-msg.menu-open .msg-hover-bar{display:flex}
-.msg-hover-bar button,.react-chip{font:inherit;font-size:12px;padding:4px 8px;min-height:unset;border-radius:6px;border:0;background:transparent;color:#b5bac1;cursor:pointer}
-.msg-hover-bar button:hover,.react-chip:hover{background:#3f4147;color:#dbdee1}
-.react-row{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;align-items:center}
-.react-chip span{opacity:.8}
-.react-chip.mine{border-color:#e8b92366;background:#2a2412}
-.msg-menu{position:fixed;z-index:200;min-width:220px;background:#111214;border:1px solid #2b2d31;border-radius:8px;box-shadow:0 8px 24px #000a;padding:8px 6px}
-.msg-menu button{display:flex;align-items:center;gap:8px;width:100%;text-align:left;background:transparent;border:0;color:#dbdee1;padding:8px 10px;border-radius:4px;cursor:pointer;font:inherit;font-size:14px}
-.msg-menu button:hover{background:#4752c4;color:#fff}
-.msg-menu .sep{height:1px;background:#2b2d31;margin:6px 4px}
-.msg-menu .label{padding:6px 10px;font-size:12px;color:#949ba4;font-weight:600;text-transform:uppercase;letter-spacing:.02em}
-.msg-menu .reacts-row{display:flex;gap:4px;padding:4px 6px 6px}
-.msg-menu .reacts-row button{width:auto;display:inline-flex;padding:6px 8px;font-size:18px;border-radius:6px}
-@media (hover:none){ .chat-msg{flex-wrap:wrap} .msg-hover-bar{position:static;display:flex;margin:0 0 4px 56px;box-shadow:none;width:fit-content;max-width:calc(100% - 56px);flex-wrap:wrap;background:#2b2d31;border:1px solid #232428;order:-1;flex-basis:100%} }
+.msg-hover-bar{position:absolute;top:-18px;right:16px;display:none;gap:0;align-items:center;padding:2px;background:#2b2d31;border:1px solid #1e1f22;border-radius:8px;box-shadow:0 2px 8px rgba(0,0,0,.35);z-index:5;overflow:hidden}
+.chat-msg:hover .msg-hover-bar,.chat-msg.menu-open .msg-hover-bar,.chat-msg:focus-within .msg-hover-bar{display:flex}
+.hb-btn{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;padding:0;min-height:unset;border:0;border-radius:4px;background:transparent;color:#b5bac1;cursor:pointer;transition:background .1s,color .1s}
+.hb-btn:hover{background:#35373c;color:#dbdee1}
+.hb-btn.hb-del:hover{color:#f23f43}
+.hb-btn svg{width:20px;height:20px;pointer-events:none}
+.react-row{display:flex;gap:4px;flex-wrap:wrap;margin-top:6px;align-items:center}
+.react-chip{display:inline-flex;align-items:center;gap:6px;padding:0 8px;height:26px;min-height:unset;font:inherit;font-size:15px;line-height:1;border-radius:8px;border:1px solid transparent;background:#2b2d31;color:#dbdee1;cursor:pointer;transition:background .1s,border-color .1s}
+.react-chip .react-count{font-size:13px;font-weight:600;color:#b5bac1;line-height:1}
+.react-chip:hover{background:#35373c;border-color:#4e5058}
+.react-chip.mine{background:#373a54;border-color:#5865f2}
+.react-chip.mine .react-count{color:#c9cdfb}
+.react-chip.react-add{width:26px;padding:0;justify-content:center;color:#b5bac1;opacity:0;pointer-events:none}
+.react-chip.react-add svg{width:16px;height:16px;pointer-events:none}
+.chat-msg:hover .react-chip.react-add,.chat-msg.menu-open .react-chip.react-add,.react-row:focus-within .react-chip.react-add{opacity:1;pointer-events:auto}
+.react-chip.react-add:hover{color:#dbdee1}
+.msg-menu{position:fixed;z-index:200;min-width:220px;background:#111214;border:1px solid #1e1f22;border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.6);padding:6px}
+.msg-menu button{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:transparent;border:0;color:#b5bac1;padding:8px 10px;border-radius:4px;cursor:pointer;font:inherit;font-size:14px;min-height:unset}
+.msg-menu button:hover{background:#5865f2;color:#fff}
+.msg-menu .sep{height:1px;background:#2b2d31;margin:4px 2px}
+.msg-menu .label{padding:8px 10px 6px;font-size:12px;color:#949ba4;font-weight:700;text-transform:uppercase;letter-spacing:.02em}
+.msg-menu .reacts-row{display:flex;gap:2px;padding:2px 4px 6px}
+.msg-menu .reacts-row button{width:auto;display:inline-flex;justify-content:center;padding:6px 8px;font-size:20px;border-radius:6px;color:#dbdee1}
+.msg-menu .reacts-row button:hover{background:#35373c;color:#fff;transform:scale(1.15)}
+@media (hover:none){ .chat-msg{flex-wrap:wrap} .msg-hover-bar{position:static;display:flex;margin:0 0 4px 56px;box-shadow:none;width:fit-content;max-width:calc(100% - 56px);flex-wrap:wrap;background:#2b2d31;border:1px solid #1e1f22;order:-1;flex-basis:100%} .react-chip.react-add{opacity:1;pointer-events:auto} }
 
 
 .profile-bio{margin:8px 0 2px;color:#d4d4d8;font-size:14px;line-height:1.45;white-space:pre-wrap}
@@ -1551,12 +1561,14 @@ table{width:100%;border-collapse:collapse}td,th{padding:8px 6px;text-align:left;
 img{ -webkit-user-drag:none; user-drag:none; }
 
 /* Emoji picker */
-.emoji-picker{position:fixed;z-index:210;width:min(320px,92vw);background:#111214;border:1px solid #2b2d31;border-radius:10px;box-shadow:0 8px 24px #000a;padding:10px;display:none}
-.emoji-picker input{width:100%;background:#1e1f22;border:1px solid #3f4147;color:#dbdee1;border-radius:6px;padding:8px 10px;font:inherit;margin-bottom:8px;outline:none}
-.emoji-picker input:focus{border-color:#5865f2}
-.emoji-grid{display:grid;grid-template-columns:repeat(8,1fr);gap:2px;max-height:260px;overflow:auto}
-.emoji-grid button{background:transparent;border:0;cursor:pointer;font-size:22px;line-height:1;padding:6px;border-radius:6px}
-.emoji-grid button:hover{background:#2b2d31}
+.emoji-picker{position:fixed;z-index:210;width:min(352px,94vw);background:#2b2d31;border:1px solid #1e1f22;border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.5);display:none;overflow:hidden}
+.emoji-picker-head{padding:12px 12px 8px;border-bottom:1px solid rgba(0,0,0,.2)}
+.emoji-picker input{width:100%;background:#1e1f22;border:none;color:#dbdee1;border-radius:4px;padding:8px 10px;font:inherit;font-size:14px;outline:none}
+.emoji-picker input::placeholder{color:#949ba4}
+.emoji-picker input:focus{outline:none}
+.emoji-grid{display:grid;grid-template-columns:repeat(8,1fr);gap:0;padding:8px 8px 12px;max-height:280px;overflow:auto}
+.emoji-grid button{background:transparent;border:0;cursor:pointer;font-size:24px;line-height:1;padding:0;width:40px;height:40px;border-radius:6px;display:inline-flex;align-items:center;justify-content:center;transition:background .1s,transform .1s}
+.emoji-grid button:hover{background:#41434a;transform:scale(1.15)}
 
 
 
@@ -1862,6 +1874,21 @@ body.design-new .dm-user.active{background:rgba(155,120,232,.14);color:#fff}
 body.design-new .dm-suggest-item{background:rgba(255,255,255,.03);border-color:rgba(255,255,255,.07)}
 body.design-new .dm-suggest-item:hover{background:rgba(155,120,232,.1);border-color:rgba(155,120,232,.25)}
 body.design-new .msg-hover-bar, body.design-new .msg-menu, body.design-new .emoji-picker{background:#1c1b22;border-color:rgba(255,255,255,.08);backdrop-filter:blur(12px)}
+body.design-new .hb-btn, body.design-new .react-chip, body.design-new .msg-menu button, body.design-new .emoji-grid button{min-height:unset;padding:0;background:transparent;border:0;box-shadow:none;border-radius:4px;color:#b5bac1;letter-spacing:normal;transform:none}
+body.design-new .hb-btn{width:32px;height:32px;padding:0;display:inline-flex;align-items:center;justify-content:center}
+body.design-new .hb-btn:hover{background:#35373c;color:#dbdee1;transform:none;box-shadow:none}
+body.design-new .hb-btn.hb-del:hover{color:#f23f43}
+body.design-new .react-chip{display:inline-flex;align-items:center;gap:6px;padding:0 8px;height:26px;background:#2b2d31;border:1px solid transparent;border-radius:8px;color:#dbdee1;font-size:15px}
+body.design-new .react-chip:hover{background:#35373c;border-color:#4e5058;color:#dbdee1;transform:none;box-shadow:none}
+body.design-new .react-chip.mine{background:#373a54;border-color:#5865f2}
+body.design-new .react-chip.mine .react-count{color:#c9cdfb}
+body.design-new .react-chip.react-add{width:26px;padding:0;justify-content:center}
+body.design-new .msg-menu button{display:flex;width:100%;padding:8px 10px;border-radius:4px;color:#b5bac1;font-size:14px}
+body.design-new .msg-menu button:hover{background:#5865f2;color:#fff;transform:none;box-shadow:none}
+body.design-new .msg-menu .reacts-row button{width:auto;display:inline-flex;padding:6px 8px;font-size:20px;border-radius:6px;color:#dbdee1}
+body.design-new .msg-menu .reacts-row button:hover{background:#35373c;color:#fff;transform:scale(1.15)}
+body.design-new .emoji-grid button{width:40px;height:40px;font-size:24px;border-radius:6px;display:inline-flex;align-items:center;justify-content:center;padding:0}
+body.design-new .emoji-grid button:hover{background:#41434a;transform:scale(1.15);box-shadow:none;color:inherit}
 body.design-new .gif-panel{background:rgba(0,0,0,.12);border-top:1px solid rgba(255,255,255,.06)}
 body.design-new .gif-cat{background:rgba(255,255,255,.06);color:#ddd}
 body.design-new .gif-cat.on{background:rgba(155,120,232,.22);color:#fff}
