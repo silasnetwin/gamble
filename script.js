@@ -1031,10 +1031,15 @@ async function loadChatNow(){ const box=$("chatLog"); if(!box) return;
     const merged = (realList||[]).map(m=>({ts:new Date(m.created_at).getTime(), real:true, id:m.id, authorKey:'u:'+m.user_id, m}));
     (jonasMsgs||[]).forEach(m=>merged.push({ts:Number(m.at)||0, real:false, authorKey:'__jonas__', jm:m}));
     merged.sort((a,b)=>a.ts-b.ts);
-    let out='', prev=null, lastDay=null;
+    let out='', prev=null, lastDay=null, newSepDone=false;
+    const lastSeen = Number(_chatLastSeen||0);
     for(const item of merged){
       const day = new Date(item.ts).toDateString();
       if(day!==lastDay){ out+=`<div class="date-sep"><span>${esc(discordDateSep(item.ts))}</span></div>`; lastDay=day; prev=null; }
+      if(!newSepDone && item.real && Number(item.id)>lastSeen && lastSeen>0){
+        out+=`<div class="date-sep new-sep"><span>Neue Nachrichten</span></div>`;
+        newSepDone=true; prev=null;
+      }
       const grouped = shouldGroup(prev, item);
       out += item.real ? renderChatMsg(item.m,{grouped}) : renderJonasMsg(item.jm,{grouped});
       prev = item;
@@ -1060,7 +1065,17 @@ function loadChat(){ clearTimeout(_chatLoadT); _chatLoadT=setTimeout(()=>{ _chat
 function subscribeChat(){ if(!sb||chatSub) return; ensureTypingGlobal(); chatSub = sb.channel("public:messages").on("postgres_changes",{event:"*",schema:"public",table:"messages"}, ()=>{ loadChat(); }).on("postgres_changes",{event:"*",schema:"public",table:"message_reactions"}, ()=>{ loadChat(); }).subscribe(); }
 let _lastChatSend=0;
 let chatReply=null, dmReply=null;
-async function sendChat(content, win){ if(!sbReady()||!currentUser) { await uiAlert("Bitte zuerst einloggen."); return; } const now=Date.now(); if(now-_lastChatSend<1200){ return; } _lastChatSend=now; const finalContent=applyReplyPrefix('chat', content).slice(0,300); const payload={ user_id:currentUser.id, content:finalContent, win_amount:win?.amount||null, win_mult:win?.mult||null };
+
+function applySlashCommand(text){
+  const t=text.trim();
+  if(t==='/shrug') return '¯\\_(ツ)_/¯';
+  if(t==='/tableflip') return '(╯°□°）╯︵ ┻━┻';
+  if(t==='/unflip') return '┬─┬ ノ( ゜-゜ノ)';
+  if(t==='/lenny') return '( ͡° ͜ʖ ͡°)';
+  if(t.startsWith('/me ')) return '*' + t.slice(4).trim() + '*';
+  return text;
+}
+async function sendChat(content, win){ if(!sbReady()||!currentUser) { await uiAlert("Bitte zuerst einloggen."); return; } const now=Date.now(); if(now-_lastChatSend<1200){ return; } _lastChatSend=now; content=applySlashCommand(content); const finalContent=applyReplyPrefix('chat', content).slice(0,300); const payload={ user_id:currentUser.id, content:finalContent, win_amount:win?.amount||null, win_mult:win?.mult||null };
   const {error}=await sb.from("messages").insert(payload); if(error){ await uiAlert(friendlyErr(error)); return; } $("chatInput").value=""; clearReply('chat'); loadChat(); }
 async function editMsg(kind,id,prev=''){
   if(!sbReady()||!currentUser) return;
@@ -1119,6 +1134,8 @@ function bindMsgActions(box,kind){
     if(box._msgDelegated) return;
     box._msgDelegated = true;
     box.addEventListener('click', (e)=>{
+      const img=e.target.closest('.msg-text img, .win-card img, .chat-log img.gif, .dm-log img.gif');
+      if(img && img.src){ e.preventDefault(); e.stopPropagation(); openImage(img.src); return; }
       const profEl=e.target.closest('[data-profile]');
       if(profEl){ e.stopPropagation(); openUserPopover(profEl.dataset.profile, profEl); return; }
       const reply=e.target.closest('[data-reply]');
@@ -1520,7 +1537,7 @@ let _dmLoadT=0,_dmLoadArg=null;
 function loadDm(friend){ _dmLoadArg=friend||_dmLoadArg; if(_dmLoadArg?.id) ensureTypingDm(_dmLoadArg.id); clearTimeout(_dmLoadT); _dmLoadT=setTimeout(()=>{ const f=_dmLoadArg; _dmLoadT=0; loadDmNow(f); }, 150); }
 async function sendDm(){
   if(!sbReady()||!currentUser||!dmFriend){ await uiAlert('Wähle zuerst einen Freund aus.'); return; }
-  const v=$("dmInput").value.trim(); if(!v) return;
+  let v=$("dmInput").value.trim(); if(!v) return; v=applySlashCommand(v);
   const {error}=await sb.from('dm_messages').insert({sender_id:currentUser.id, receiver_id:dmFriend.id, content:applyReplyPrefix('dm', v).slice(0,500)});
   if(error){ await uiAlert(friendlyErr(error)); return; }
   $("dmInput").value=''; clearReply('dm'); loadDm(dmFriend);

@@ -1337,7 +1337,7 @@ table{width:100%;border-collapse:collapse}td,th{padding:8px 6px;text-align:left;
 .chat-msg .msg-edited{font-size:11px;color:#949ba4;margin-left:4px;user-select:none}
 .chat-msg .bot-tag{background:#5865f2;color:#fff;font-size:10px;font-weight:700;padding:1px 5px;border-radius:3px;line-height:1.4;letter-spacing:.02em;vertical-align:baseline;margin-left:2px}
 .chat-msg .msg-text{white-space:pre-wrap;font-size:1rem;color:#dcdee1;user-select:text;-webkit-user-select:text;cursor:text}
-.chat-msg .msg-text img.gif{max-width:min(320px,100%);border-radius:8px;margin-top:4px;display:block}
+.chat-msg .msg-text img.gif{max-width:min(320px,100%);border-radius:8px;margin-top:4px;display:block;cursor:pointer}
 .chat-msg.menu-open{background:#2e3035}
 .date-sep{display:flex;align-items:center;margin:24px 16px 8px;color:#949ba4;font-size:12px;font-weight:600;line-height:13px}
 .date-sep::before,.date-sep::after{content:"";flex:1;height:1px;background:#3f4147}
@@ -2437,3 +2437,6 @@ body.design-new .reels:hover{border-color:rgba(231,191,103,.48);box-shadow:0 32p
 .chat-log-wrap .chat-log{flex:1 1 auto;min-height:0}
 .jump-bottom{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);background:#5865f2;color:#fff;border:0;border-radius:999px;padding:8px 14px;font:inherit;font-size:13px;font-weight:600;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.35);z-index:5}
 .jump-bottom:hover{background:#4752c4}
+
+.date-sep.new-sep{color:#f23f43}
+.date-sep.new-sep::before,.date-sep.new-sep::after{background:#f23f43}
