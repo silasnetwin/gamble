@@ -18,7 +18,7 @@
 <meta name="twitter:image" content="og-image.svg">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="favicon.svg">
-<link rel="stylesheet" href="style.css?v=8">
+<link rel="stylesheet" href="style.css?v=9">
 </head>
 <body data-astryx-theme="neutral" class="design-new" style="overflow:hidden">
 <div id="authGate" class="auth-gate show">
@@ -111,8 +111,10 @@
   </div>
   <div id="dmAddBox" class="dm-add-box">
     <div class="dm-add-title">Freund hinzufügen</div>
-    <div class="dm-add-desc">Du kannst Freunde mit ihrem Golden-Spin-Username hinzufügen.</div>
-    <div class="dm-add"><input id="dmUserInput" placeholder="Username eingeben..." autocomplete="off"><button id="dmAddBtn" type="button">Anfrage senden</button></div>
+    <div class="dm-add-desc">Namen eingeben – Vorschläge erscheinen automatisch.</div>
+    <div class="dm-add"><input id="dmUserInput" placeholder="Username eingeben..." autocomplete="off"><button id="dmAddBtn" type="button">Add</button></div>
+    <div id="dmSuggest" class="dm-suggest"></div>
+    <div class="dm-add-actions"><button id="dmAddEveryone" type="button" class="dm-add-everyone">Alle hinzufügen</button></div>
   </div>
   <div class="dm-section" id="dmPendingSection" style="display:none">
     <div class="dm-section-title">Ausstehend — <span id="dmPendingCount">0</span></div>
@@ -186,6 +188,6 @@
 <dialog id="uiModal" class="ui-modal"><div class="ui-modal-card"><div id="uiModalMsg" class="ui-modal-msg"></div><div class="ui-modal-actions"><button id="uiModalCancel" type="button">Abbrechen</button><button id="uiModalOk" type="button">OK</button></div></div></dialog>
 <dialog id="imgViewer" class="img-viewer"><img id="imgViewerImg" alt="Bild" draggable="false"></dialog>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="script.js?v=8" defer></script>
+<script src="script.js?v=9" defer></script>
 </body>
 </html>

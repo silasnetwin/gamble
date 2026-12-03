@@ -768,18 +768,68 @@ async function loadFriends(){
   dmRequests=dmFriends;
   renderDmRequests(); renderDmFriends();
 }
-async function addFriend(){
+let dmSuggestTimer=null, dmSuggestItems=[];
+function dmFriendStatus(targetId){
+  const r=dmFriends.find(x=>(x.requester_id===currentUser?.id&&x.addressee_id===targetId)||(x.addressee_id===currentUser?.id&&x.requester_id===targetId));
+  return r?.status||null;
+}
+function renderDmSuggest(items){
+  dmSuggestItems=items||[];
+  const box=$("dmSuggest"); if(!box) return;
+  if(!items.length){ box.innerHTML=''; return; }
+  box.innerHTML=items.map(p=>{
+    const st=dmFriendStatus(p.id);
+    const label=st==='accepted'?'Freunde':st==='pending'?'Ausstehend':'Add';
+    const dis=!!st;
+    const av=p.avatar_url?`style="background-image:url('${safeCssUrl(p.avatar_url)}')"`:'';
+    const ini=esc((p.display_name||p.username||'P')[0]||'P').toUpperCase();
+    return `<div class="dm-suggest-item" data-suggest-id="${esc(p.id)}"><div class="dm-av" ${av}>${p.avatar_url?'':ini}</div><div class="dm-suggest-meta"><div class="dm-suggest-name">${esc(p.display_name||p.username||'Player')}</div><div class="dm-suggest-sub">@${esc(p.username||'')}</div></div><button type="button" class="dm-suggest-add" data-add-id="${esc(p.id)}" data-add-name="${escAttr(p.username||'')}" ${dis?'disabled':''}>${label}</button></div>`;
+  }).join('');
+  box.querySelectorAll('[data-add-id]').forEach(btn=>btn.onclick=async(e)=>{ e.stopPropagation(); if(btn.disabled) return; btn.disabled=true; btn.textContent='...'; await addFriend(btn.dataset.addName, {silent:true}); await loadFriends(); renderDmSuggest(dmSuggestItems); });
+  box.querySelectorAll('.dm-suggest-item').forEach(item=>item.onclick=(e)=>{ if(e.target.closest('[data-add-id]')) return; const b=item.querySelector('[data-add-id]'); if(b && !b.disabled) b.click(); });
+}
+async function searchDmUsers(q=''){
   if(!sbReady()||!currentUser) return;
-  const name=$("dmUserInput").value.trim().toLowerCase().replace(/^@/,'');
-  if(!name) return;
+  let req=sb.from('profiles').select('id,username,display_name,avatar_url').neq('id',currentUser.id).order('username',{ascending:true}).limit(10);
+  q=(q||'').trim().replace(/^@/,'');
+  if(q){ const qq=q.replace(/[*%,()\\]/g,''); req=req.or(`username.ilike.*${qq}*,display_name.ilike.*${qq}*`); }
+  const {data,error}=await req;
+  if(error){ console.error(error); return; }
+  renderDmSuggest(data||[]);
+}
+async function addFriend(nameArg, opts={}){
+  if(!sbReady()||!currentUser) return false;
+  const name=(nameArg ?? $("dmUserInput").value).trim().toLowerCase().replace(/^@/,'');
+  if(!name) return false;
   const {data:target,error:fe}=await sb.from('profiles').select('id,username,display_name').ilike('username',name).maybeSingle();
-  if(fe||!target){ await uiAlert('User nicht gefunden.'); return; }
-  if(target.id===currentUser.id){ await uiAlert('Das bist du selbst.'); return; }
+  if(fe||!target){ if(!opts.silent) await uiAlert('User nicht gefunden.'); return false; }
+  if(target.id===currentUser.id){ if(!opts.silent) await uiAlert('Das bist du selbst.'); return false; }
   const exists=dmFriends.find(r=>(r.requester_id===currentUser.id&&r.addressee_id===target.id)||(r.addressee_id===currentUser.id&&r.requester_id===target.id));
-  if(exists){ await uiAlert(exists.status==='accepted'?'Ihr seid schon befreundet.':'Anfrage existiert bereits.'); return; }
+  if(exists){ if(!opts.silent) await uiAlert(exists.status==='accepted'?'Ihr seid schon befreundet.':'Anfrage existiert bereits.'); return false; }
   const {error}=await sb.from('friendships').insert({requester_id:currentUser.id, addressee_id:target.id, status:'pending'});
-  if(error){ await uiAlert(friendlyErr(error)); return; }
-  $("dmUserInput").value=''; await loadFriends();
+  if(error){ if(!opts.silent) await uiAlert(friendlyErr(error)); return false; }
+  if(!opts.silent){ $("dmUserInput").value=''; await loadFriends(); searchDmUsers($("dmUserInput").value); }
+  return true;
+}
+async function addEveryone(){
+  if(!sbReady()||!currentUser) return;
+  const btn=$("dmAddEveryone"); if(btn){ btn.disabled=true; btn.textContent='Füge hinzu...'; }
+  try{
+    let q=sb.from('profiles').select('id,username,display_name').neq('id',currentUser.id).order('username',{ascending:true}).limit(50);
+    const {data,error}=await q;
+    if(error) throw error;
+    const targets=(data||[]).filter(p=>!dmFriendStatus(p.id));
+    if(!targets.length){ await uiAlert('Keine neuen Nutzer zum Hinzufügen gefunden.'); return; }
+    let ok=0;
+    for(const p of targets){
+      const {error:e}=await sb.from('friendships').insert({requester_id:currentUser.id, addressee_id:p.id, status:'pending'});
+      if(!e) ok++;
+    }
+    await loadFriends();
+    await searchDmUsers($("dmUserInput")?.value||'');
+    await uiAlert(ok?`${ok} Freundschaftsanfrage(n) gesendet.`:'Keine Anfragen gesendet.');
+  }catch(e){ console.error(e); await uiAlert(friendlyErr(e)); }
+  finally{ if(btn){ btn.disabled=false; btn.textContent='Alle hinzufügen'; } }
 }
 async function respondFriend(id,status){
   if(!sbReady()||!currentUser) return;
@@ -815,9 +865,10 @@ async function sendDm(){
   if(error){ await uiAlert(friendlyErr(error)); return; }
   $("dmInput").value=''; loadDm(dmFriend);
 }
-$("dmAddBtn").onclick=addFriend;
-const _dmT=$("dmAddToggle"); if(_dmT) _dmT.onclick=()=>{ const b=$("dmAddBox"); if(b) b.style.display=b.style.display==='none'?'block':'none'; };
-$("dmUserInput").addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); addFriend(); }});
+$("dmAddBtn").onclick=()=>addFriend();
+const _dmT=$("dmAddToggle"); if(_dmT) _dmT.onclick=()=>{ const b=$("dmAddBox"); if(b){ b.style.display=b.style.display==='none'?'block':'none'; if(b.style.display!=='none') searchDmUsers($("dmUserInput")?.value||''); } };
+const _dmIn=$("dmUserInput"); if(_dmIn){ _dmIn.addEventListener('input',e=>{ clearTimeout(dmSuggestTimer); dmSuggestTimer=setTimeout(()=>searchDmUsers(e.target.value),220); }); _dmIn.addEventListener('focus',()=>searchDmUsers(_dmIn.value)); _dmIn.addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); addFriend(); } }); }
+const _dmAE=$("dmAddEveryone"); if(_dmAE) _dmAE.onclick=addEveryone;
 $("dmForm").addEventListener('submit',e=>{ e.preventDefault(); sendDm(); });
 
 function subscribeDm(){
