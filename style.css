@@ -1666,12 +1666,12 @@ body.design-new .reels{
     inset 0 0 0 1px rgba(255,255,255,.03);
 }
 body.design-new .reels::before{
-  content:"";position:absolute;inset:8px;border-radius:18px;pointer-events:none;
-  box-shadow:inset 0 18px 40px rgba(0,0,0,.45), inset 0 -14px 30px rgba(0,0,0,.35);
+  content:"";position:absolute;inset:8px;border-radius:18px;pointer-events:none;z-index:0;
+  box-shadow:inset 0 10px 24px rgba(0,0,0,.22), inset 0 -10px 20px rgba(0,0,0,.18);
   border:1px solid rgba(255,255,255,.02);
 }
 body.design-new .reels::after{
-  content:"";position:absolute;inset:-1px;border-radius:24px;pointer-events:none;
+  content:"";position:absolute;inset:-1px;border-radius:24px;pointer-events:none;z-index:0;
   background:linear-gradient(135deg,rgba(232,189,98,.18),transparent 30%,transparent 70%,rgba(155,120,232,.12));
   mask:linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
   -webkit-mask:linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
@@ -1679,6 +1679,7 @@ body.design-new .reels::after{
   padding:1px;opacity:.8;
 }
 body.design-new .reel{
+  position:relative;z-index:1;
   border-radius:16px;
   background:linear-gradient(180deg,rgba(7,7,11,.72),rgba(18,18,26,.55) 50%,rgba(7,7,11,.72));
   border:1px solid rgba(255,255,255,.045);
@@ -1688,7 +1689,7 @@ body.design-new .reel+.reel{border-left:1px solid rgba(232,189,98,.12)}
 body.design-new .cell{position:relative}
 body.design-new .cell svg{width:52%;height:52%;filter:saturate(1.15) brightness(1.05) drop-shadow(0 4px 8px rgba(0,0,0,.45));transition:filter .25s ease,transform .25s ease}
 body.design-new .dim .cell:not(.win){opacity:.22;filter:saturate(.35) brightness(.6);transition:opacity .25s ease,filter .25s ease}
-body.design-new .cell.win{transform:scale(1.12);z-index:2;filter:drop-shadow(0 0 14px rgba(255,214,120,.75));animation:win-symbol-pop .38s cubic-bezier(.2,.9,.25,1.25) both}
+body.design-new .cell.win{transform:scale(1.12);z-index:2;filter:drop-shadow(0 0 14px rgba(255,214,120,.75));animation:win-symbol-pop .38s cubic-bezier(.2,.9,.25,1.25) both;transition:filter .2s}
 body.design-new .cell.win svg{filter:saturate(1.25) brightness(1.12) drop-shadow(0 4px 12px rgba(232,189,98,.3))}
 body.design-new .cell.win::after{
   content:"";position:absolute;inset:14%;border-radius:14px;
