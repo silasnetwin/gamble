@@ -230,7 +230,7 @@ async function spin(){if(!currentUser){updateGate();return}if(busy){skip=true;re
    }
  }
  if(res.scatter){if(!inFs){inFs=true;fsTotal=0}fsLeft+=res.scatter.fs;say(res.scatter.fs+" Freispiele! (Gewinne x"+FSM+")");SND.big();await sleep(1800)}
- if(inFs&&fsLeft===0){inFs=false;say("Freispiele beendet");if(fsTotal>0)await bigShow(fsTotal,"FREE SPINS",fsTotal/b)}
+ if(inFs&&fsLeft===0){inFs=false;say(`Freispiele beendet – Gesamtgewinn: ${fmt(fsTotal)}`);if(fsTotal>0)await bigShow(fsTotal,"GESAMTGEWINN",fsTotal/b)}
  save();busy=false;ui();mark(null,[]);await sleep(turbo?100:400);if(!conOpen&&((inFs&&fsLeft>0)||auto))spin()};
  if(_spinLockHeld){ await run(); return; }
  if(navigator.locks?.request){
