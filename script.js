@@ -513,6 +513,30 @@ async function saveProfile(){ if(!sbReady()||!currentUser) return; const fx=$("p
   const {error}=await sb.from("profiles").update(patch).eq("id",currentUser.id); if(error){ await uiAlert(friendlyErr(error)); return; } await loadProfile(); renderProfile(); clog("Profil gespeichert.","ok"); }
 function copyProfileLink(){ if(!profile?.username) return; const url = location.protocol.startsWith('http') ? (location.origin + '/@' + encodeURIComponent(profile.username)) : (location.href.split('?')[0] + '?u=' + encodeURIComponent(profile.username)); navigator.clipboard?.writeText(url).then(()=>clog("Profil-Link kopiert: "+url,"ok")).catch(()=>prompt('Profil-Link:',url)); }
 async function openPublicProfile(username){
+  if(username === "__jonas__" || String(username||"").toLowerCase() === "jonas"){
+    $("dlgUser").showModal();
+    const box=$("userViewBox");
+    box.innerHTML = `
+      <div class="profile-card">
+        <div class="profile-banner" style="background-image:linear-gradient(135deg,#3b1d1d,#1a1010)"></div>
+        <div class="profile-main">
+          <div class="profile-avatar has-img" style="background-image:url('${safeCssUrl(JONAS.avatar)}')"></div>
+          <div class="profile-name">${esc(JONAS.name)}</div>
+          <div class="profile-sub">@jonas · Casino-Legende · Level 0</div>
+          <div class="profile-bio">ich bin der größte Idiot</div>
+          <div class="badge-line"><span class="pill">Alles verloren</span><span class="pill">Broke</span></div>
+          <div class="stat-grid">
+            <div class="stat-box"><small>Guthaben</small><b>0</b></div>
+            <div class="stat-box"><small>Investiert</small><b>∞</b></div>
+            <div class="stat-box"><small>Umsatz/Gewinne</small><b>-∞</b></div>
+            <div class="stat-box"><small>Best Win</small><b>kurz reich</b></div>
+            <div class="stat-box"><small>Spins</small><b>zu viele</b></div>
+            <div class="stat-box"><small>Spielzeit</small><b>zu lang</b></div>
+          </div>
+        </div>
+      </div>`;
+    return;
+  }
   if(!sbReady()){ $("dlgUser").showModal(); return; }
   $("dlgUser").showModal();
   const box=$("userViewBox"); box.innerHTML='<p class="muted">Lade...</p>';
@@ -577,7 +601,7 @@ function renderChatMsg(m){ const p=m.profiles||{}; const mine=currentUser && m.u
   const uname=p.username||"";
   const av=p.avatar_url?`style="background-image:url('${safeCssUrl(p.avatar_url)}')"`:"";
   const initial=esc((p.display_name||p.username||"P")[0]||"P").toUpperCase();
-  return `<div class="chat-msg" data-kind="chat" data-mid="${m.id}" data-mine="${mine?1:0}" data-deleted="${m.deleted?1:0}" data-content="${escAttr(m.content||'')}">${hoverBar('chat',m.id,mine,!!m.deleted,m.content||'')}<div class="msg-avatar" ${uname?`data-profile="${escAttr(uname)}"`:""} ${av}>${p.avatar_url?"":initial}</div><div class="msg-body"><div class="meta"><b class="${nameFxClass(p.name_effect)} ${uname?"u-link":""}" ${uname?`data-profile="${escAttr(uname)}"`:""}>${esc(p.display_name||p.username||"Player")}</b><span>${new Date(m.created_at).toLocaleString("de-DE")} ${edited}</span></div><div class="msg-text">${body.startsWith('<div class="muted">')?body:body}</div>${win}${renderReacts(m.message_reactions,m.id,'chat')}</div></div>`;
+  const ts=new Date(m.created_at).getTime(); return `<div class="chat-msg" data-kind="chat" data-mid="${m.id}" data-ts="${ts}" data-mine="${mine?1:0}" data-deleted="${m.deleted?1:0}" data-content="${escAttr(m.content||'')}">${hoverBar('chat',m.id,mine,!!m.deleted,m.content||'')}<div class="msg-avatar" ${uname?`data-profile="${escAttr(uname)}"`:""} ${av}>${p.avatar_url?"":initial}</div><div class="msg-body"><div class="meta"><b class="${nameFxClass(p.name_effect)} ${uname?"u-link":""}" ${uname?`data-profile="${escAttr(uname)}"`:""}>${esc(p.display_name||p.username||"Player")}</b><span>${new Date(m.created_at).toLocaleString("de-DE")} ${edited}</span></div><div class="msg-text">${body.startsWith('<div class="muted">')?body:body}</div>${win}${renderReacts(m.message_reactions,m.id,'chat')}</div></div>`;
 }
 
 // ---- Jonas Bot ----
@@ -600,16 +624,26 @@ const JONAS_LINES = [
 ];
 let jonasMsgs=[];
 function renderJonasMsg(m){
-  return `<div class="chat-msg chat-msg-bot" data-kind="bot"><div class="msg-avatar" style="background-image:url('${safeCssUrl(JONAS.avatar)}')"></div><div class="msg-body"><div class="meta"><b>${esc(JONAS.name)}</b><span>${new Date(m.at).toLocaleString("de-DE")}</span></div><div class="msg-text"><div>${esc(m.text)}</div></div></div></div>`;
+  const ts = Number(m.at)||Date.now();
+  return `<div class="chat-msg chat-msg-bot" data-kind="bot" data-ts="${ts}"><div class="msg-avatar" data-profile="__jonas__" style="background-image:url('${safeCssUrl(JONAS.avatar)}');cursor:pointer"></div><div class="msg-body"><div class="meta"><b class="u-link" data-profile="__jonas__" style="cursor:pointer">${esc(JONAS.name)}</b><span>${new Date(m.at).toLocaleString("de-DE")}</span></div><div class="msg-text"><div>${esc(m.text)}</div></div></div></div>`;
 }
 function pushJonasMsg(){
   const text = JONAS_LINES[Math.floor(Math.random()*JONAS_LINES.length)];
-  jonasMsgs.push({at:Date.now(), text});
+  const msg = {at:Date.now(), text};
+  jonasMsgs.push(msg);
   if(jonasMsgs.length>30) jonasMsgs = jonasMsgs.slice(-30);
   const box=$("chatLog");
   if(box && $("dlgChat")?.open && $("chatGlobalPane")?.style.display!=='none'){
     const wasBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 60;
-    box.insertAdjacentHTML('beforeend', renderJonasMsg(jonasMsgs[jonasMsgs.length-1]));
+    const html = renderJonasMsg(msg);
+    const nodes=[...box.querySelectorAll('.chat-msg[data-ts]')];
+    let inserted=false;
+    for(const n of nodes){
+      const ts=Number(n.dataset.ts||0);
+      if(ts > msg.at){ n.insertAdjacentHTML('beforebegin', html); inserted=true; break; }
+    }
+    if(!inserted) box.insertAdjacentHTML('beforeend', html);
+    bindMsgActions(box,'chat');
     if(wasBottom) box.scrollTop = box.scrollHeight;
   }
 }
@@ -619,14 +653,25 @@ function scheduleJonas(){
 }
 setTimeout(()=>{ pushJonasMsg(); scheduleJonas(); }, 45000 + Math.floor(Math.random()*45000));
 
-async function loadChat(){ if(!sb) { const box=$("chatLog"); if(box){ box.innerHTML=jonasMsgs.map(renderJonasMsg).join("") || '<p class="muted">Noch keine Nachrichten.</p>'; } return; } const {data,error}=await sb.from("messages").select("id,user_id,content,created_at,edited_at,deleted,win_amount,win_mult,profiles(username,display_name,avatar_url,name_effect),message_reactions(emoji,user_id)").order("created_at",{ascending:false}).limit(40);
-  const box=$("chatLog"); if(error){ box.innerHTML=`<p class="muted">${esc(error.message)}</p>` + jonasMsgs.map(renderJonasMsg).join(""); return; }
+async function loadChat(){ const box=$("chatLog"); if(!box) return;
+  const renderMerged=(realList)=>{
+    const merged = (realList||[]).map(m=>({ts:new Date(m.created_at).getTime(), html:renderChatMsg(m), real:true, id:m.id}));
+    (jonasMsgs||[]).forEach(m=>merged.push({ts:Number(m.at)||0, html:renderJonasMsg(m), real:false}));
+    merged.sort((a,b)=>a.ts-b.ts);
+    box.innerHTML = merged.map(x=>x.html).join('') || '<p class="muted">Noch keine Nachrichten.</p>';
+    bindMsgActions(box,'chat');
+    const ids = merged.filter(x=>x.real).map(x=>Number(x.id)).filter(Number.isFinite);
+    return ids;
+  };
+  if(!sb){ renderMerged([]); box.scrollTop=box.scrollHeight; return; }
+  const {data,error}=await sb.from("messages").select("id,user_id,content,created_at,edited_at,deleted,win_amount,win_mult,profiles(username,display_name,avatar_url,name_effect),message_reactions(emoji,user_id)").order("created_at",{ascending:false}).limit(40);
+  if(error){ box.innerHTML=`<p class="muted">${esc(error.message)}</p>`; bindMsgActions(box,'chat'); return; }
   const list=(data||[]).slice().reverse();
-  const real=list.map(renderChatMsg).join("");
-  const bots=jonasMsgs.map(renderJonasMsg).join("");
-  box.innerHTML=(real+bots) || '<p class="muted">Noch keine Nachrichten.</p>';
-  bindMsgActions(box,'chat'); box.scrollTop=box.scrollHeight;
-  const ids=list.map(m=>Number(m.id)).filter(Number.isFinite);
+  const wasBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 60;
+  const prevFromBottom = box.scrollHeight - box.scrollTop - box.clientHeight;
+  const ids = renderMerged(list);
+  if(wasBottom || !$('dlgChat')?.open) box.scrollTop=box.scrollHeight;
+  else box.scrollTop = Math.max(0, box.scrollHeight - box.clientHeight - prevFromBottom);
   if($('dlgChat')?.open && $('chatGlobalPane')?.style.display!=='none') markChatSeen(ids);
   else { const unseen=ids.filter(id=>id>_chatLastSeen).length; updateChatBadge(unseen); }
 }
