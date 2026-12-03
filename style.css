@@ -1930,3 +1930,28 @@ body.design-new .big.epic{background:radial-gradient(ellipse at 50% 42%,rgba(76,
   .top-actions{display:flex!important;position:static!important;background:transparent!important;border:0!important;padding:0!important;min-width:0!important;box-shadow:none!important;grid-template-columns:none!important}
   body.design-new .top-actions{display:flex!important;position:static!important;background:transparent!important;border:0!important;padding:0!important;min-width:0!important;box-shadow:none!important;overflow:visible!important}
 }
+
+/* ---- Win banner / better win feedback ---- */
+.reels.win-glow{box-shadow:0 0 0 1px rgba(232,185,35,.35),0 0 40px rgba(232,185,35,.18),0 20px 60px #0008!important;transition:box-shadow .25s ease}
+.stat.win-pulse{animation:winStatPulse .8s cubic-bezier(.2,.8,.2,1)}
+.stat.win-pulse b{color:#f5d76e!important;text-shadow:0 0 18px rgba(232,185,35,.35)}
+@keyframes winStatPulse{0%{transform:scale(1)}20%{transform:scale(1.04);box-shadow:0 0 0 1px rgba(232,185,35,.25),0 8px 24px rgba(232,185,35,.12)}100%{transform:scale(1)}}
+.win-banner{position:fixed;left:50%;top:42%;transform:translate(-50%,-50%) scale(.85);z-index:55;pointer-events:none;opacity:0;transition:opacity .22s ease,transform .28s cubic-bezier(.2,.9,.2,1)}
+.win-banner.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+.win-banner.hide{opacity:0;transform:translate(-50%,-58%) scale(.96);transition:opacity .3s ease,transform .3s ease}
+.win-banner-inner{padding:18px 28px 16px;border-radius:20px;text-align:center;background:linear-gradient(160deg,rgba(28,24,18,.94),rgba(16,14,12,.96));border:1px solid rgba(232,185,35,.28);box-shadow:0 20px 60px rgba(0,0,0,.55),0 0 40px rgba(232,185,35,.08),inset 0 1px 0 rgba(255,255,255,.08);backdrop-filter:blur(8px);min-width:min(320px,86vw)}
+.win-banner-label{font-size:12px;font-weight:800;letter-spacing:.22em;color:#e8c35a;text-transform:uppercase;margin-bottom:4px}
+.win-banner-amt{font-size:clamp(34px,7vw,56px);font-weight:900;line-height:1;color:#fff7db;text-shadow:0 4px 24px rgba(232,185,35,.25);font-variant-numeric:tabular-nums}
+.win-banner-mult{font-size:13px;color:#cfc6b0;margin-top:6px;font-weight:600}
+.win-banner-good .win-banner-inner{border-color:rgba(232,185,35,.45);box-shadow:0 24px 70px rgba(0,0,0,.6),0 0 60px rgba(232,185,35,.12)}
+.win-banner-good .win-banner-amt{font-size:clamp(40px,8vw,64px)}
+.win-banner-great .win-banner-inner{border-color:rgba(255,215,120,.6);background:linear-gradient(160deg,rgba(40,30,16,.95),rgba(18,14,10,.97));box-shadow:0 28px 80px rgba(0,0,0,.65),0 0 80px rgba(232,185,35,.18)}
+.win-banner-great .win-banner-label{color:#ffe39a;font-size:13px}
+.win-banner-great .win-banner-amt{font-size:clamp(46px,9vw,74px);color:#fff3c4;text-shadow:0 4px 30px rgba(232,185,35,.4)}
+.win-banner-small .win-banner-inner{padding:14px 22px 12px;min-width:min(260px,80vw)}
+.win-banner-small .win-banner-amt{font-size:clamp(28px,6vw,42px)}
+body.design-new .msg.win-pill{font-size:14px;padding:12px 20px;transform:none}
+body.design-new .msg.win-pill{animation:winMsgPop .45s cubic-bezier(.2,.9,.2,1)}
+@keyframes winMsgPop{0%{transform:scale(.96) translateY(4px);opacity:.5}100%{transform:scale(1) translateY(0);opacity:1}}
+@media (max-width:640px){.win-banner{top:38%}.win-banner-inner{padding:14px 20px 12px}}
+@media (prefers-reduced-motion:reduce){.win-banner,.win-banner.show,.win-banner.hide,.stat.win-pulse,.reels.win-glow{transition:none!important;animation:none!important}}

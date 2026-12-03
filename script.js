@@ -176,6 +176,31 @@ async function bigShow(amount,title,m,winCells=[]){const tier=m>=EPIC?"epic":m>=
  await countUp($("bigA"),amount,(m>=EPIC?5600:m>=MEGA?4600:3400)*(turbo?.55:(S.settings.animations?1:.2)));
  await sleep(skip?150:(turbo||auto||inFs)?1100:2600);FX.stop();b.className="big";skip=false}
 $("big").onclick=(e)=>{if(e.target.closest("button"))return;skip=true;FX.stop()};
+
+// ---- Win feedback ----
+let _winBannerT=null;
+function showWinBanner(amount,m,tier){
+  if(S.settings.design==="classic" || !S.settings.animations) return;
+  const old=document.getElementById('winBanner'); if(old) old.remove();
+  clearTimeout(_winBannerT);
+  const el=document.createElement('div');
+  el.id='winBanner';
+  el.className='win-banner win-banner-'+tier;
+  const label=tier==='great'?'GROSSER GEWINN':tier==='good'?'STARKER GEWINN':tier==='nice'?'SCHÖNER GEWINN':'GEWINN';
+  const multTxt='x'+(amount/Math.max(1,bet())).toLocaleString('de-DE',{minimumFractionDigits:1,maximumFractionDigits:1});
+  el.innerHTML=`<div class="win-banner-inner"><div class="win-banner-label">${label}</div><div class="win-banner-amt">+${fmt(amount)}</div><div class="win-banner-mult">${multTxt} Einsatz</div></div>`;
+  document.body.appendChild(el);
+  requestAnimationFrame(()=>el.classList.add('show'));
+  const dur=tier==='great'?2200:tier==='good'?1700:tier==='nice'?1300:1000;
+  _winBannerT=setTimeout(()=>{ el.classList.remove('show'); el.classList.add('hide'); setTimeout(()=>el.remove(),350); }, turbo||auto||inFs?Math.min(dur,900):dur);
+}
+function pulseWinStats(){
+  if(S.settings.design==="classic" || !S.settings.animations) return;
+  const bal=document.querySelector('#bal')?.closest('.stat');
+  const last=document.querySelector('#last')?.closest('.stat');
+  [bal,last].forEach(el=>{ if(!el) return; el.classList.remove('win-pulse'); void el.offsetWidth; el.classList.add('win-pulse'); setTimeout(()=>el.classList.remove('win-pulse'),900); });
+  const reels=$('reels'); if(reels){ reels.classList.remove('win-glow'); void reels.offsetWidth; reels.classList.add('win-glow'); setTimeout(()=>reels.classList.remove('win-glow'),1200); }
+}
 // ---- Spin ----
 function makeGrid(){const g=roll();let f=force;force=null;let n=5;
  if(!f&&luck&&Math.random()*100<luck){const w=[10,10,8,8,6,5,4,3,2,1],tot=w.reduce((a,b)=>a+b);let x=Math.random()*tot,i=0;while(x>w[i]){x-=w[i];i++}f=SYMS[i];n=[3,3,4,5][ri(4)]}
@@ -191,8 +216,18 @@ async function spin(){if(!currentUser){updateGate();return}if(busy){skip=true;re
  const total=res.total;let cells=[];res.wins.forEach(w=>cells.push(...w.cells));if(res.scatter)cells.push(...res.scatter.cells);
  if(total){S.balance+=total;S.stats.won+=total;S.stats.best=Math.max(S.stats.best,total);if(free)fsTotal+=total;lastWin=total;mark(cells,res.wins);SND.win();addXP(10+Math.floor(total/200));pushHist(total,total/b);
   achieve("first","Erster Gewinn");achieve("big","Big Win",total/b>=BIG);achieve("mega","Mega Win",total/b>=MEGA);achieve("epic","Epic Win",total/b>=EPIC);
-  const m=total/b;say("Gewinn +"+fmt(total)+(res.wins[0]?` \u2022 Linie ${res.wins[0].line+1}: ${res.wins[0].n}x ${NAME[res.wins[0].sym]}`:"")+(res.wins.length>1?` (+${res.wins.length-1})`:""));ui();
-  if(m>=BIG){ /* saveLastRound(true); */ await bigShow(total,null,m,cells); } else { if(S.settings.animations)FX.fountain(cells,m); await sleep(turbo||auto||inFs?600:1400)}}
+   const m=total/b;
+   const winTier=m>=BIG?"big":m>=10?"great":m>=5?"good":m>=2?"nice":"small";
+   const winLabel=m>=10?"GROSSER GEWINN!":m>=5?"Starker Gewinn!":m>=2?"Schöner Gewinn!":"Gewinn!";
+   say(winLabel+" +"+fmt(total)+(res.wins[0]?` • Linie ${res.wins[0].line+1}: ${res.wins[0].n}x ${NAME[res.wins[0].sym]}`:"")+(res.wins.length>1?` (+${res.wins.length-1})`:""));
+   ui();
+   if(m>=BIG){ /* saveLastRound(true); */ await bigShow(total,null,m,cells); }
+   else {
+     showWinBanner(total,m,winTier);
+     if(S.settings.animations){ FX.fountain(cells,Math.max(m,3)); if(m>=5) SND.coin(); }
+     pulseWinStats();
+     await sleep(turbo||auto||inFs?(m>=5?900:550):(m>=10?1800:m>=5?1400:m>=2?1000:750));
+   }
  if(res.scatter){if(!inFs){inFs=true;fsTotal=0}fsLeft+=res.scatter.fs;say(res.scatter.fs+" Freispiele! (Gewinne x"+FSM+")");SND.big();await sleep(1800)}
  if(inFs&&fsLeft===0){inFs=false;say("Freispiele beendet");if(fsTotal>0)await bigShow(fsTotal,"FREE SPINS",fsTotal/b)}
  save();busy=false;ui();mark(null,[]);await sleep(turbo?100:400);if(!conOpen&&((inFs&&fsLeft>0)||auto))spin()};
