@@ -51,7 +51,7 @@ const xpNeed=l=>l*120+80;
 function addXP(n){const mult=(S.inv?.boosts?.xp>0)?3:1;S.xp+=Math.max(0,Math.floor(n*mult));let up=0;while(S.xp>=xpNeed(S.level)){S.xp-=xpNeed(S.level);S.level++;up++;S.balance=Math.min(1e13,S.balance+S.level*250)}
  if(up){say(`Level Up! Jetzt Level ${S.level} (+${fmt(up*S.level*250)} Bonus)`);SND.coin();achieve("lvl5","Level 5 erreicht",S.level>=5);achieve("lvl10","Level 10 erreicht",S.level>=10)}
 }
-function achieve(id,name,cond=true){if(!cond||S.ach[id])return;S.ach[id]={name,at:Date.now()};clog(`🏆 Achievement: ${name}`,"ok");say(`🏆 Achievement: ${name}`)}
+function achieve(id,name,cond=true){if(!cond||S.ach[id])return;S.ach[id]={name,at:Date.now()};clog(`Achievement freigeschaltet: ${name}`,"ok");say(`Achievement freigeschaltet: ${name}`)}
 function dailyBonus(){const today=new Date().toDateString();if(S.daily===today){clog("Tagesbonus wurde heute schon geholt.","warn");return false}S.daily=today;const bonus=1000+S.level*250;S.balance=Math.min(1e13,S.balance+bonus);addXP(25);achieve("daily","Tagesbonus geholt");clog(`Tagesbonus: +${fmt(bonus)} Coins`,"ok");SND.coin();save();ui();return true}
 function pushHist(total,m){S.hist.unshift({t:Date.now(),total,m,bet:bet()});if(S.hist.length>8)S.hist.length=8}
 let busy=false,auto=false,turbo=false,god=false,force=null,luck=0,inFs=false,fsLeft=0,fsTotal=0,admin=false,muted=!S.settings.sound,skip=false,lastWin=0,lastRound=null,_spinLockHeld=false;
@@ -283,7 +283,7 @@ const CMDS=[
  {c:"stats",d:"Spielstatistik anzeigen",auth:1,run:()=>{const t=S.stats;clog(`Spins ${fmt(t.spins)} | eingesetzt ${fmt(t.wagered)} | gewonnen ${fmt(t.won)} | bester ${fmt(t.best)} | Spielzeit ${fmtPlay(t.playtimeMs||0)} | RTP ${t.wagered?(100*t.won/t.wagered).toFixed(2)+"%":"-"}`,"info")}},
  {c:"status",d:"Aktive Admin-States anzeigen",auth:1,run:()=>{clog(`Admin ${admin?"AN":"AUS"} | GOD ${god?"AN":"AUS"} | Force ${force?NAME[force]:"-"} | Luck ${luck}% | FS ${inFs?fsLeft:"-"} | Auto ${auto?"AN":"AUS"} | Turbo ${turbo?"AN":"AUS"}`,"info")}},
  {c:"bonus",d:"Tagesbonus abholen",run:()=>{dailyBonus()}},
- {c:"ach",d:"Achievements anzeigen",run:()=>{const k=Object.keys(S.ach);if(!k.length)return clog("Noch keine Achievements.","info");k.forEach(id=>clog(`🏆 ${S.ach[id].name}`,"ok"))}},
+ {c:"ach",d:"Achievements anzeigen",run:()=>{const k=Object.keys(S.ach);if(!k.length)return clog("Noch keine Achievements.","info");k.forEach(id=>clog(`• ${S.ach[id].name}`,"ok"))}},
  {c:"hist",d:"Letzte Gewinne anzeigen",run:()=>{if(!S.hist.length)return clog("Noch keine Gewinne.","info");S.hist.forEach(h=>clog(`${new Date(h.t).toLocaleTimeString("de-DE")}  +${fmt(h.total)}  (${h.m.toFixed(1)}x)`,"info"))}},
  {c:"sim <n>",d:"Schnellsimulation (Standard 1000)",auth:1,run:(a)=>{const N=Math.max(1,Math.min(200000,pnum(a[0])||1000));let w=0,won=0,hits=0,best=0;const b=bet();for(let i=0;i<N;i++){const g=roll(),r=evaluate(g,b,1);w+=b;won+=r.total;if(r.total>0)hits++;if(r.total>best)best=r.total}clog(`SIM ${fmt(N)} Spins @ ${fmt(b)}: RTP ${(100*won/w).toFixed(2)}% | Hit ${(100*hits/N).toFixed(1)}% | Best ${fmt(best)} | Net ${won>=w?"+":""}${fmt(won-w)}`,"info")}},
  {c:"export",d:"Spielstand als JSON ausgeben",auth:1,run:async()=>{const data=JSON.stringify(S);try{await navigator.clipboard.writeText(data);clog("Save in Zwischenablage kopiert.","ok")}catch(e){clog("Clipboard nicht verfügbar – Save im Log:","warn")}clog(data,"info")}},
@@ -326,7 +326,7 @@ ui();
 function renderSettings(){const b=$("settingsBox");if(!b)return;const s=S.settings;const row=(k,label,desc)=>`<div class="setting-row"><div><label>${label}</label><small>${desc}</small></div><label class="switch"><input type="checkbox" data-set="${k}" ${s[k]?"checked":""}><i></i></label></div>`;
  const designRow=`<div class="setting-row"><div><label>Design</label><small>Wähle zwischen dem neuen Look und dem klassischen Design.</small></div><select id="setDesign" class="set-select"><option value="new" ${s.design!=="classic"?"selected":""}>Neu (Default)</option><option value="classic" ${s.design==="classic"?"selected":""}>Klassisch</option></select></div>`;
  const st=myStatus;
- const statusRow=`<div class="setting-row"><div><label>Status</label><small>Zeige anderen, ob du online, abwesend oder nicht stören bist.</small></div><select id="setStatus" class="set-select"><option value="online" ${st==='online'?'selected':''}>🟢 Online</option><option value="idle" ${st==='idle'?'selected':''}>🌙 Abwesend</option><option value="dnd" ${st==='dnd'?'selected':''}>⛔ Bitte nicht stören</option></select></div>`;
+ const statusRow=`<div class="setting-row"><div><label>Status</label><small>Zeige anderen, ob du online, abwesend oder nicht stören bist.</small></div><select id="setStatus" class="set-select"><option value="online" ${st==='online'?'selected':''}>Online</option><option value="idle" ${st==='idle'?'selected':''}>Abwesend</option><option value="dnd" ${st==='dnd'?'selected':''}>Bitte nicht stören</option></select></div>`;
  const adminRow=`<div class="setting-row" style="flex-direction:column;align-items:stretch;gap:10px"><div><label>Admin & Extras</label><small>Admin-Panel funktioniert auf PC, Handy und Tablet. Karl-Marx-Modus ist immer verfügbar.</small></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button id="setOpenAdmin" type="button">${admin?"Admin-Panel öffnen":"Admin freischalten"}</button><button id="setKarl" type="button">☭ Karl-Marx-Modus</button></div><div class="muted" style="font-size:12px">Status: ${admin?"<b style='color:#86efac'>Admin aktiv</b>":"<b style='color:#fca5a5'>gesperrt</b>"} · Admin per Passwort oder DB-Rolle.</div></div>`;
   b.innerHTML=designRow+statusRow+row("animations","Animationen","Allgemeine UI-Animationen und Übergänge")+row("bigWinFx","Große Gewinn-Effekte","Dramatische Big-Win-Overlays und Count-Up")+row("confetti","Konfetti","Partikel/Confetti bei großen Gewinnen")+row("shake","Shake/Vibration-Feedback","Kleine Shake-Effekte bei Fehlern/Events")+row("sound","Sound","Alle Spielsounds an/aus")+row("vibration","Vibration","Haptisches Feedback auf unterstützten Geräten")
  + adminRow
@@ -417,7 +417,7 @@ function buyCoinPack(id){
 function renderShop(){
   const box=$("shopBox"); if(!box) return;
   const coinPacks = `<div class="shop-section"><div class="shop-section-head"><div><h4>Spielcoins</h4><p class="muted">Kostenloses Spielgeld. Nur zum Spaß, kein Echtgeld.</p></div></div><div class="shop-grid coin-grid">${SHOP_COIN_PACKS.map(p=>`<div class="shop-item coin-pack"><div class="shop-item-top"><div class="shop-icon">${p.icon}</div><span class="shop-tag-free">Gratis</span></div><div class="shop-info"><div class="shop-name">${esc(p.name)}</div><div class="shop-amount">${esc(p.amountLabel)}</div><div class="shop-desc">${esc(p.desc)}</div></div><div class="shop-action"><button class="shop-buy" data-buy-pack="${escAttr(p.id)}">Paket holen</button></div></div>`).join('')}</div></div>`;
-  box.innerHTML = `<div class="shop-top"><div><div class="muted">Guthaben</div><div class="shop-bal">${fmtNum(S.balance)} <small>Coins</small></div></div></div>${coinPacks}`;
+  box.innerHTML = `<div class="shop-top"><div><div class="muted">Guthaben</div><div class="shop-bal"><img src="assets/coin.svg" alt="" class="shop-bal-icon">${fmtNum(S.balance)} <small>Coins</small></div></div></div>${coinPacks}`;
   box.querySelectorAll('[data-buy-pack]').forEach(b=>b.onclick=()=>buyCoinPack(b.dataset.buyPack));
 }
 
@@ -534,15 +534,17 @@ function renderProfile(){
   box.style.display="block";
   const fx = profile.name_effect||"none"; const fxClass=nameFxClass(fx); const st=profileStats();
   const effects=unlockedEffects(S.level).map(v=>`<option value="${v}" ${fx===v?"selected":""}>${v}</option>`).join("");
+  const avatarStyle = profile.avatar_url ? `style="background-image:url('${safeCssUrl(profile.avatar_url)}')"` : '';
+  const bannerStyle = profile.banner_url ? `style="background-image:url('${safeCssUrl(profile.banner_url)}')"` : '';
   box.innerHTML = `
   <div class="profile-card">
-    <div class="profile-banner" style="${profile.banner_url?`background-image:url('${safeCssUrl(profile.banner_url)}')`:''}"></div>
+    <div class="profile-banner" ${bannerStyle}>${!profile.banner_url?'<div class="profile-banner-fallback"></div>':''}</div>
     <div class="profile-main">
-      <div class="profile-avatar ${profile.avatar_url?"has-img":""}" ${profile.avatar_url?`data-img="${escAttr(profile.avatar_url)}"`:""} style="${profile.avatar_url?`background-image:url('${safeCssUrl(profile.avatar_url)}')`:''}">${profile.avatar_url?"":esc((profile.display_name||"P")[0].toUpperCase())}</div>
+      <div class="profile-avatar ${profile.avatar_url?"has-img":""}" ${profile.avatar_url?`data-img="${escAttr(profile.avatar_url)}"`:""} ${avatarStyle}>${profile.avatar_url?"":esc((profile.display_name||"P")[0].toUpperCase())}</div>
       <div class="profile-name ${fxClass}">${esc(profile.display_name||profile.username||"Player")}</div>
       <div class="profile-sub">@${esc(profile.username||"player")} · ${esc(levelTitle(S.level))} · Level ${S.level}</div>
       ${profile.bio?`<div class="profile-bio">${esc(profile.bio)}</div>`:""}
-      <div class="badge-line"><span class="pill">XP ${fmtNum(S.xp)}</span><span class="pill">Bonus heute: ${S.daily===new Date().toDateString()?"geholt":"verfügbar"}</span><span class="pill">${profile.is_public?"Öffentlich":"Privat"}</span></div>
+      <div class="badge-line"><span class="pill">XP ${fmtNum(S.xp)}</span><span class="pill">${S.daily===new Date().toDateString()?"Tagesbonus geholt":"Tagesbonus verfügbar"}</span><span class="pill">${profile.is_public?"Öffentlich":"Privat"}</span></div>
       <div class="stat-grid">
         <div class="stat-box"><small>Guthaben</small><b>${fmtNum(st.balance)}</b></div>
         <div class="stat-box"><small>Investiert</small><b>${fmtNum(st.invested)}</b></div>
@@ -553,31 +555,32 @@ function renderProfile(){
       </div>
     </div>
   </div>
-  <div style="margin-top:16px" class="row2">
-    <div class="field"><label>Anzeigename</label><input id="pName" value="${esc(profile.display_name||"")}" maxlength="24"></div>
-    <div class="field"><label>Username</label><input id="pUser" value="${esc(profile.username||"")}" maxlength="24"></div>
-  </div>
-  <div class="field"><label>Bio</label><textarea id="pBio" rows="2" maxlength="160">${esc(profile.bio||"")}</textarea></div>
-  <div class="row2">
-    <div class="field"><label>Namenseffekt (durch Level freigeschaltet)</label><select id="pFx">${effects}</select></div>
-    <div class="field"><label>Privatsphäre</label><select id="pPriv"><option value="public" ${profile.is_public?"selected":""}>Öffentlich</option><option value="private" ${!profile.is_public?"selected":""}>Privat</option></select></div>
-  </div>
-  <div class="row2">
-    <div class="field"><label>Profilbild hochladen</label><input id="pAvatar" type="file" accept="image/*"></div>
-    <div class="field"><label>Banner hochladen</label><input id="pBanner" type="file" accept="image/*"></div>
-  </div>
-  <div class="row2">
-    <label class="pill"><input type="checkbox" id="pShowBal" ${profile.show_balance?"checked":""}> Guthaben zeigen</label>
-    <label class="pill"><input type="checkbox" id="pShowStats" ${profile.show_stats?"checked":""}> Stats zeigen</label>
-  </div>
-  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px">
-    <button id="pSave">Profil speichern</button>
-    <button id="pShare">Profil-Link kopieren</button>
-  </div>
-  <p class="muted" style="margin-top:10px">Level bringt: höheren Tagesbonus, Namenseffekte (Lv3 Gold, Lv7 Neon, Lv12 Fire) und einen Titel.</p>`;
+  <div class="profile-editor">
+    <div class="profile-editor-head"><h4>Profil bearbeiten</h4><p class="muted">Passe dein Profil an. Änderungen werden gespeichert.</p></div>
+    <div class="row2">
+      <div class="field"><label>Anzeigename</label><input id="pName" value="${esc(profile.display_name||"")}" maxlength="24" placeholder="Dein Name"></div>
+      <div class="field"><label>Username</label><input id="pUser" value="${esc(profile.username||"")}" maxlength="24" placeholder="username"></div>
+    </div>
+    <div class="field"><label>Bio</label><textarea id="pBio" rows="3" maxlength="160" placeholder="Schreib kurz etwas über dich...">${esc(profile.bio||"")}</textarea></div>
+    <div class="row2">
+      <div class="field"><label>Namenseffekt</label><select id="pFx">${effects}</select></div>
+      <div class="field"><label>Sichtbarkeit</label><select id="pPriv"><option value="public" ${profile.is_public?"selected":""}>Öffentlich</option><option value="private" ${!profile.is_public?"selected":""}>Privat</option></select></div>
+    </div>
+    <div class="row2">
+      <div class="field"><label>Profilbild</label><input id="pAvatar" type="file" accept="image/*"></div>
+      <div class="field"><label>Banner</label><input id="pBanner" type="file" accept="image/*"></div>
+    </div>
+    <div class="profile-toggles">
+      <label class="pill"><input type="checkbox" id="pShowBal" ${profile.show_balance?"checked":""}> Guthaben zeigen</label>
+      <label class="pill"><input type="checkbox" id="pShowStats" ${profile.show_stats?"checked":""}> Stats zeigen</label>
+    </div>
+    <div class="profile-actions">
+      <button id="pSave" class="btn-primary">Speichern</button>
+      <button id="pShare" type="button">Profil-Link kopieren</button>
+    </div>
+  </div>`;
   $("pSave").onclick=saveProfile;
   $("pShare").onclick=copyProfileLink;
-  // loadSavedWins();
 }
 async function saveProfile(){ if(!sbReady()||!currentUser) return; const fx=$("pFx").value; if(!unlockedEffects(S.level).includes(fx)){ await uiAlert("Dieser Namenseffekt ist noch nicht freigeschaltet."); return; }
   let avatar_url=profile.avatar_url||"", banner_url=profile.banner_url||"";
@@ -630,7 +633,7 @@ async function openPublicProfile(username){
         <div class="profile-sub">@${esc(data.username||'player')} · ${esc(levelTitle(data.level||1))} · Level ${data.level||1}</div>
         ${data.bio?`<div class="profile-bio">${esc(data.bio)}</div>`:''}
         <div class="badge-line"><span class="pill">XP ${fmtNum(data.xp||0)}</span><span class="pill">${data.is_public?'Öffentlich':'Privat'}</span></div>
-        ${canCall?`<div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"><button id="profileCallBtn" type="button">📞 Anrufen</button><button id="profileDmBtn" type="button">💬 Nachricht</button></div>`:''}
+        ${canCall?`<div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"><button id="profileCallBtn" type="button" class="profile-action-btn"><svg viewBox="0 0 24 24" fill="currentColor" width="16" height="16"><path d="M20.01 15.38c-1.23 0-2.42-.2-3.53-.56a.977.977 0 0 0-1.01.24l-1.57 1.97c-2.83-1.35-5.48-3.9-6.89-6.83l1.95-1.66c.27-.28.35-.67.24-1.02-.37-1.11-.56-2.3-.56-3.53 0-.54-.45-.99-.99-.99H4.19C3.65 3 3 3.24 3 3.99 3 13.28 10.73 21 20.01 21c.71 0 .99-.63.99-1.18v-3.45c0-.54-.45-.99-.99-.99z"/></svg>Anrufen</button><button id="profileDmBtn" type="button" class="profile-action-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="16" height="16"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>Nachricht</button></div>`:''}
         ${(data.show_stats||data.show_balance)?`<div class="stat-grid">
           ${data.show_balance?`<div class="stat-box"><small>Guthaben</small><b>${fmtNum(data.balance||0)}</b></div>`:''}
           ${data.show_stats?`<div class="stat-box"><small>Investiert</small><b>${fmtNum(data.invested||0)}</b></div><div class="stat-box"><small>Umsatz/Gewinne</small><b>${fmtNum(data.revenue||0)}</b></div><div class="stat-box"><small>Best Win</small><b>${fmtNum(data.best_win||0)}</b></div><div class="stat-box"><small>Spins</small><b>${fmtNum(data.spins||0)}</b></div><div class="stat-box"><small>Spielzeit</small><b>${fmtPlay(data.playtime_ms||0)}</b></div>`:''}
@@ -663,7 +666,7 @@ function formatMsgText(c){
   return h;
 }
 function isAudioUrl(c){ return /^https:\/\/.+\.(webm|ogg|mp3|m4a|wav|mp4)(\?.*)?$/i.test(c||"") || /\/voice-\d+\.(webm|ogg|mp3|m4a|wav|mp4)/i.test(c||""); }
-function msgBody(c,deleted){ if(deleted) return `<div class="muted"><i>Nachricht gelöscht</i></div>`; c=c||""; const isAudio=isAudioUrl(c); if(isAudio) return `<div class="voice-msg"><span class="voice-label">🎤 Sprachnachricht</span><audio controls preload="metadata" src="${esc(c)}"></audio></div>`; const isGif=/^https:\/\/(media\d*\.tenor\.com|static\.klipy\.com|[\w.-]*klipy\.com)\/.+/i.test(c)||/^https:\/\/.+\.(gif|png|jpg|jpeg|webp)(\?.*)?$/i.test(c); return isGif?`<div><img class="gif" src="${esc(c)}" alt="GIF" loading="lazy"></div>`:`<div>${formatMsgText(c)}</div>`; }
+function msgBody(c,deleted){ if(deleted) return `<div class="muted"><i>Nachricht gelöscht</i></div>`; c=c||""; const isAudio=isAudioUrl(c); if(isAudio) return `<div class="voice-msg"><span class="voice-label">Sprachnachricht</span><audio controls preload="metadata" src="${esc(c)}"></audio></div>`; const isGif=/^https:\/\/(media\d*\.tenor\.com|static\.klipy\.com|[\w.-]*klipy\.com)\/.+/i.test(c)||/^https:\/\/.+\.(gif|png|jpg|jpeg|webp)(\?.*)?$/i.test(c); return isGif?`<div><img class="gif" src="${esc(c)}" alt="GIF" loading="lazy"></div>`:`<div>${formatMsgText(c)}</div>`; }
 function discordTime(ts){
   const d=new Date(ts), now=new Date();
   const sameDay=d.toDateString()===now.toDateString();
@@ -1072,7 +1075,7 @@ function renderDmFriends(){
     const other = r.requester_id===currentUser?.id ? r.addressee : r.requester;
     const id = other?.id;
     const active = dmFriend?.id===id;
-    return `<div class="dm-user ${active?'active':''}" data-open="${esc(id||'')}"><div class="dm-user-main">${dmAvatar(other)}<div class="dm-user-info"><div class="dm-user-name ${nameFxClass(other?.name_effect)}">${esc(dmName(other))}</div><div class="meta">@${esc(other?.username||'')}</div></div></div><div class="dm-user-actions"><span class="dm-msg-icon" title="Nachricht">💬</span></div></div>`;
+    return `<div class="dm-user ${active?'active':''}" data-open="${esc(id||'')}"><div class="dm-user-main">${dmAvatar(other)}<div class="dm-user-info"><div class="dm-user-name ${nameFxClass(other?.name_effect)}">${esc(dmName(other))}</div><div class="meta">@${esc(other?.username||'')}</div></div></div><div class="dm-user-actions"><span class="dm-msg-icon" title="Nachricht"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="16" height="16"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></span></div></div>`;
   }).join('');
   box.querySelectorAll('[data-open]').forEach(el=>el.onclick=()=>{
     const id=el.dataset.open; const r=accepted.find(x=>{const o=x.requester_id===currentUser?.id?x.addressee:x.requester; return o?.id===id;});
@@ -1288,7 +1291,7 @@ let callPeer=null; // {id, username, display_name, avatar_url}
 let callDir=null; // 'out'|'in'
 let callStartAt=0, callTimerIv=null, callRingTimeout=null, callMuted=false, callDeafened=false;
 let callIceBuffer=[];
-const CALL_STUN=[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']}];
+const CALL_ICE=[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302','stun:stun2.l.google.com:19302','stun:global.stun.twilio.com:3478']}];
 
 function callDisplayName(p){ return p?.display_name || p?.username || 'Player'; }
 function callSetUI(){
@@ -1323,24 +1326,25 @@ function callSetUI(){
     ? '<svg viewBox="0 0 24 24" fill="currentColor" width="20" height="20"><path d="M19 11v1c0 .6-.1 1.2-.3 1.7l1.5 1.5c.5-.9.8-2 .8-3.2v-1h-2Zm-7 5c.3 0 .6 0 .9-.1l-1.4-1.4c-.2 0-.3.1-.5.1-2.8 0-5-2.2-5-5v-1H4v1c0 3.5 2.6 6.4 6 6.9V20H8v2h8v-2h-2v-2.1c.5-.1 1-.2 1.5-.4l-1.5-1.5c-.3.1-.7.1-1 .1v-.1Zm5-5V5c0-2.8-2.2-5-5-5S7 2.2 7 5v.2l10 10V11ZM2.4 2.4 1 3.8l5 5V11c0 3.3 2.7 6 6 6 .3 0 .7 0 1-.1l1.6 1.6c-.8.3-1.7.5-2.6.5-3.9 0-7-3.1-7-7v-1h-2v1c0 4.6 3.4 8.4 7.9 8.9V22H8v2h8v-2h-3v-1.1c1.1-.1 2.1-.4 3-.9l3.6 3.6 1.4-1.4L2.4 2.4Z"/></svg>'
     : '<svg viewBox="0 0 24 24" fill="currentColor" width="20" height="20"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3Z"/><path d="M19 11v1a7 7 0 0 1-14 0v-1h2v1a5 5 0 1 0 10 0v-1h2Z"/><path d="M11 19.95V22H8v2h8v-2h-3v-2.05A7.002 7.002 0 0 0 19 13v-1h-2v1a5 5 0 0 1-10 0v-1H5v1a7.002 7.002 0 0 0 6 6.95Z"/></svg>'; }
   const defBtn=$('callDeafenBtn');
-  if(defBtn){ defBtn.classList.toggle('on', callDeafened); defBtn.title = callDeafened ? 'Ein- und Ausgabe aktivieren' : 'Ein- und Ausgabe deaktivieren'; defBtn.setAttribute('aria-label', defBtn.title); defBtn.innerHTML = callDeafened
-    ? '<svg viewBox="0 0 24 24" fill="currentColor" width="20" height="20"><path d="M3.63 3.63 2.22 5.04l4.29 4.29L5 10.84V15h3.17L12 18.83v-5.59l2.45 2.45c-.39.3-.83.53-1.31.68v2.06c1.01-.23 1.93-.66 2.72-1.25l2.1 2.1 1.41-1.41L3.63 3.63ZM12 4 9.91 6.09 12 8.18V4Zm4.5 8c0-1.77-1.02-3.29-2.5-4.03v1.79l2.48 2.48c.01-.08.02-.16.02-.24Zm-2.5-7.58v2.06c2.89.86 5 3.54 5 6.71 0 .69-.1 1.36-.29 1.99l1.57 1.57c.46-1.09.72-2.3.72-3.56 0-4.28-2.99-7.86-7-8.77Z"/></svg>'
-    : '<svg viewBox="0 0 24 24" fill="currentColor" width="20" height="20"><path d="M3 10v4h4l5 5V5L7 10H3Zm13.5 2A4.5 4.5 0 0 0 14 8.97v6.02A4.47 4.47 0 0 0 16.5 12ZM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77Z"/></svg>'; }
+  if(defBtn){ defBtn.classList.toggle('on', callDeafened); defBtn.title = callDeafened ? 'Ton aktivieren' : 'Ton deaktivieren'; defBtn.setAttribute('aria-label', defBtn.title); defBtn.innerHTML = callDeafened
+    ? '<svg viewBox="0 0 24 24" fill="currentColor" width="20" height="20"><path d="M12 1a9 9 0 0 0-9 9v5a3 3 0 0 0 3 3h1a2 2 0 0 0 2-2v-4a2 2 0 0 0-2-2H5v0a7 7 0 1 1 14 0v0h-2a2 2 0 0 0-2 2v4a2 2 0 0 0 2 2h1a3 3 0 0 0 3-3v-5a9 9 0 0 0-9-9Z"/><path d="M3.51 3.51 2.1 4.92l16.97 16.97 1.41-1.41L3.51 3.51Z"/></svg>'
+    : '<svg viewBox="0 0 24 24" fill="currentColor" width="20" height="20"><path d="M12 1a9 9 0 0 0-9 9v5a3 3 0 0 0 3 3h1a2 2 0 0 0 2-2v-4a2 2 0 0 0-2-2H5a7 7 0 1 1 14 0h-2a2 2 0 0 0-2 2v4a2 2 0 0 0 2 2h1a3 3 0 0 0 3-3v-5a9 9 0 0 0-9-9Z"/></svg>'; }
 }
 function callFmtTime(ms){ const s=Math.max(0,Math.floor(ms/1000)); return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0'); }
 function startCallTimer(){ stopCallTimer(); callStartAt=Date.now(); const tick=()=>{ const el=$('callBarTime'); if(el) el.textContent=callFmtTime(Date.now()-callStartAt); }; tick(); callTimerIv=setInterval(tick,1000); }
 function stopCallTimer(){ if(callTimerIv){ clearInterval(callTimerIv); callTimerIv=null; } const el=$('callBarTime'); if(el) el.textContent='00:00'; }
 function stopRingTimeout(){ if(callRingTimeout){ clearTimeout(callRingTimeout); callRingTimeout=null; } }
 async function ensureCallPeerChannel(peerId){
-  if(callPeerChannel && callPeerChannel._callPeerId===peerId) return callPeerChannel;
+  if(callPeerChannel && callPeerChannel._callPeerId===peerId && callPeerChannel._subscribed) return callPeerChannel;
   if(callPeerChannel){ try{ await sb.removeChannel(callPeerChannel); }catch(e){} callPeerChannel=null; }
-  const ch = sb.channel('calls:'+peerId);
-  ch._callPeerId=peerId;
-  await new Promise((resolve)=>{
+  const ch = sb.channel('calls:'+peerId, {config:{broadcast:{self:false}}});
+  ch._callPeerId=peerId; ch._subscribed=false;
+  const status = await new Promise((resolve)=>{
     let done=false;
-    ch.subscribe((status)=>{ if(done) return; if(status==='SUBSCRIBED'||status==='CHANNEL_ERROR'||status==='TIMED_OUT'||status==='CLOSED'){ done=true; resolve(status); } });
-    setTimeout(()=>{ if(!done){ done=true; resolve('TIMEOUT'); } }, 5000);
+    ch.subscribe((st)=>{ if(done) return; if(st==='SUBSCRIBED'){ done=true; ch._subscribed=true; resolve(st); } else if(st==='CHANNEL_ERROR'||st==='TIMED_OUT'||st==='CLOSED'){ done=true; resolve(st); } });
+    setTimeout(()=>{ if(!done){ done=true; resolve('TIMEOUT'); } }, 6000);
   });
+  if(status!=='SUBSCRIBED') console.warn('Call peer channel status:', status);
   callPeerChannel=ch;
   return ch;
 }
@@ -1348,8 +1352,9 @@ async function sendCallSignal(peerId, event, payload){
   if(!sbReady()||!currentUser) return false;
   try{
     const ch = await ensureCallPeerChannel(peerId);
-    await ch.send({type:'broadcast', event, payload:{...payload, from: currentUser.id, fromName: profile?.display_name||profile?.username||'Player', fromAvatar: profile?.avatar_url||''}});
-    return true;
+    const res = await ch.send({type:'broadcast', event, payload:{...payload, from: currentUser.id, fromName: profile?.display_name||profile?.username||'Player', fromAvatar: profile?.avatar_url||'', fromUsername: profile?.username||''}});
+    if(res !== 'ok') console.warn('call signal not ok', event, res);
+    return res === 'ok' || res === true;
   }catch(e){ console.error('call signal failed', e); return false; }
 }
 function cleanupCall(sendHangup=false, reason=''){
@@ -1370,7 +1375,7 @@ function cleanupCall(sendHangup=false, reason=''){
   callSetUI();
 }
 function createPc(peerId){
-  const pc = new RTCPeerConnection({iceServers: CALL_STUN});
+  const pc = new RTCPeerConnection({iceServers: CALL_ICE});
   pc.onicecandidate = (e)=>{ if(e.candidate) sendCallSignal(peerId,'ice',{candidate:e.candidate.toJSON?e.candidate.toJSON():e.candidate}); };
   pc.ontrack = (e)=>{ const ra=$('callRemoteAudio'); if(!ra) return; callRemoteStream=e.streams?.[0]||callRemoteStream||new MediaStream(); if(!e.streams?.[0]){ try{ callRemoteStream.addTrack(e.track); }catch(_){} } ra.srcObject=callRemoteStream; ra.play?.().catch(()=>{}); };
   pc.onconnectionstatechange = ()=>{ if(['failed','closed'].includes(pc.connectionState) && callState!=='idle'){ cleanupCall(false); } };
@@ -1415,6 +1420,7 @@ async function acceptCall(){
     await sendCallSignal(callPeer.id,'answer',{sdp: answer.sdp, type: answer.type});
     for(const c of callIceBuffer.splice(0)){ try{ await callPc.addIceCandidate(new RTCIceCandidate(c)); }catch(e){} }
     callState='active'; callSetUI(); startCallTimer();
+    const ra=$('callRemoteAudio'); if(ra) ra.play?.().catch(()=>{});
   }catch(e){ console.error(e); cleanupCall(true,'accept-failed'); await uiAlert('Anruf konnte nicht angenommen werden.'); }
 }
 async function hangupCall(reason='hangup'){
@@ -1444,6 +1450,7 @@ async function handleCallSignal(event, payload){
       await callPc.setRemoteDescription(new RTCSessionDescription({type:payload.type, sdp:payload.sdp}));
       for(const c of callIceBuffer.splice(0)){ try{ await callPc.addIceCandidate(new RTCIceCandidate(c)); }catch(e){} }
       callState='active'; callSetUI(); startCallTimer(); stopRingTimeout();
+      const ra=$('callRemoteAudio'); if(ra) ra.play?.().catch(()=>{});
     }catch(e){ console.error(e); cleanupCall(true,'answer-failed'); }
   } else if(event==='ice'){
     if(from!==callPeer?.id || !payload?.candidate) return;
@@ -1457,8 +1464,12 @@ async function handleCallSignal(event, payload){
   }
 }
 function subscribeCallInbox(){
-  if(!sb||!currentUser||callInbox) return;
-  callInbox = sb.channel('calls:'+currentUser.id)
+  if(!sb||!currentUser) return;
+  if(callInbox?._subscribed && callInbox?._uid===currentUser.id) return;
+  if(callInbox){ try{ sb.removeChannel(callInbox); }catch(e){} callInbox=null; }
+  const ch = sb.channel('calls:'+currentUser.id, {config:{broadcast:{self:false}}});
+  ch._uid = currentUser.id; ch._subscribed=false;
+  ch
     .on('broadcast',{event:'offer'}, ({payload})=>handleCallSignal('offer',payload))
     .on('broadcast',{event:'answer'}, ({payload})=>handleCallSignal('answer',payload))
     .on('broadcast',{event:'ice'}, ({payload})=>handleCallSignal('ice',payload))
@@ -1466,7 +1477,14 @@ function subscribeCallInbox(){
     .on('broadcast',{event:'busy'}, ({payload})=>handleCallSignal('busy',payload))
     .on('broadcast',{event:'declined'}, ({payload})=>handleCallSignal('declined',payload))
     .on('broadcast',{event:'cancelled'}, ({payload})=>handleCallSignal('cancelled',payload))
-    .subscribe();
+    .subscribe((status)=>{
+      if(status==='SUBSCRIBED'){ ch._subscribed=true; console.log('[call] inbox ready'); }
+      else if(status==='CHANNEL_ERROR' || status==='TIMED_OUT'){
+        console.warn('[call] inbox status', status);
+        if(callInbox===ch){ ch._subscribed=false; }
+      }
+    });
+  callInbox = ch;
 }
 function unsubscribeCallInbox(){
   if(callInbox){ try{ sb.removeChannel(callInbox); }catch(e){} callInbox=null; }
@@ -1611,7 +1629,7 @@ async function loadTrendingGifs(){
   const box=$("gifResults"); if(!box) return;
   if(!KLIPY_API_KEY){ box.innerHTML='<p class="muted">KLIPY_API_KEY fehlt in script.js.</p>'; return; }
   box.innerHTML='<p class="muted">Lade Trending...</p>'; setGifPreview(null);
-  setGifTitle("🔥 Trending GIFs"); setActiveGifCat("__trending__"); gifMode='trending';
+  setGifTitle("Trending GIFs"); setActiveGifCat("__trending__"); gifMode='trending';
   try{
     let list=[];
     try{ list=await fetchKlipy('/gifs/trending'); }catch(e){ list=[]; }
@@ -1648,7 +1666,7 @@ async function loadGifCategory(q,label){
 $("gifBtn").onclick=()=>{ const p=$("gifPanel"); p.style.display=p.style.display==="none"?"block":"none"; if(p.style.display==="block"){ $("gifSearch").focus(); if(!$("gifResults").children.length) loadTrendingGifs(); } else { setGifPreview(null); } };
 $("gifClose").onclick=()=>{ $("gifPanel").style.display="none"; setGifPreview(null); };
 $("gifSearch").addEventListener("input",e=>{ clearTimeout(gifTimer); const v=e.target.value; gifTimer=setTimeout(()=>{ if(!v.trim()) loadTrendingGifs(); else searchGifs(v); },350); });
-$("gifPreviewSend").onclick=()=>{ if(selectedGif){ sendChat(selectedGif,null); $("gifPanel").style.display="none"; setGifPreview(null); $("gifSearch").value=""; $("gifResults").innerHTML=""; setGifTitle("🔥 Trending GIFs"); setActiveGifCat("__trending__"); } };
+$("gifPreviewSend").onclick=()=>{ if(selectedGif){ sendChat(selectedGif,null); $("gifPanel").style.display="none"; setGifPreview(null); $("gifSearch").value=""; $("gifResults").innerHTML=""; setGifTitle("Trending GIFs"); setActiveGifCat("__trending__"); } };
 $("gifPreviewCancel").onclick=()=>setGifPreview(null);
 document.querySelectorAll(".gif-cat").forEach(btn=>btn.onclick=()=>loadGifCategory(btn.dataset.q, btn.textContent.trim()));
 
