@@ -18,7 +18,7 @@
 <meta name="twitter:image" content="og-image.svg">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="favicon.svg">
-<link rel="stylesheet" href="style.css?v=46">
+<link rel="stylesheet" href="style.css?v=47">
 </head>
 <body data-astryx-theme="neutral" class="design-new" style="overflow:hidden">
 <div id="authGate" class="auth-gate show">
@@ -85,7 +85,7 @@
 </dialog>
 <dialog id="dlgChat" class="panel" aria-label="Chat">
  <div class="panel-head"><h3 id="chatHeadTitle"># global</h3><button class="xbtn" aria-label="Schließen" onclick="dlgChat.close()">✕</button></div>
- <div class="chat-tabs" role="tablist" aria-label="Chat Bereiche"><button id="tabGlobal" class="tab on" type="button" role="tab" aria-selected="true">Global</button><button id="tabDm" class="tab" type="button" role="tab" aria-selected="false">DMs</button></div>
+ <div class="chat-tabs" role="tablist" aria-label="Chat Bereiche"><button id="tabGlobal" class="tab on" type="button" role="tab" aria-selected="true">Global</button><button id="tabDm" class="tab" type="button" role="tab" aria-selected="false">DMs</button></div><div id="chatSearchBar" class="chat-search-bar" style="display:none"><input id="chatSearchInput" type="text" placeholder="Nachrichten suchen..." autocomplete="off"><button id="chatSearchClose" type="button" class="xbtn">×</button></div>
  <div id="chatGlobalPane">
   <div class="chat-log-wrap"><div id="chatLog" class="chat-log"></div><button id="chatJumpBottom" class="jump-bottom" type="button" style="display:none">Neueste Nachrichten ↓</button></div>
   <div id="gifPanel" class="gif-panel" style="display:none">
@@ -215,6 +215,6 @@
 <dialog id="uiModal" class="ui-modal"><div class="ui-modal-card"><div id="uiModalMsg" class="ui-modal-msg"></div><div class="ui-modal-actions"><button id="uiModalCancel" type="button">Abbrechen</button><button id="uiModalOk" type="button">OK</button></div></div></dialog>
 <dialog id="imgViewer" class="img-viewer"><img id="imgViewerImg" alt="Bild" draggable="false"></dialog>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="script.js?v=46" defer></script>
+<script src="script.js?v=47" defer></script>
 </body>
 </html>

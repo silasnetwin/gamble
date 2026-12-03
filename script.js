@@ -765,7 +765,9 @@ function formatMsgText(c){
   return h;
 }
 function isAudioUrl(c){ return /^https:\/\/.+\.(webm|ogg|mp3|m4a|wav|mp4)(\?.*)?$/i.test(c||"") || /\/voice-\d+\.(webm|ogg|mp3|m4a|wav|mp4)/i.test(c||""); }
-function msgBody(c,deleted){ if(deleted) return `<div class="muted"><i>Nachricht gelöscht</i></div>`; c=c||""; const reply=extractReply(c); let quoteHtml=''; if(reply){ quoteHtml=`<div class="msg-reply-quote"><span class="rq-line"></span><span class="rq-text">${esc(reply.quote)}</span></div>`; c=reply.body; } const isAudio=isAudioUrl(c); if(isAudio) return `${quoteHtml}<div class="voice-msg"><span class="voice-label">Sprachnachricht</span><audio controls preload="metadata" src="${esc(c)}"></audio></div>`; const isGif=/^https:\/\/(media\d*\.tenor\.com|static\.klipy\.com|[\w.-]*klipy\.com)\/.+/i.test(c)||/^https:\/\/.+\.(gif|png|jpg|jpeg|webp)(\?.*)?$/i.test(c); return isGif?`${quoteHtml}<div><img class="gif" src="${esc(c)}" alt="GIF" loading="lazy"></div>`:`${quoteHtml}<div>${formatMsgText(c)}</div>`; }
+function youtubeId(url){ const m=String(url||'').match(/(?:youtube\.com\/(?:watch\?v=|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{6,})/); return m?m[1]:null; }
+function youtubeEmbed(url){ const id=youtubeId(url); if(!id) return ''; const thumb=`https://i.ytimg.com/vi/${id}/hqdefault.jpg`; return `<div class="yt-embed" data-yt="${escAttr(id)}"><img src="${thumb}" alt="YouTube" loading="lazy"><button type="button" class="yt-play" aria-label="Play">▶</button></div>`; }
+function msgBody(c,deleted){ if(deleted) return `<div class="muted"><i>Nachricht gelöscht</i></div>`; c=c||""; const reply=extractReply(c); let quoteHtml=''; if(reply){ quoteHtml=`<div class="msg-reply-quote"><span class="rq-line"></span><span class="rq-text">${esc(reply.quote)}</span></div>`; c=reply.body; } const isAudio=isAudioUrl(c); if(isAudio) return `${quoteHtml}<div class="voice-msg"><span class="voice-label">Sprachnachricht</span><audio controls preload="metadata" src="${esc(c)}"></audio></div>`; const isGif=/^https:\/\/(media\d*\.tenor\.com|static\.klipy\.com|[\w.-]*klipy\.com)\/.+/i.test(c)||/^https:\/\/.+\.(gif|png|jpg|jpeg|webp)(\?.*)?$/i.test(c); if(isGif) return `${quoteHtml}<div><img class="gif" src="${esc(c)}" alt="GIF" loading="lazy"></div>`; const yt=youtubeId(c.trim()); const extra=yt?youtubeEmbed(c.trim()):''; return `${quoteHtml}<div>${formatMsgText(c)}</div>${extra}`; }
 function discordTime(ts){
   const d=new Date(ts), now=new Date();
   const sameDay=d.toDateString()===now.toDateString();
@@ -963,6 +965,25 @@ setupJumpBottom('chatLog','chatJumpBottom');
 setupJumpBottom('dmLog','dmJumpBottom');
 $('chatPinsBtn')?.addEventListener('click',()=>openPins('chat'));
 
+let chatSearchTerm='';
+function applyChatSearch(){
+  const term=chatSearchTerm.toLowerCase().trim();
+  document.querySelectorAll('#chatLog .chat-msg').forEach(el=>{
+    if(!term){ el.style.display=''; return; }
+    const txt=(el.dataset.content||el.textContent||'').toLowerCase();
+    el.style.display = txt.includes(term) ? '' : 'none';
+  });
+}
+$('chatSearchBtn')?.addEventListener('click', ()=>{
+  const bar=$('chatSearchBar'); if(!bar) return;
+  const show=bar.style.display==='none';
+  bar.style.display=show?'flex':'none';
+  if(show){ $('chatSearchInput')?.focus(); } else { chatSearchTerm=''; if($('chatSearchInput')) $('chatSearchInput').value=''; applyChatSearch(); }
+});
+$('chatSearchClose')?.addEventListener('click', ()=>{ chatSearchTerm=''; const i=$('chatSearchInput'); if(i) i.value=''; $('chatSearchBar').style.display='none'; applyChatSearch(); });
+$('chatSearchInput')?.addEventListener('input', e=>{ chatSearchTerm=e.target.value||''; applyChatSearch(); });
+
+
 function setupComposerTextarea(inputId, formId){
   const ta=$(inputId), form=$(formId); if(!ta||!form) return;
   const resize=()=>{ ta.style.height='auto'; ta.style.height=Math.min(180, ta.scrollHeight)+'px'; };
@@ -1099,7 +1120,7 @@ async function loadChatNow(){ const box=$("chatLog"); if(!box) return;
   else box.scrollTop = Math.max(0, box.scrollHeight - box.clientHeight - prevFromBottom);
   if($('dlgChat')?.open && $('chatGlobalPane')?.style.display!=='none') markChatSeen(ids);
   else { const unseen=ids.filter(id=>id>_chatLastSeen).length; updateChatBadge(unseen); }
-  renderPinsBtn('chat');
+  renderPinsBtn('chat'); applyChatSearch();
 }
 let _chatLoadT=0;
 function loadChat(){ clearTimeout(_chatLoadT); _chatLoadT=setTimeout(()=>{ _chatLoadT=0; loadChatNow(); }, 180); }
@@ -1176,6 +1197,8 @@ function bindMsgActions(box,kind){
     if(box._msgDelegated) return;
     box._msgDelegated = true;
     box.addEventListener('click', (e)=>{
+      const yt=e.target.closest('.yt-embed');
+      if(yt && yt.dataset.yt){ e.preventDefault(); e.stopPropagation(); const id=yt.dataset.yt; yt.innerHTML=`<iframe src="https://www.youtube-nocookie.com/embed/${escAttr(id)}?autoplay=1" title="YouTube" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>`; yt.classList.add('playing'); return; }
       const img=e.target.closest('.msg-text img, .win-card img, .chat-log img.gif, .dm-log img.gif');
       if(img && img.src){ e.preventDefault(); e.stopPropagation(); openImage(img.src); return; }
       const profEl=e.target.closest('[data-profile]');
