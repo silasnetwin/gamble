@@ -610,7 +610,7 @@ async function openPublicProfile(username){
   }
   if(!sbReady()){ $("dlgUser").showModal(); return; }
   $("dlgUser").showModal();
-  const box=$("userViewBox"); box.innerHTML='<p class="muted">Lade...</p>';
+  const box=$("userViewBox"); box.innerHTML='<div class="loading-state"><div class="spin-loader"></div><span>Lade Profil...</span></div>';
   const {data,error}=await sb.from("profiles").select("id,username,display_name,bio,avatar_url,banner_url,name_effect,level,xp,balance,invested,revenue,best_win,spins,playtime_ms,is_public,show_balance,show_stats").eq("username",username.toLowerCase()).maybeSingle();
   if(error||!data){ box.innerHTML='<p class="muted">Profil nicht gefunden.</p>'; return; }
   if(!data.is_public && data.username!==profile?.username){ box.innerHTML='<p class="muted">Dieses Profil ist privat.</p>'; return; }
@@ -639,7 +639,7 @@ async function openPublicProfile(username){
   }
 }
 
-async function loadBoard(){ if(!sbReady()) return; const box=$("boardBox"); box.innerHTML="Lade...";
+async function loadBoard(){ if(!sbReady()) return; const box=$("boardBox"); box.innerHTML='<div class="loading-state"><div class="spin-loader"></div><span>Lade Leaderboard...</span></div>';
   if(boardFilter==="friends" && currentUser){ try{ await loadFriends(); }catch(e){} }
   const friendIds = new Set((dmFriends||[]).filter(r=>r.status==="accepted").map(r=>r.requester_id===currentUser?.id?r.addressee_id:r.requester_id));
   let q = sb.from("profiles").select("id,username,display_name,avatar_url,level,balance,revenue,best_win,is_public,show_balance,show_stats,name_effect").eq("is_public",true).order("revenue",{ascending:false}).limit(50);

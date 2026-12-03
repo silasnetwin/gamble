@@ -2315,3 +2315,16 @@ body.design-new .reels:hover{border-color:rgba(231,191,103,.48);box-shadow:0 32p
 @media (prefers-reduced-motion: reduce){
   *,*::before,*::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important;scroll-behavior:auto !important}
 }
+
+
+/* Loading / leaderboard polish */
+.loading-state{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:40px 20px;color:#b5bac1;font-size:14px}
+.spin-loader{width:28px;height:28px;border-radius:50%;border:3px solid rgba(255,255,255,.12);border-top-color:#e7bf67;animation:spinLoader .8s linear infinite}
+@keyframes spinLoader{to{transform:rotate(360deg)}}
+.board-item{padding:12px 10px;border-radius:14px;border-bottom:1px solid rgba(255,255,255,.06);transition:background .15s ease, transform .15s ease}
+.board-item:hover{background:rgba(255,255,255,.03);transform:translateX(2px)}
+.board-item.rank-1{background:linear-gradient(90deg,rgba(231,191,103,.12),transparent 60%)}
+.board-item.rank-2{background:linear-gradient(90deg,rgba(200,210,225,.08),transparent 60%)}
+.board-item.rank-3{background:linear-gradient(90deg,rgba(205,127,50,.1),transparent 60%)}
+.board-rank{font-size:20px;line-height:1;text-align:center;color:#cfc6b8}
+.mini-avatar{border:1px solid rgba(255,255,255,.08);box-shadow:0 4px 12px rgba(0,0,0,.2)}
