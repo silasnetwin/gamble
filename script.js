@@ -530,6 +530,22 @@ async function uploadAsset(file, kind){
   const {data}=sb.storage.from("profiles").getPublicUrl(path); return data.publicUrl;
 }
 
+
+function getProfileBg(){ try{ return localStorage.getItem('gs_profile_bg')||''; }catch(e){ return ''; } }
+function setProfileBg(v){ try{ if(v) localStorage.setItem('gs_profile_bg', v); else localStorage.removeItem('gs_profile_bg'); }catch(e){} }
+function applyProfileBg(){
+  const bg=getProfileBg();
+  const card=document.querySelector('#profileBox .profile-card');
+  const box=document.getElementById('profileBox');
+  [card,box].forEach(el=>{ if(!el) return; el.classList.toggle('has-custom-bg', !!bg); if(bg) el.style.setProperty('--profile-bg', `url("${bg}")`); else el.style.removeProperty('--profile-bg'); });
+}
+async function fileToDataUrl(file, max=1600, quality=0.82){
+  const img = await new Promise((res,rej)=>{ const i=new Image(); i.onload=()=>res(i); i.onerror=rej; i.src=URL.createObjectURL(file); });
+  let w=img.width, h=img.height; const scale=Math.min(1, max/Math.max(w,h)); w=Math.round(w*scale); h=Math.round(h*scale);
+  const c=document.createElement('canvas'); c.width=w; c.height=h; c.getContext('2d').drawImage(img,0,0,w,h);
+  URL.revokeObjectURL(img.src);
+  return c.toDataURL('image/jpeg', quality);
+}
 function renderProfile(){
   const box=$("profileBox"); if(!box) return;
   if(!currentUser || !profile){ box.style.display="none"; return; }
@@ -572,6 +588,7 @@ function renderProfile(){
       <div class="field"><label>Profilbild</label><input id="pAvatar" type="file" accept="image/*"></div>
       <div class="field"><label>Banner</label><input id="pBanner" type="file" accept="image/*"></div>
     </div>
+    <div class="field"><label>Profil-Hintergrund</label><input id="pBg" type="file" accept="image/*"><div style="display:flex;gap:8px;margin-top:8px"><button type="button" id="pBgRemove" class="profile-action-btn" style="padding:8px 12px">Hintergrund entfernen</button></div><small class="muted">Wird hinter deinem Profil angezeigt (mit Transparenz-Overlay).</small></div>
     <div class="profile-toggles">
       <label class="pill"><input type="checkbox" id="pShowBal" ${profile.show_balance?"checked":""}> Guthaben zeigen</label>
       <label class="pill"><input type="checkbox" id="pShowStats" ${profile.show_stats?"checked":""}> Stats zeigen</label>
@@ -583,14 +600,17 @@ function renderProfile(){
   </div>`;
   $("pSave").onclick=saveProfile;
   $("pShare").onclick=copyProfileLink;
+  const pBgR=$("pBgRemove"); if(pBgR) pBgR.onclick=()=>{ setProfileBg(''); applyProfileBg(); SND.click(); }; 
+  applyProfileBg();
 }
 async function saveProfile(){ if(!sbReady()||!currentUser) return; const fx=$("pFx").value; if(!unlockedEffects(S.level).includes(fx)){ await uiAlert("Dieser Namenseffekt ist noch nicht freigeschaltet."); return; }
   let avatar_url=profile.avatar_url||"", banner_url=profile.banner_url||"";
-  const af=$("pAvatar").files[0], bf=$("pBanner").files[0];
+  const af=$("pAvatar").files[0], bf=$("pBanner").files[0], bgf=$("pBg")?.files?.[0];
   if(af) { const u=await uploadAsset(af,"avatar"); if(u) avatar_url=u; }
   if(bf) { const u=await uploadAsset(bf,"banner"); if(u) banner_url=u; }
+  if(bgf){ try{ const dataUrl=await fileToDataUrl(bgf, 1600, 0.82); setProfileBg(dataUrl); }catch(e){ console.warn('bg upload failed',e); } }
   const patch={ username:$("pUser").value.trim().toLowerCase().replace(/[^a-z0-9_]/g,"").slice(0,24), display_name:$("pName").value.trim().slice(0,24), bio:$("pBio").value.trim().slice(0,160), name_effect:fx, is_public:$("pPriv").value==="public", show_balance:$("pShowBal").checked, show_stats:$("pShowStats").checked, avatar_url, banner_url, ...profileStats(), best_win:S.stats.best, spins:S.stats.spins, updated_at:new Date().toISOString() };
-  const {error}=await sb.from("profiles").update(patch).eq("id",currentUser.id); if(error){ await uiAlert(friendlyErr(error)); return; } await loadProfile(); renderProfile(); clog("Profil gespeichert.","ok"); }
+  const {error}=await sb.from("profiles").update(patch).eq("id",currentUser.id); if(error){ await uiAlert(friendlyErr(error)); return; } await loadProfile(); renderProfile(); applyProfileBg(); clog("Profil gespeichert.","ok"); }
 function copyProfileLink(){ if(!profile?.username) return; const url = location.protocol.startsWith('http') ? (location.origin + '/@' + encodeURIComponent(profile.username)) : (location.href.split('?')[0] + '?u=' + encodeURIComponent(profile.username)); navigator.clipboard?.writeText(url).then(()=>clog("Profil-Link kopiert: "+url,"ok")).catch(()=>prompt('Profil-Link:',url)); }
 
 let _popoverAnchor=null;

@@ -2386,3 +2386,12 @@ body.design-new .reels:hover{border-color:rgba(231,191,103,.48);box-shadow:0 32p
 .msg-reply-quote{display:flex;gap:8px;align-items:flex-start;margin-bottom:4px;font-size:12px;color:#a1a1aa;line-height:1.35}
 .msg-reply-quote .rq-line{width:3px;min-height:16px;align-self:stretch;border-radius:2px;background:rgba(201,164,92,.55);flex:0 0 3px}
 .msg-reply-quote .rq-text{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* Custom profile background */
+#profileBox.has-custom-bg{position:relative;background-image:var(--profile-bg);background-size:cover;background-position:center;background-repeat:no-repeat;border-radius:16px;overflow:hidden}
+#profileBox.has-custom-bg::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(10,10,14,.45),rgba(10,10,14,.72));pointer-events:none}
+#profileBox.has-custom-bg > *{position:relative;z-index:1}
+.profile-card.has-custom-bg{position:relative;background-image:var(--profile-bg);background-size:cover;background-position:center}
+.profile-card.has-custom-bg::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(10,10,14,.28),rgba(10,10,14,.62));pointer-events:none}
+.profile-card.has-custom-bg > *{position:relative;z-index:1}
+.profile-card.has-custom-bg .profile-banner{background-color:rgba(0,0,0,.12)}
