@@ -228,6 +228,7 @@ async function spin(){if(!currentUser){updateGate();return}if(busy){skip=true;re
      pulseWinStats();
      await sleep(turbo||auto||inFs?(m>=5?900:550):(m>=10?1800:m>=5?1400:m>=2?1000:750));
    }
+ }
  if(res.scatter){if(!inFs){inFs=true;fsTotal=0}fsLeft+=res.scatter.fs;say(res.scatter.fs+" Freispiele! (Gewinne x"+FSM+")");SND.big();await sleep(1800)}
  if(inFs&&fsLeft===0){inFs=false;say("Freispiele beendet");if(fsTotal>0)await bigShow(fsTotal,"FREE SPINS",fsTotal/b)}
  save();busy=false;ui();mark(null,[]);await sleep(turbo?100:400);if(!conOpen&&((inFs&&fsLeft>0)||auto))spin()};
@@ -289,7 +290,7 @@ const CMDS=[
  {c:"clear",d:"Konsole leeren",run:()=>{logEl.textContent=""}},
 ];
 function lineArg(){const m=cin._lastLine||"";return m.replace(/^\S+\s+/,"").trim()}
-async function run(line){cin._lastLine=line;const p=line.replace(/^\//,"").trim().split(/\s+/),cmd=p[0].toLowerCase(),a=p.slice(1);
+async function runCmd(line){cin._lastLine=line;const p=line.replace(/^\//,"").trim().split(/\s+/),cmd=p[0].toLowerCase(),a=p.slice(1);
  const c=CMDS.find(x=>x.c.split(/[\s\[]/)[0]===cmd)||(["add","coins"].includes(cmd)&&CMDS.find(x=>x.c.startsWith("give")));
  if(!c){clog("Unbekannt: /"+cmd+" – /help","err");return}
  if(c.auth&&!admin){clog("Gesperrt – zuerst /login <passwort> eingeben.","err");return}
@@ -300,12 +301,12 @@ function complete(v){const p=v.replace(/^\//,"");const parts=p.split(/\s+/);if(p
 function toggleCon(o){conOpen=o===undefined?!conOpen:o;con.classList.toggle("open",conOpen);con.setAttribute("aria-hidden",conOpen?"false":"true");con.toggleAttribute("inert",!conOpen);if(conOpen){conSync();setTimeout(()=>cin.focus(),50)}else cin.blur()}
 const _bAdmin=$("bAdmin"); if(_bAdmin) _bAdmin.onclick=()=>{toggleCon(); if(!admin) setTimeout(()=>{try{cin.focus()}catch(e){}},120);};
 $("bConClose").onclick=()=>toggleCon(false);
-const _bAU=$("bAdminUnlock"); if(_bAU) _bAU.onclick=()=>{ const pw=$("adminPw")?.value?.trim()||""; if(!pw) return; run("/login "+pw); const i=$("adminPw"); if(i) i.value=""; };
+const _bAU=$("bAdminUnlock"); if(_bAU) _bAU.onclick=()=>{ const pw=$("adminPw")?.value?.trim()||""; if(!pw) return; runCmd("/login "+pw); const i=$("adminPw"); if(i) i.value=""; };
 const _aPw=$("adminPw"); if(_aPw) _aPw.addEventListener("keydown",e=>{ if(e.key==="Enter"){ e.preventDefault(); $("bAdminUnlock")?.click(); } });
-document.querySelectorAll("#conActions [data-cmd]").forEach(b=>b.onclick=()=>{const c=b.dataset.cmd;clog("> "+c,"cmd");run(c);cin.focus()});
+document.querySelectorAll("#conActions [data-cmd]").forEach(b=>b.onclick=()=>{const c=b.dataset.cmd;clog("> "+c,"cmd");runCmd(c);cin.focus()});
 
 cin.addEventListener("keydown",e=>{e.stopPropagation();
- if(e.key==="Enter"){const l=cin.value.trim();cin.value="";if(l){hist.push(l);hi=hist.length;clog("> "+l,"cmd");run(l)}}
+ if(e.key==="Enter"){const l=cin.value.trim();cin.value="";if(l){hist.push(l);hi=hist.length;clog("> "+l,"cmd");runCmd(l)}}
  else if(e.key==="Tab"){e.preventDefault();const n=complete(cin.value.trim());if(n!==cin.value)cin.value=n}
  else if(e.key==="ArrowUp"&&hist.length){hi=Math.max(0,hi-1);cin.value=hist[hi];e.preventDefault()}
  else if(e.key==="ArrowDown"&&hist.length){hi=Math.min(hist.length,hi+1);cin.value=hist[hi]||"";e.preventDefault()}
