@@ -18,7 +18,7 @@
 <meta name="twitter:image" content="og-image.svg">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="favicon.svg">
-<link rel="stylesheet" href="style.css?v=34">
+<link rel="stylesheet" href="style.css?v=35">
 </head>
 <body data-astryx-theme="neutral" class="design-new" style="overflow:hidden">
 <div id="authGate" class="auth-gate show">
@@ -104,7 +104,7 @@
  <div class="gif-section-title" id="gifTitle">Trending GIFs</div>
  <div id="gifResults" class="gif-results"></div>
 </div>
-  <div id="voiceBar" class="voice-bar" style="display:none"><span id="voiceRecDot" class="voice-dot"></span><span id="voiceStatus">Aufnahme...</span><span id="voiceTimer">0:00</span><div class="voice-bar-actions"><button id="voiceCancel" type="button" class="voice-cancel">Abbrechen</button><button id="voiceSend" type="button" class="voice-send">Senden</button></div></div><div id="chatMentionSuggest" class="chat-mention-suggest" style="display:none"></div><form id="chatForm" class="chat-form"><div class="composer"><button id="gifBtn" type="button" class="composer-btn gif-btn" title="GIF" aria-label="GIF">GIF</button><button id="micBtn" type="button" class="composer-btn mic-btn" title="Sprachnachricht" aria-label="Sprachnachricht"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3Z"/><path d="M19 11v1a7 7 0 0 1-14 0v-1h2v1a5 5 0 1 0 10 0v-1h2Z"/><path d="M11 19.95V22H8v2h8v-2h-3v-2.05A7.002 7.002 0 0 0 19 13v-1h-2v1a5 5 0 0 1-10 0v-1H5v1a7.002 7.002 0 0 0 6 6.95Z"/></svg></button><input id="chatInput" autocomplete="off" placeholder="Nachricht senden..." maxlength="300"><button type="submit" class="composer-btn send-btn" title="Senden" aria-label="Senden"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M2 21l21-9L2 3v7l15 2-15 2v7z"/></svg></button></div></form>
+  <div id="chatReplyBar" class="reply-bar" style="display:none"></div><div id="voiceBar" class="voice-bar" style="display:none"><span id="voiceRecDot" class="voice-dot"></span><span id="voiceStatus">Aufnahme...</span><span id="voiceTimer">0:00</span><div class="voice-bar-actions"><button id="voiceCancel" type="button" class="voice-cancel">Abbrechen</button><button id="voiceSend" type="button" class="voice-send">Senden</button></div></div><div id="chatMentionSuggest" class="chat-mention-suggest" style="display:none"></div><form id="chatForm" class="chat-form"><div class="composer"><button id="gifBtn" type="button" class="composer-btn gif-btn" title="GIF" aria-label="GIF">GIF</button><button id="micBtn" type="button" class="composer-btn mic-btn" title="Sprachnachricht" aria-label="Sprachnachricht"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3Z"/><path d="M19 11v1a7 7 0 0 1-14 0v-1h2v1a5 5 0 1 0 10 0v-1h2Z"/><path d="M11 19.95V22H8v2h8v-2h-3v-2.05A7.002 7.002 0 0 0 19 13v-1h-2v1a5 5 0 0 1-10 0v-1H5v1a7.002 7.002 0 0 0 6 6.95Z"/></svg></button><input id="chatInput" autocomplete="off" placeholder="Nachricht senden..." maxlength="300"><button type="submit" class="composer-btn send-btn" title="Senden" aria-label="Senden"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M2 21l21-9L2 3v7l15 2-15 2v7z"/></svg></button></div></form>
  </div>
  <div id="chatDmPane" style="display:none">
   <div class="dm-wrap">
@@ -132,12 +132,13 @@
  <div class="dm-main">
     <div id="dmHead" class="dm-head muted">Wähle einen Freund für DMs.</div>
     <div id="dmLog" class="chat-log dm-log"><div class="dm-empty-state"><div class="dm-empty-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" width="40" height="40"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></div><div class="dm-empty-title">Deine Direktnachrichten</div><div class="dm-empty-sub">Wähle links einen Freund aus oder füge einen neuen hinzu.</div></div></div>
-    <div id="dmVoiceBar" class="voice-bar" style="display:none"><span class="voice-dot"></span><span class="dm-voice-status">Aufnahme...</span><span class="dm-voice-timer">0:00</span><div class="voice-bar-actions"><button id="dmVoiceCancel" type="button" class="voice-cancel">Abbrechen</button><button id="dmVoiceSend" type="button" class="voice-send">Senden</button></div></div><form id="dmForm" class="chat-form"><div class="composer"><button id="dmMicBtn" type="button" class="composer-btn mic-btn" title="Sprachnachricht" aria-label="Sprachnachricht"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3Z"/><path d="M19 11v1a7 7 0 0 1-14 0v-1h2v1a5 5 0 1 0 10 0v-1h2Z"/><path d="M11 19.95V22H8v2h8v-2h-3v-2.05A7.002 7.002 0 0 0 19 13v-1h-2v1a5 5 0 0 1-10 0v-1H5v1a7.002 7.002 0 0 0 6 6.95Z"/></svg></button><input id="dmInput" autocomplete="off" placeholder="Nachricht senden..." maxlength="500"><button type="submit" class="composer-btn send-btn" title="Senden" aria-label="Senden"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M2 21l21-9L2 3v7l15 2-15 2v7z"/></svg></button></div></form>
+    <div id="dmReplyBar" class="reply-bar" style="display:none"></div><div id="dmVoiceBar" class="voice-bar" style="display:none"><span class="voice-dot"></span><span class="dm-voice-status">Aufnahme...</span><span class="dm-voice-timer">0:00</span><div class="voice-bar-actions"><button id="dmVoiceCancel" type="button" class="voice-cancel">Abbrechen</button><button id="dmVoiceSend" type="button" class="voice-send">Senden</button></div></div><form id="dmForm" class="chat-form"><div class="composer"><button id="dmMicBtn" type="button" class="composer-btn mic-btn" title="Sprachnachricht" aria-label="Sprachnachricht"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3Z"/><path d="M19 11v1a7 7 0 0 1-14 0v-1h2v1a5 5 0 1 0 10 0v-1h2Z"/><path d="M11 19.95V22H8v2h8v-2h-3v-2.05A7.002 7.002 0 0 0 19 13v-1h-2v1a5 5 0 0 1-10 0v-1H5v1a7.002 7.002 0 0 0 6 6.95Z"/></svg></button><input id="dmInput" autocomplete="off" placeholder="Nachricht senden..." maxlength="500"><button type="submit" class="composer-btn send-btn" title="Senden" aria-label="Senden"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M2 21l21-9L2 3v7l15 2-15 2v7z"/></svg></button></div></form>
    </div>
   </div>
  </div>
  <div id="msgMenu" class="msg-menu" style="display:none"></div>
  <div id="emojiPicker" class="emoji-picker" style="display:none"><div class="emoji-picker-head"><input id="emojiSearch" placeholder="Emoji suchen" autocomplete="off"></div><div id="emojiGrid" class="emoji-grid"></div></div>
+  <div id="userPopover" class="user-popover" style="display:none" aria-hidden="true"></div>
 </dialog>
 <dialog id="dlgSettings" class="panel" aria-label="Einstellungen">
  <div class="panel-head"><h3>Einstellungen</h3><button onclick="dlgSettings.close()">Schließen</button></div>
@@ -214,6 +215,6 @@
 <dialog id="uiModal" class="ui-modal"><div class="ui-modal-card"><div id="uiModalMsg" class="ui-modal-msg"></div><div class="ui-modal-actions"><button id="uiModalCancel" type="button">Abbrechen</button><button id="uiModalOk" type="button">OK</button></div></div></dialog>
 <dialog id="imgViewer" class="img-viewer"><img id="imgViewerImg" alt="Bild" draggable="false"></dialog>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="script.js?v=34" defer></script>
+<script src="script.js?v=35" defer></script>
 </body>
 </html>

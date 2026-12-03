@@ -326,14 +326,16 @@ ui();
 function renderSettings(){const b=$("settingsBox");if(!b)return;const s=S.settings;const row=(k,label,desc)=>`<div class="setting-row"><div><label>${label}</label><small>${desc}</small></div><label class="switch"><input type="checkbox" data-set="${k}" ${s[k]?"checked":""}><i></i></label></div>`;
  const designRow=`<div class="setting-row"><div><label>Design</label><small>Wähle zwischen dem neuen Look und dem klassischen Design.</small></div><select id="setDesign" class="set-select"><option value="new" ${s.design!=="classic"?"selected":""}>Neu (Default)</option><option value="classic" ${s.design==="classic"?"selected":""}>Klassisch</option></select></div>`;
  const st=myStatus;
- const statusRow=`<div class="setting-row"><div><label>Status</label><small>Zeige anderen, ob du online, abwesend oder nicht stören bist.</small></div><select id="setStatus" class="set-select"><option value="online" ${st==='online'?'selected':''}>Online</option><option value="idle" ${st==='idle'?'selected':''}>Abwesend</option><option value="dnd" ${st==='dnd'?'selected':''}>Bitte nicht stören</option></select></div>`;
+   const statusRow=`<div class="setting-row"><div><label>Status</label><small>Zeige anderen, ob du online, abwesend oder nicht stören bist.</small></div><select id="setStatus" class="set-select"><option value="online" ${st==='online'?'selected':''}>Online</option><option value="idle" ${st==='idle'?'selected':''}>Abwesend</option><option value="dnd" ${st==='dnd'?'selected':''}>Bitte nicht stören</option></select></div>
+  <div class="setting-row"><div><label>Eigener Status</label><small>Kurzer Text, den andere in deinem Profil sehen.</small></div><input id="setCustomStatus" class="set-input" maxlength="80" placeholder="Was machst du gerade?" value="${escAttr(myCustomStatus||'')}"></div>`;
  const adminRow=`<div class="setting-row" style="flex-direction:column;align-items:stretch;gap:10px"><div><label>Admin & Extras</label><small>Admin-Panel funktioniert auf PC, Handy und Tablet. Karl-Marx-Modus ist immer verfügbar.</small></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button id="setOpenAdmin" type="button">${admin?"Admin-Panel öffnen":"Admin freischalten"}</button><button id="setKarl" type="button">☭ Karl-Marx-Modus</button></div><div class="muted" style="font-size:12px">Status: ${admin?"<b style='color:#86efac'>Admin aktiv</b>":"<b style='color:#fca5a5'>gesperrt</b>"} · Admin per Passwort oder DB-Rolle.</div></div>`;
   b.innerHTML=designRow+statusRow+row("animations","Animationen","Allgemeine UI-Animationen und Übergänge")+row("bigWinFx","Große Gewinn-Effekte","Dramatische Big-Win-Overlays und Count-Up")+row("confetti","Konfetti","Partikel/Confetti bei großen Gewinnen")+row("shake","Shake/Vibration-Feedback","Kleine Shake-Effekte bei Fehlern/Events")+row("sound","Sound","Alle Spielsounds an/aus")+row("vibration","Vibration","Haptisches Feedback auf unterstützten Geräten")
  + adminRow
   + `<div class="setting-row" style="flex-direction:column;align-items:stretch;gap:10px"><div><label>Passwort ändern</label><small>${currentUser?"Neues Passwort für deinen Account setzen.":"Nur möglich, wenn du eingeloggt bist."}</small></div>${currentUser?`<div class="row2"><div class="field"><label>Neues Passwort</label><input id="setPw1" type="password" autocomplete="new-password" placeholder="Mind. 6 Zeichen"></div><div class="field"><label>Passwort bestätigen</label><input id="setPw2" type="password" autocomplete="new-password" placeholder="Wiederholen"></div></div><div style="display:flex;gap:8px;justify-content:flex-end"><button id="setPwBtn" type="button">Passwort speichern</button></div><div id="setPwMsg" class="muted" style="font-size:12px"></div>`:`<div class="muted">Bitte zuerst einloggen.</div>`}</div>`;
  b.querySelectorAll("[data-set]").forEach(i=>i.onchange=()=>{S.settings[i.dataset.set]=i.checked;SND.toggle(i.checked);applySettings();save();renderSettings();});
  const ds=$("setDesign"); if(ds) ds.onchange=()=>{ S.settings.design=ds.value; applySettings(); save(); SND.click(); };
- const stSel=$("setStatus"); if(stSel) stSel.onchange=()=>{ setMyStatus(stSel.value,true); SND.click(); };
+  const stSel=$("setStatus"); if(stSel) stSel.onchange=()=>{ setMyStatus(stSel.value,true); SND.click(); };
+  const csInp=$("setCustomStatus"); if(csInp){ const saveCS=()=>{ myCustomStatus=(csInp.value||'').trim().slice(0,80); localStorage.setItem('gs_custom_status', myCustomStatus); syncPresence(); }; csInp.onchange=saveCS; csInp.addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); saveCS(); } }); }
  const pwBtn=$("setPwBtn"); if(pwBtn) pwBtn.onclick=changePasswordFromSettings;
 }
 async function changePasswordFromSettings(){
@@ -590,6 +592,67 @@ async function saveProfile(){ if(!sbReady()||!currentUser) return; const fx=$("p
   const patch={ username:$("pUser").value.trim().toLowerCase().replace(/[^a-z0-9_]/g,"").slice(0,24), display_name:$("pName").value.trim().slice(0,24), bio:$("pBio").value.trim().slice(0,160), name_effect:fx, is_public:$("pPriv").value==="public", show_balance:$("pShowBal").checked, show_stats:$("pShowStats").checked, avatar_url, banner_url, ...profileStats(), best_win:S.stats.best, spins:S.stats.spins, updated_at:new Date().toISOString() };
   const {error}=await sb.from("profiles").update(patch).eq("id",currentUser.id); if(error){ await uiAlert(friendlyErr(error)); return; } await loadProfile(); renderProfile(); clog("Profil gespeichert.","ok"); }
 function copyProfileLink(){ if(!profile?.username) return; const url = location.protocol.startsWith('http') ? (location.origin + '/@' + encodeURIComponent(profile.username)) : (location.href.split('?')[0] + '?u=' + encodeURIComponent(profile.username)); navigator.clipboard?.writeText(url).then(()=>clog("Profil-Link kopiert: "+url,"ok")).catch(()=>prompt('Profil-Link:',url)); }
+
+let _popoverAnchor=null;
+function closeUserPopover(){ const p=$('userPopover'); if(p){ p.style.display='none'; p.innerHTML=''; p.setAttribute('aria-hidden','true'); } _popoverAnchor=null; }
+document.addEventListener('click',(e)=>{ const p=$('userPopover'); if(!p||p.style.display==='none') return; if(p.contains(e.target)) return; if(e.target.closest('[data-profile]')) return; closeUserPopover(); });
+document.addEventListener('keydown',(e)=>{ if(e.key==='Escape') closeUserPopover(); });
+document.addEventListener('scroll',()=>{ if(_popoverAnchor) closeUserPopover(); }, true);
+async function openUserPopover(username, anchor){
+  const pop=$('userPopover'); if(!pop) return openPublicProfile(username);
+  closeUserPopover();
+  _popoverAnchor=anchor||null;
+  pop.style.display='block'; pop.setAttribute('aria-hidden','false');
+  pop.innerHTML=`<div class="up-banner"></div><div class="up-body"><div class="up-avatar"><span>...</span></div><div class="up-name">Lade Profil...</div></div>`;
+  // position
+  const rect=(anchor||document.body).getBoundingClientRect?.()||{left:20,top:80,bottom:120};
+  const pw=340; let left=rect.left; let top=rect.bottom+8;
+  if(left+pw>window.innerWidth-12) left=window.innerWidth-pw-12;
+  if(left<12) left=12;
+  pop.style.left=left+'px'; pop.style.top=top+'px';
+  pop.style.maxHeight=(window.innerHeight-24)+'px'; pop.style.overflow='auto';
+
+  const isJonas = username==='__jonas__' || String(username||'').toLowerCase()==='jonas';
+  let data;
+  if(isJonas){
+    data={id:'__jonas__', username:'jonas', display_name:'Jonas', bio:'ich bin der größte Idiot', avatar_url:'jonas.jpg', banner_url:'', name_effect:'none', level:0, xp:0, is_public:true, show_balance:false, show_stats:false};
+  } else {
+    if(!sbReady()){ pop.innerHTML='<div class="up-body" style="padding:16px">Nicht verfügbar.</div>'; return; }
+    const {data:d, error} = await sb.from('profiles').select('id,username,display_name,bio,avatar_url,banner_url,name_effect,level,xp,balance,invested,revenue,best_win,spins,playtime_ms,is_public,show_balance,show_stats,is_admin').eq('username', String(username||'').toLowerCase()).maybeSingle();
+    if(error||!d){ pop.innerHTML='<div class="up-body" style="padding:16px">Profil nicht gefunden.</div>'; return; }
+    data=d;
+  }
+  const uid=data.id;
+  const st=getUserStatus(uid);
+  const cs=getUserCustomStatus(uid);
+  const stLabel=st==='offline'?fmtLastSeen(getUserLastSeen(uid)):(STATUS_LABELS[st]||'Offline');
+  const avStyle = data.avatar_url?`style="background-image:url('${safeCssUrl(data.avatar_url)}')"`:'';
+  const bannerStyle = data.banner_url?`style="background-image:url('${safeCssUrl(data.banner_url)}')"`:'';
+  const initial=esc((data.display_name||data.username||'P')[0]||'P').toUpperCase();
+  const isMe=currentUser && uid===currentUser.id;
+  const canAct=!isMe && uid!=='__jonas__' && !!currentUser;
+  const actions = isMe
+    ? `<div class="up-actions"><button class="primary" id="upEditProfile">Profil bearbeiten</button></div>`
+    : `<div class="up-actions">${canAct?`<button class="primary" id="upMsg">Nachricht</button><button id="upCall">Anrufen</button>`:''}<button id="upView">Profil</button></div>`;
+  pop.innerHTML = `
+    <div class="up-banner" ${bannerStyle}></div>
+    <div class="up-body">
+      <div class="up-avatar" ${avStyle}>${data.avatar_url?'':initial}<span class="up-status st-${esc(st)}"></span></div>
+      <div class="up-name ${nameFxClass(data.name_effect)}">${esc(data.display_name||data.username||'Player')}</div>
+      <div class="up-user">@${esc(data.username||'player')} · ${esc(stLabel)}</div>
+      ${cs?`<div class="up-custom">${esc(cs)}</div>`:''}
+      ${data.bio?`<div class="up-bio">${esc(data.bio)}</div>`:''}
+      <div class="up-meta"><span>Level ${Number(data.level||0)}</span><span>${fmtNum(Number(data.xp||0))} XP</span></div>
+      ${actions}
+    </div>`;
+  // reposition after render
+  const h=pop.offsetHeight; if(top+h>window.innerHeight-12) top=Math.max(12, rect.top-h-8); if(top<12) top=12; pop.style.top=top+'px';
+  pop.querySelector('#upView')?.addEventListener('click', ()=>{ closeUserPopover(); openPublicProfile(data.username||username); });
+  pop.querySelector('#upEditProfile')?.addEventListener('click', async ()=>{ closeUserPopover(); $('dlgProfile').showModal(); await refreshAuth(); });
+  pop.querySelector('#upMsg')?.addEventListener('click', async ()=>{ closeUserPopover(); openChatDialog(true); chatTab('dm'); const friend={id:data.id, username:data.username, display_name:data.display_name, avatar_url:data.avatar_url, name_effect:data.name_effect}; dmFriend=friend; renderDmFriends(); loadDm(friend); });
+  pop.querySelector('#upCall')?.addEventListener('click', ()=>{ closeUserPopover(); startCall({id:data.id, username:data.username, display_name:data.display_name, avatar_url:data.avatar_url}); });
+}
+
 async function openPublicProfile(username){
   if(username === "__jonas__" || String(username||"").toLowerCase() === "jonas"){
     $("dlgUser").showModal();
@@ -666,7 +729,7 @@ function formatMsgText(c){
   return h;
 }
 function isAudioUrl(c){ return /^https:\/\/.+\.(webm|ogg|mp3|m4a|wav|mp4)(\?.*)?$/i.test(c||"") || /\/voice-\d+\.(webm|ogg|mp3|m4a|wav|mp4)/i.test(c||""); }
-function msgBody(c,deleted){ if(deleted) return `<div class="muted"><i>Nachricht gelöscht</i></div>`; c=c||""; const isAudio=isAudioUrl(c); if(isAudio) return `<div class="voice-msg"><span class="voice-label">Sprachnachricht</span><audio controls preload="metadata" src="${esc(c)}"></audio></div>`; const isGif=/^https:\/\/(media\d*\.tenor\.com|static\.klipy\.com|[\w.-]*klipy\.com)\/.+/i.test(c)||/^https:\/\/.+\.(gif|png|jpg|jpeg|webp)(\?.*)?$/i.test(c); return isGif?`<div><img class="gif" src="${esc(c)}" alt="GIF" loading="lazy"></div>`:`<div>${formatMsgText(c)}</div>`; }
+function msgBody(c,deleted){ if(deleted) return `<div class="muted"><i>Nachricht gelöscht</i></div>`; c=c||""; const reply=extractReply(c); let quoteHtml=''; if(reply){ quoteHtml=`<div class="msg-reply-quote"><span class="rq-line"></span><span class="rq-text">${esc(reply.quote)}</span></div>`; c=reply.body; } const isAudio=isAudioUrl(c); if(isAudio) return `${quoteHtml}<div class="voice-msg"><span class="voice-label">Sprachnachricht</span><audio controls preload="metadata" src="${esc(c)}"></audio></div>`; const isGif=/^https:\/\/(media\d*\.tenor\.com|static\.klipy\.com|[\w.-]*klipy\.com)\/.+/i.test(c)||/^https:\/\/.+\.(gif|png|jpg|jpeg|webp)(\?.*)?$/i.test(c); return isGif?`${quoteHtml}<div><img class="gif" src="${esc(c)}" alt="GIF" loading="lazy"></div>`:`${quoteHtml}<div>${formatMsgText(c)}</div>`; }
 function discordTime(ts){
   const d=new Date(ts), now=new Date();
   const sameDay=d.toDateString()===now.toDateString();
@@ -697,6 +760,7 @@ function shouldGroup(prev, cur){
 const ICO_REACT=`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/><path d="M19 3v4M17 5h4" stroke-width="2"/></svg>`;
 const ICO_EDIT=`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>`;
 const ICO_DEL=`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>`;
+const ICO_REPLY=`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 17 4 12 9 7"/><path d="M20 18v-2a4 4 0 0 0-4-4H4"/></svg>`;
 const ICO_COPY=`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>`;
 const ICO_ADD_REACT=`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/><path d="M19 3v4M17 5h4"/></svg>`;
 function renderReacts(reacts, msgId, kind){
@@ -705,11 +769,41 @@ function renderReacts(reacts, msgId, kind){
   const addBtn=`<button class="react-chip react-add" data-emoji-open="${kind}" data-mid="${msgId}" title="Reaktion hinzufügen" aria-label="Reaktion hinzufügen">${ICO_ADD_REACT}</button>`;
   return (chips||'') ? `<div class="react-row">${chips}${addBtn}</div>` : '';
 }
-function hoverBar(kind, id, mine, deleted, content){
+
+function setReply(kind, id, name, content){
+  const snippet = String(content||'').replace(/\s+/g,' ').trim().slice(0,80);
+  const r={id,name,content:snippet};
+  if(kind==='dm') dmReply=r; else chatReply=r;
+  renderReplyBar(kind);
+  (kind==='dm'?$('dmInput'):$('chatInput'))?.focus();
+}
+function clearReply(kind){ if(kind==='dm') dmReply=null; else chatReply=null; renderReplyBar(kind); }
+function renderReplyBar(kind){
+  const r = kind==='dm'?dmReply:chatReply;
+  const bar = $(kind==='dm'?'dmReplyBar':'chatReplyBar');
+  if(!bar) return;
+  if(!r){ bar.style.display='none'; bar.innerHTML=''; return; }
+  bar.style.display='flex';
+  bar.innerHTML = `<div class="reply-bar-text">Antwort an <b>${esc(r.name||'User')}</b>: <span>${esc(r.content||'')}</span></div><button type="button" class="reply-bar-close" data-reply-close="${kind}" aria-label="Antwort abbrechen">x</button>`;
+  bar.querySelector('[data-reply-close]')?.addEventListener('click', ()=>clearReply(kind));
+}
+function applyReplyPrefix(kind, content){
+  const r = kind==='dm'?dmReply:chatReply;
+  if(!r) return content;
+  const snippet = String(r.content||'').replace(/\n/g,' ').slice(0,80);
+  return `> ${r.name||'User'}: ${snippet}\n\n${content}`;
+}
+function extractReply(content){
+  const m = String(content||'').match(/^> ([^\n]{1,120})\n\n([\s\S]*)$/);
+  if(!m) return null;
+  return {quote:m[1], body:m[2]};
+}
+function hoverBar(kind, id, mine, deleted, content, authorName=''){
+  const reply = !deleted ? `<button class="hb-btn" data-reply="${kind}" data-mid="${id}" data-name="${escAttr(authorName||'User')}" data-content="${escAttr(String(content||'').slice(0,120))}" title="Antworten" aria-label="Antworten">${ICO_REPLY}</button>` : '';
   const addReact = `<button class="hb-btn" data-emoji-open="${kind}" data-mid="${id}" title="Reaktion hinzufügen" aria-label="Reaktion hinzufügen">${ICO_REACT}</button>`;
   const edit = (!deleted && mine) ? `<button class="hb-btn" data-edit="${kind}" data-mid="${id}" data-content="${escAttr(content||'')}" title="Bearbeiten" aria-label="Bearbeiten">${ICO_EDIT}</button>` : '';
   const del = mine ? `<button class="hb-btn hb-del" data-del="${kind}" data-mid="${id}" ${deleted?'data-purge="1"':''} title="${deleted?'Endgültig entfernen':'Löschen'}" aria-label="${deleted?'Endgültig entfernen':'Löschen'}">${ICO_DEL}</button>` : '';
-  return `<div class="msg-hover-bar">${addReact}${edit}${del}</div>`;
+  return `<div class="msg-hover-bar">${reply}${addReact}${edit}${del}</div>`;
 }
 function renderChatMsg(m, opts={}){
   const p=m.profiles||{}; const mine=currentUser && m.user_id===currentUser.id;
@@ -730,7 +824,7 @@ function renderChatMsg(m, opts={}){
     : `<div class="msg-av-wrap"><div class="msg-avatar" ${uname?`data-profile="${escAttr(uname)}"`:""} ${av}>${p.avatar_url?"":initial}</div>${dot}</div>`;
   const meta = grouped ? '' : `<div class="meta"><b class="${nameFxClass(p.name_effect)} ${uname?"u-link":""}" ${uname?`data-profile="${escAttr(uname)}"`:""}>${esc(p.display_name||p.username||"Player")}</b><span class="msg-ts" title="${esc(fullTime)}">${esc(fullTime)}</span>${edited}</div>`;
   const editedInline = grouped && edited ? `<span class="msg-edited">(bearbeitet)</span>` : '';
-  return `<div class="chat-msg${grouped?' grouped':''}" data-kind="chat" data-mid="${m.id}" data-ts="${ts}" data-author="${escAttr(m.user_id||'')}" data-mine="${mine?1:0}" data-deleted="${m.deleted?1:0}" data-content="${escAttr(m.content||'')}">${hoverBar('chat',m.id,mine,!!m.deleted,m.content||'')}${gutter}<div class="msg-body">${meta}<div class="msg-text">${body.startsWith('<div class="muted">')?body:body}${editedInline}</div>${win}${renderReacts(m.message_reactions,m.id,'chat')}</div></div>`;
+  return `<div class="chat-msg${grouped?' grouped':''}" data-kind="chat" data-mid="${m.id}" data-ts="${ts}" data-author="${escAttr(m.user_id||'')}" data-mine="${mine?1:0}" data-deleted="${m.deleted?1:0}" data-content="${escAttr(m.content||'')}">${hoverBar('chat',m.id,mine,!!m.deleted,m.content||'', p.display_name||p.username||'User')}${gutter}<div class="msg-body">${meta}<div class="msg-text">${body.startsWith('<div class="muted">')?body:body}${editedInline}</div>${win}${renderReacts(m.message_reactions,m.id,'chat')}</div></div>`;
 }
 
 // ---- Jonas Bot ----
@@ -812,8 +906,9 @@ let _chatLoadT=0;
 function loadChat(){ clearTimeout(_chatLoadT); _chatLoadT=setTimeout(()=>{ _chatLoadT=0; loadChatNow(); }, 180); }
 function subscribeChat(){ if(!sb||chatSub) return; chatSub = sb.channel("public:messages").on("postgres_changes",{event:"*",schema:"public",table:"messages"}, ()=>{ loadChat(); }).on("postgres_changes",{event:"*",schema:"public",table:"message_reactions"}, ()=>{ loadChat(); }).subscribe(); }
 let _lastChatSend=0;
-async function sendChat(content, win){ if(!sbReady()||!currentUser) { await uiAlert("Bitte zuerst einloggen."); return; } const now=Date.now(); if(now-_lastChatSend<1200){ return; } _lastChatSend=now; const payload={ user_id:currentUser.id, content:content.slice(0,300), win_amount:win?.amount||null, win_mult:win?.mult||null };
-  const {error}=await sb.from("messages").insert(payload); if(error){ await uiAlert(friendlyErr(error)); return; } $("chatInput").value=""; loadChat(); }
+let chatReply=null, dmReply=null;
+async function sendChat(content, win){ if(!sbReady()||!currentUser) { await uiAlert("Bitte zuerst einloggen."); return; } const now=Date.now(); if(now-_lastChatSend<1200){ return; } _lastChatSend=now; const finalContent=applyReplyPrefix('chat', content).slice(0,300); const payload={ user_id:currentUser.id, content:finalContent, win_amount:win?.amount||null, win_mult:win?.mult||null };
+  const {error}=await sb.from("messages").insert(payload); if(error){ await uiAlert(friendlyErr(error)); return; } $("chatInput").value=""; clearReply('chat'); loadChat(); }
 async function editMsg(kind,id,prev=''){
   if(!sbReady()||!currentUser) return;
   const table=kind==='dm'?'dm_messages':'messages';
@@ -854,6 +949,7 @@ function openMsgMenu(e,msgEl){
   const reactBtns=QUICK_REACT.map(em=>`<button class="msg-menu-react" data-radd="${kind}" data-mid="${id}" data-em="${em}" title="${em}">${em}</button>`).join('');
   let html=`<div class="msg-menu-reacts">${reactBtns}<button class="msg-menu-react msg-menu-react-add" data-emoji-open="${kind}" data-mid="${id}" title="Reaktion hinzufügen" aria-label="Reaktion hinzufügen"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg><span class="add-plus">+</span></button></div>`;
   html+=`<div class="sep"></div>`;
+  if(!deleted){ html+=`<button class="msg-menu-item" data-reply="${kind}" data-mid="${id}" data-name="${escAttr(msgEl.querySelector('.meta b')?.textContent||'User')}" data-content="${escAttr(content)}"><span class="mi-icon">${ICO_REPLY}</span><span class="mi-label">Antworten</span></button>`; }
   html+=`<button class="msg-menu-item" data-emoji-open="${kind}" data-mid="${id}"><span class="mi-icon">${ICO_REACT}</span><span class="mi-label">Reaktion hinzufügen</span></button>`;
   if(mine && !deleted){ html+=`<button class="msg-menu-item" data-edit="${kind}" data-mid="${id}" data-content="${escAttr(content)}"><span class="mi-icon">${ICO_EDIT}</span><span class="mi-label">Nachricht bearbeiten</span></button>`; }
   if(!deleted && content){ html+=`<button class="msg-menu-item" data-copy="${escAttr(content)}"><span class="mi-icon">${ICO_COPY}</span><span class="mi-label">Text kopieren</span></button>`; }
@@ -870,8 +966,10 @@ function bindMsgActions(box,kind){
     if(box._msgDelegated) return;
     box._msgDelegated = true;
     box.addEventListener('click', (e)=>{
-      const profile=e.target.closest('[data-profile]');
-      if(profile){ e.stopPropagation(); openPublicProfile(profile.dataset.profile); return; }
+      const profEl=e.target.closest('[data-profile]');
+      if(profEl){ e.stopPropagation(); openUserPopover(profEl.dataset.profile, profEl); return; }
+      const reply=e.target.closest('[data-reply]');
+      if(reply){ closeMsgMenu(); setReply(reply.dataset.reply, +reply.dataset.mid, reply.dataset.name||'User', reply.dataset.content||''); return; }
       const edit=e.target.closest('[data-edit]');
       if(edit){ closeMsgMenu(); editMsg(edit.dataset.edit, +edit.dataset.mid, edit.dataset.content||''); return; }
       const del=e.target.closest('[data-del]');
@@ -891,6 +989,7 @@ function bindMsgActions(box,kind){
     });
     return;
   }
+  box.querySelectorAll('[data-reply]').forEach(b=>b.onclick=()=>{ closeMsgMenu(); setReply(b.dataset.reply, +b.dataset.mid, b.dataset.name||'User', b.dataset.content||''); });
   box.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>{ closeMsgMenu(); editMsg(b.dataset.edit, +b.dataset.mid, b.dataset.content||''); });
   box.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{ closeMsgMenu(); deleteMsg(b.dataset.del, +b.dataset.mid, b.dataset.purge==='1'); });
   box.querySelectorAll('[data-radd]').forEach(b=>b.onclick=()=>{ closeMsgMenu(); toggleReact(b.dataset.radd, +b.dataset.mid, b.dataset.em); });
@@ -898,7 +997,7 @@ function bindMsgActions(box,kind){
   box.querySelectorAll('[data-emoji-open]').forEach(b=>b.onclick=(e)=>{ const k=b.dataset.emojiOpen, id=+b.dataset.mid; closeMsgMenu(); openEmojiPicker(e, k, id); });
   box.querySelectorAll('[data-copy]').forEach(b=>b.onclick=()=>{ const t=b.dataset.copy||''; try{navigator.clipboard.writeText(t);}catch(_){const ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove();} closeMsgMenu(); SND.click(); });
   box.querySelectorAll('.chat-msg').forEach(msg=>{ msg.oncontextmenu=(e)=>openMsgMenu(e,msg); });
-  box.querySelectorAll('[data-profile]').forEach(el=>el.onclick=(e)=>{ e.stopPropagation(); openPublicProfile(el.dataset.profile); });
+  box.querySelectorAll('[data-profile]').forEach(el=>el.onclick=(e)=>{ e.stopPropagation(); openUserPopover(el.dataset.profile, el); });
 }
 
 // ---- Chat @mention suggestions ----
@@ -1181,7 +1280,7 @@ function renderDmMsg(m, opts={}){
     : `<div class="msg-av-wrap"><div class="msg-avatar" ${av}>${avUrl?"":initial}</div>${dot}</div>`;
   const meta = grouped ? '' : `<div class="meta"><b>${esc(name)}</b><span class="msg-ts" title="${esc(fullTime)}">${esc(fullTime)}</span>${edited}</div>`;
   const editedInline = grouped && edited ? `<span class="msg-edited">(bearbeitet)</span>` : '';
-  return `<div class="chat-msg dm-msg${grouped?' grouped':''}" data-kind="dm" data-mid="${m.id}" data-ts="${ts}" data-author="${escAttr(m.sender_id||'')}" data-mine="${mine?1:0}" data-deleted="${m.deleted?1:0}" data-content="${escAttr(m.content||'')}">${hoverBar('dm',m.id,mine,!!m.deleted,m.content||'')}${gutter}<div class="msg-body">${meta}<div class="msg-text">${body}${editedInline}</div>${renderReacts(m.dm_reactions,m.id,'dm')}</div></div>`;
+  return `<div class="chat-msg dm-msg${grouped?' grouped':''}" data-kind="dm" data-mid="${m.id}" data-ts="${ts}" data-author="${escAttr(m.sender_id||'')}" data-mine="${mine?1:0}" data-deleted="${m.deleted?1:0}" data-content="${escAttr(m.content||'')}">${hoverBar('dm',m.id,mine,!!m.deleted,m.content||'', mine?(profile?.display_name||profile?.username||'Du'):(dmFriend?.display_name||dmFriend?.username||'User'))}${gutter}<div class="msg-body">${meta}<div class="msg-text">${body}${editedInline}</div>${renderReacts(m.dm_reactions,m.id,'dm')}</div></div>`;
 }
 async function loadDmNow(friend){
   if(!sbReady()||!currentUser||!friend) return;
@@ -1214,9 +1313,9 @@ function loadDm(friend){ _dmLoadArg=friend||_dmLoadArg; clearTimeout(_dmLoadT); 
 async function sendDm(){
   if(!sbReady()||!currentUser||!dmFriend){ await uiAlert('Wähle zuerst einen Freund aus.'); return; }
   const v=$("dmInput").value.trim(); if(!v) return;
-  const {error}=await sb.from('dm_messages').insert({sender_id:currentUser.id, receiver_id:dmFriend.id, content:v.slice(0,500)});
+  const {error}=await sb.from('dm_messages').insert({sender_id:currentUser.id, receiver_id:dmFriend.id, content:applyReplyPrefix('dm', v).slice(0,500)});
   if(error){ await uiAlert(friendlyErr(error)); return; }
-  $("dmInput").value=''; loadDm(dmFriend);
+  $("dmInput").value=''; clearReply('dm'); loadDm(dmFriend);
 }
 $("dmAddBtn").onclick=()=>addFriend();
 const _dmT=$("dmAddToggle"); if(_dmT) _dmT.onclick=()=>{ const b=$("dmAddBox"); if(b){ b.style.display=b.style.display==='none'?'block':'none'; if(b.style.display!=='none') searchDmUsers($("dmUserInput")?.value||''); } };
@@ -1240,17 +1339,19 @@ setTimeout(()=>{ if(currentUser){ subscribeDm(); loadFriends(); subscribeCallInb
 
 // ---- Presence / Status (Discord-like) ----
 let presenceCh=null, presenceState={}, myStatus=localStorage.getItem('gs_status')||'online';
+let myCustomStatus=localStorage.getItem('gs_custom_status')||'';
 let lastSeenMap=JSON.parse(localStorage.getItem('gs_last_seen')||'{}');
 let _idleTimer=null, _isAutoIdle=false;
 const STATUS_LABELS={online:'Online',idle:'Abwesend',dnd:'Bitte nicht stören',offline:'Offline'};
 function saveLastSeen(){ try{ localStorage.setItem('gs_last_seen', JSON.stringify(lastSeenMap)); }catch(e){} }
 function setMyStatus(s, manual=true){ if(!STATUS_LABELS[s]) s='online'; myStatus=s; if(manual) localStorage.setItem('gs_status', s); _isAutoIdle=false; syncPresence(); renderSettings(); updateOwnStatusUI(); }
 function getUserStatus(uid){ if(!uid) return 'offline'; if(currentUser && uid===currentUser.id) return myStatus==='invisible'?'offline':myStatus; const entries=presenceState[uid]||presenceState[String(uid)]||[]; const p=entries[0]; return (p?.status)||'offline'; }
+function getUserCustomStatus(uid){ if(!uid) return ''; if(currentUser && uid===currentUser.id) return myCustomStatus||''; const entries=presenceState[uid]||presenceState[String(uid)]||[]; const p=entries[0]; return (p?.custom_status||p?.customStatus||''); }
 function getUserLastSeen(uid){ const st=getUserStatus(uid); if(st!=='offline') return null; const t=lastSeenMap[uid]; return t?Number(t):null; }
 function fmtLastSeen(ts){ if(!ts) return 'Zuletzt online – unbekannt'; const diff=Date.now()-ts; const m=Math.floor(diff/60000), h=Math.floor(diff/3600000), d=Math.floor(diff/86400000); if(m<1) return 'Zuletzt online – gerade eben'; if(m<60) return `Zuletzt online – vor ${m} Min.`; if(h<24) return `Zuletzt online – vor ${h} Std.`; if(d<7) return `Zuletzt online – vor ${d} Tag${d===1?'':'en'}`; return 'Zuletzt online – '+new Date(ts).toLocaleDateString('de-DE'); }
 function statusDotHtml(uid, cls='status-dot'){ const st=getUserStatus(uid); return `<span class="${cls} st-${esc(st)}" title="${esc(STATUS_LABELS[st]||'Offline')}"></span>`; }
 function updateOwnStatusUI(){ document.querySelectorAll('[data-own-status-dot]').forEach(el=>{ const st=myStatus; el.className=el.className.replace(/\bst-\w+/g,'')+' st-'+st; el.title=STATUS_LABELS[st]||st; }); }
-function syncPresence(){ if(!presenceCh||!currentUser) return; try{ presenceCh.track({user_id:currentUser.id, status:myStatus, last_active_at:Date.now()}); }catch(e){} }
+function syncPresence(){ if(!presenceCh||!currentUser) return; try{ presenceCh.track({user_id:currentUser.id, status:myStatus, custom_status:myCustomStatus||'', last_active_at:Date.now()}); }catch(e){} }
 function initPresence(){
   if(!sb||!currentUser||presenceCh) return;
   presenceCh = sb.channel('online-users', { config:{ presence:{ key: currentUser.id } } });

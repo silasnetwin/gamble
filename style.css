@@ -2357,3 +2357,32 @@ body.design-new .reels:hover{border-color:rgba(231,191,103,.48);box-shadow:0 32p
 .profile-action-btn:hover{background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.16)}
 .profile-action-btn svg{flex:0 0 16px}
 .dm-msg-icon{display:inline-flex;align-items:center;justify-content:center;color:#a1a1aa}
+
+/* User popover */
+.user-popover{position:fixed;z-index:1200;width:min(340px,calc(100vw - 24px));background:#18181c;border:1px solid rgba(255,255,255,.08);border-radius:18px;box-shadow:0 20px 60px rgba(0,0,0,.55);overflow:hidden}
+.user-popover .up-banner{height:72px;background:linear-gradient(135deg,rgba(201,164,92,.22),rgba(255,255,255,.03) 45%,rgba(120,120,140,.12));background-size:cover;background-position:center}
+.user-popover .up-body{padding:0 16px 16px}
+.user-popover .up-avatar{width:72px;height:72px;border-radius:20px;border:5px solid #18181c;margin-top:-36px;background:#23232b center/cover no-repeat;display:grid;place-items:center;font-size:28px;font-weight:700;color:#fff;position:relative}
+.user-popover .up-status{position:absolute;right:-2px;bottom:-2px;width:18px;height:18px;border-radius:50%;border:4px solid #18181c}
+.user-popover .up-name{margin-top:10px;font-size:20px;font-weight:700;color:#f5f5f7;line-height:1.2}
+.user-popover .up-user{font-size:13px;color:#a1a1aa;margin-top:2px}
+.user-popover .up-custom{margin-top:8px;font-size:13px;color:#d4d4d8;line-height:1.4}
+.user-popover .up-bio{margin-top:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,.06);font-size:13px;color:#d4d4d8;line-height:1.45;white-space:pre-wrap}
+.user-popover .up-meta{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.user-popover .up-meta span{font-size:12px;color:#a1a1aa;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.06);padding:4px 8px;border-radius:999px}
+.user-popover .up-actions{display:flex;gap:8px;margin-top:14px}
+.user-popover .up-actions button{flex:1;padding:9px 10px;border-radius:10px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.04);color:#f5f5f7;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+.user-popover .up-actions button:hover{background:rgba(255,255,255,.08)}
+.user-popover .up-actions button.primary{background:#f5f5f7;color:#111;border-color:#f5f5f7}
+.user-popover .up-actions button.primary:hover{background:#fff}
+
+/* Reply */
+.reply-bar{display:none;align-items:center;justify-content:space-between;gap:12px;padding:10px 16px;margin:0 16px;border-radius:12px 12px 0 0;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-bottom:0;color:#d4d4d8;font-size:13px}
+.reply-bar-text{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.reply-bar-text b{color:#f5f5f7}
+.reply-bar-text span{color:#a1a1aa}
+.reply-bar-close{background:none;border:0;color:#a1a1aa;font-size:20px;cursor:pointer;padding:0 4px;line-height:1}
+.reply-bar-close:hover{color:#fff}
+.msg-reply-quote{display:flex;gap:8px;align-items:flex-start;margin-bottom:4px;font-size:12px;color:#a1a1aa;line-height:1.35}
+.msg-reply-quote .rq-line{width:3px;min-height:16px;align-self:stretch;border-radius:2px;background:rgba(201,164,92,.55);flex:0 0 3px}
+.msg-reply-quote .rq-text{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
