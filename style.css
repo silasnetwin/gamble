@@ -2395,3 +2395,17 @@ body.design-new .reels:hover{border-color:rgba(231,191,103,.48);box-shadow:0 32p
 .profile-card.has-custom-bg::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(10,10,14,.28),rgba(10,10,14,.62));pointer-events:none}
 .profile-card.has-custom-bg > *{position:relative;z-index:1}
 .profile-card.has-custom-bg .profile-banner{background-color:rgba(0,0,0,.12)}
+
+/* Discord-like composer extras */
+.composer-right{display:flex;align-items:center;gap:2px;margin-left:auto}
+.chat-form .attach-btn{color:#b5bac1}
+.chat-form .attach-btn:hover{color:#dbdee1;background:#4e50584d}
+.chat-form .emoji-btn{color:#b5bac1}
+.chat-form .emoji-btn:hover{color:#dbdee1;background:#4e50584d}
+.chat-form .composer{padding:0 4px 0 4px}
+.chat-form .composer input{padding:11px 8px}
+@media (max-width:640px){
+  .composer-right{gap:0}
+  .chat-form .composer-btn{width:34px;height:34px;min-height:34px}
+  .chat-form .gif-btn{height:28px;min-height:28px;padding:0 6px;font-size:12px}
+}

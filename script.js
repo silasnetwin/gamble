@@ -1708,6 +1708,12 @@ async function sendVoice(){
 function cancelVoice(){ if(mediaRec && mediaRec.state==='recording'){ try{mediaRec.stop();}catch(e){} } resetVoice(); }
 const _mic=$('micBtn'); if(_mic) _mic.onclick=()=>startVoice('chat');
 const _dmMic=$('dmMicBtn'); if(_dmMic) _dmMic.onclick=()=>startVoice('dm');
+const dmEmojiBtn=$('dmEmojiBtn'); if(dmEmojiBtn) dmEmojiBtn.onclick=(e)=>openEmojiPicker(e,'input',null,'dmInput');
+const dmAttachBtn=$('dmAttachBtn'), dmFileInput=$('dmFileInput');
+if(dmAttachBtn && dmFileInput){
+  dmAttachBtn.onclick=()=>dmFileInput.click();
+  dmFileInput.onchange=async()=>{ const f=dmFileInput.files?.[0]; dmFileInput.value=''; if(!f||!dmFriend) return; const url=await uploadAsset(f,'chat'); if(url){ const {error}=await sb.from('dm_messages').insert({sender_id:currentUser.id, receiver_id:dmFriend.id, content:url.slice(0,500)}); if(!error){ loadDm(dmFriend); } else await uiAlert(friendlyErr(error)); } };
+}
 const _vc=$('voiceCancel'); if(_vc) _vc.onclick=cancelVoice;
 const _vs=$('voiceSend'); if(_vs) _vs.onclick=sendVoice;
 const _dvc=$('dmVoiceCancel'); if(_dvc) _dvc.onclick=cancelVoice;
@@ -1787,6 +1793,12 @@ async function loadGifCategory(q,label){
   }catch(e){ console.error(e); box.innerHTML='<p class="muted">GIFs konnten nicht geladen werden.</p>'; }
 }
 $("gifBtn").onclick=()=>{ const p=$("gifPanel"); p.style.display=p.style.display==="none"?"block":"none"; if(p.style.display==="block"){ $("gifSearch").focus(); if(!$("gifResults").children.length) loadTrendingGifs(); } else { setGifPreview(null); } };
+const chatEmojiBtn=$('chatEmojiBtn'); if(chatEmojiBtn) chatEmojiBtn.onclick=(e)=>openEmojiPicker(e,'input',null,'chatInput');
+const chatAttachBtn=$('chatAttachBtn'), chatFileInput=$('chatFileInput');
+if(chatAttachBtn && chatFileInput){
+  chatAttachBtn.onclick=()=>chatFileInput.click();
+  chatFileInput.onchange=async()=>{ const f=chatFileInput.files?.[0]; chatFileInput.value=''; if(!f) return; const url=await uploadAsset(f,'chat'); if(url) await sendChat(url,null); };
+}
 $("gifClose").onclick=()=>{ $("gifPanel").style.display="none"; setGifPreview(null); };
 $("gifSearch").addEventListener("input",e=>{ clearTimeout(gifTimer); const v=e.target.value; gifTimer=setTimeout(()=>{ if(!v.trim()) loadTrendingGifs(); else searchGifs(v); },350); });
 $("gifPreviewSend").onclick=()=>{ if(selectedGif){ sendChat(selectedGif,null); $("gifPanel").style.display="none"; setGifPreview(null); $("gifSearch").value=""; $("gifResults").innerHTML=""; setGifTitle("Trending GIFs"); setActiveGifCat("__trending__"); } };
@@ -1908,10 +1920,10 @@ const EMOJIS = ("😀 😃 😄 😁 😆 😅 🤣 😂 🙂 🙃 😉 😊 �
 "⌚ 📱 💻 ⌨️ 🖥 🖨 🖱 🖲 🕹 💾 💿 📀 📷 📸 📹 🎥 📞 ☎️ 📺 📻 ⏰ 🔒 🔑 🛠 ⚙️ "+
 "✅ ❌ ❗ ❓ ‼️ ⁉️ 💯 🔥 💎 🎰 🪙 💰 💸 🤑 🏦 📈 📉").split(/\s+/).filter(Boolean);
 
-let _emojiTarget=null; // {kind, mid}
-function openEmojiPicker(e, kind, mid){
+let _emojiTarget=null; // {kind, mid, inputId}
+function openEmojiPicker(e, kind, mid, inputId=null){
   e?.preventDefault?.(); e?.stopPropagation?.();
-  _emojiTarget={kind,mid};
+  _emojiTarget={kind,mid,inputId};
   const p=$('emojiPicker'); if(!p) return;
   renderEmojiGrid('');
   p.style.display='block';
@@ -1925,7 +1937,15 @@ function renderEmojiGrid(q){
   const list=EMOJIS; // no keyword index, show all; search just filters by exact char presence (limited) - keep simple
   const f=q?list.filter(e=>e.includes(q)):list;
   g.innerHTML=f.map(e=>`<button type="button" data-emo="${e}">${e}</button>`).join('');
-  g.querySelectorAll('[data-emo]').forEach(b=>b.onclick=()=>{ if(_emojiTarget) toggleReact(_emojiTarget.kind,_emojiTarget.mid,b.dataset.emo); closeEmojiPicker(); closeMsgMenu(); });
+  g.querySelectorAll('[data-emo]').forEach(b=>b.onclick=()=>{
+    if(!_emojiTarget) return;
+    if(_emojiTarget.kind==='input'){
+      const inp=$(_emojiTarget.inputId); if(inp){ const start=inp.selectionStart??inp.value.length; const end=inp.selectionEnd??inp.value.length; const v=inp.value; inp.value=v.slice(0,start)+b.dataset.emo+v.slice(end); inp.focus(); const pos=start+b.dataset.emo.length; inp.setSelectionRange(pos,pos); }
+    } else {
+      toggleReact(_emojiTarget.kind,_emojiTarget.mid,b.dataset.emo); closeMsgMenu();
+    }
+    closeEmojiPicker();
+  });
 }
 $('emojiSearch').addEventListener('input',e=>renderEmojiGrid(e.target.value.trim()));
 document.addEventListener('click',e=>{ if(!e.target.closest('#emojiPicker') && !e.target.closest('[data-emoji-open]')) closeEmojiPicker(); });
