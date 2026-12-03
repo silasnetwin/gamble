@@ -759,6 +759,8 @@ function formatMsgText(c){
   h=h.replace(/\*([^*\n]+)\*/g,'<em>$1</em>');
   h=h.replace(/~~([^~\n]+)~~/g,'<del>$1</del>');
   h=h.replace(/\|\|([^|\n]+)\|\|/g,'<span class="md-spoiler" onclick="this.classList.add(\'revealed\')">$1</span>');
+  h=h.replace(/@everyone\b/g,'<span class="mention me">@everyone</span>');
+  h=h.replace(/@here\b/g,'<span class="mention me">@here</span>');
   h=h.replace(/@([a-zA-Z0-9_]{2,24})/g,(m,u)=>{ const me=currentUser&&profile&&u.toLowerCase()===(profile.username||"").toLowerCase(); return `<span class="mention ${me?"me":""}" data-profile="${escAttr(u)}">@${esc(u)}</span>`; });
   return h;
 }
@@ -795,6 +797,7 @@ const ICO_REACT=`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" str
 const ICO_EDIT=`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>`;
 const ICO_DEL=`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>`;
 const ICO_REPLY=`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 17 4 12 9 7"/><path d="M20 18v-2a4 4 0 0 0-4-4H4"/></svg>`;
+const ICO_PIN=`<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M16 12V4h1V2H7v2h1v8l-2 2v2h5v6l1 1 1-1v-6h5v-2l-2-2z"/></svg>`;
 const ICO_COPY=`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>`;
 const ICO_ADD_REACT=`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/><path d="M19 3v4M17 5h4"/></svg>`;
 function renderReacts(reacts, msgId, kind){
@@ -834,10 +837,11 @@ function extractReply(content){
 }
 function hoverBar(kind, id, mine, deleted, content, authorName=''){
   const reply = !deleted ? `<button class="hb-btn" data-reply="${kind}" data-mid="${id}" data-name="${escAttr(authorName||'User')}" data-content="${escAttr(String(content||'').slice(0,120))}" title="Antworten" aria-label="Antworten">${ICO_REPLY}</button>` : '';
+  const pin = !deleted ? `<button class="hb-btn" data-pin="${kind}" data-mid="${id}" title="Anpinnen/Loslösen" aria-label="Anpinnen">${ICO_PIN}</button>` : '';
   const addReact = `<button class="hb-btn" data-emoji-open="${kind}" data-mid="${id}" title="Reaktion hinzufügen" aria-label="Reaktion hinzufügen">${ICO_REACT}</button>`;
   const edit = (!deleted && mine) ? `<button class="hb-btn" data-edit="${kind}" data-mid="${id}" data-content="${escAttr(content||'')}" title="Bearbeiten" aria-label="Bearbeiten">${ICO_EDIT}</button>` : '';
   const del = mine ? `<button class="hb-btn hb-del" data-del="${kind}" data-mid="${id}" ${deleted?'data-purge="1"':''} title="${deleted?'Endgültig entfernen':'Löschen'}" aria-label="${deleted?'Endgültig entfernen':'Löschen'}">${ICO_DEL}</button>` : '';
-  return `<div class="msg-hover-bar">${reply}${addReact}${edit}${del}</div>`;
+  return `<div class="msg-hover-bar">${reply}${pin}${addReact}${edit}${del}</div>`;
 }
 function renderChatMsg(m, opts={}){
   const p=m.profiles||{}; const mine=currentUser && m.user_id===currentUser.id;
@@ -957,12 +961,17 @@ function setupJumpBottom(logId, btnId){
 }
 setupJumpBottom('chatLog','chatJumpBottom');
 setupJumpBottom('dmLog','dmJumpBottom');
+$('chatPinsBtn')?.addEventListener('click',()=>openPins('chat'));
 
 function setupComposerTextarea(inputId, formId){
   const ta=$(inputId), form=$(formId); if(!ta||!form) return;
   const resize=()=>{ ta.style.height='auto'; ta.style.height=Math.min(180, ta.scrollHeight)+'px'; };
   ta.addEventListener('input', resize);
   ta.addEventListener('keydown', e=>{
+    if(e.key==='ArrowUp' && !ta.value.trim()){
+      const kind=inputId==='dmInput'?'dm':'chat';
+      if(editLastOwnMessage(kind)){ e.preventDefault(); return; }
+    }
     if(e.key==='Enter' && !e.shiftKey){
       // if mention/emoji suggest open, let that handler handle it
       const sug=$('chatMentionSuggest');
@@ -977,6 +986,37 @@ function setupComposerTextarea(inputId, formId){
 }
 setupComposerTextarea('chatInput','chatForm');
 setupComposerTextarea('dmInput','dmForm');
+
+function editLastOwnMessage(kind){
+  const log=$(kind==='dm'?'dmLog':'chatLog'); if(!log) return false;
+  const mine=[...log.querySelectorAll('.chat-msg[data-mine="1"][data-deleted="0"]')].pop();
+  if(!mine) return false;
+  const id=+mine.dataset.mid; const content=mine.dataset.content||'';
+  if(id) editMsg(kind,id,content);
+  return true;
+}
+
+function pinKey(kind){ return kind==='dm' && dmFriend?.id ? `gs_pins_dm_${dmFriend.id}` : 'gs_pins_global'; }
+function getPins(kind){ try{ return JSON.parse(localStorage.getItem(pinKey(kind))||'[]'); }catch(e){ return []; } }
+function setPins(kind, arr){ try{ localStorage.setItem(pinKey(kind), JSON.stringify(arr.slice(0,50))); }catch(e){} }
+function isPinned(kind,id){ return getPins(kind).includes(String(id)); }
+function togglePin(kind,id){ const k=String(id); let arr=getPins(kind); if(arr.includes(k)) arr=arr.filter(x=>x!==k); else arr=[k,...arr]; setPins(kind,arr); renderPinsBtn(kind); if(kind==='dm') loadDm(dmFriend); else loadChat(); }
+function renderPinsBtn(kind){
+  const btn=$(kind==='dm'?'dmPinsBtn':'chatPinsBtn');
+  const arr=getPins(kind);
+  if(btn){ btn.style.display=arr.length?'inline-flex':'none'; btn.textContent=`📌 ${arr.length}`; }
+}
+function openPins(kind){
+  const arr=getPins(kind);
+  if(!arr.length){ uiAlert('Keine gepinnten Nachrichten.'); return; }
+  const log=$(kind==='dm'?'dmLog':'chatLog');
+  const items=arr.map(id=>{
+    const el=log?.querySelector(`.chat-msg[data-mid="${CSS.escape(id)}"]`);
+    const txt=(el?.dataset.content||'Nachricht').slice(0,80);
+    return `<div style="padding:10px 0;border-bottom:1px solid rgba(255,255,255,.08)"><div style="font-size:13px;color:#d4d4d8">${esc(txt)}</div></div>`;
+  }).join('');
+  uiAlert(items || 'Keine gepinnten Nachrichten gefunden.', 'Gepinnte Nachrichten');
+}
 // ---- Typing indicators ----
 let typingGlobalCh=null, typingDmCh=null, typingDmPeer=null;
 const typingUsers={global:new Map(), dm:new Map()};
@@ -1059,6 +1099,7 @@ async function loadChatNow(){ const box=$("chatLog"); if(!box) return;
   else box.scrollTop = Math.max(0, box.scrollHeight - box.clientHeight - prevFromBottom);
   if($('dlgChat')?.open && $('chatGlobalPane')?.style.display!=='none') markChatSeen(ids);
   else { const unseen=ids.filter(id=>id>_chatLastSeen).length; updateChatBadge(unseen); }
+  renderPinsBtn('chat');
 }
 let _chatLoadT=0;
 function loadChat(){ clearTimeout(_chatLoadT); _chatLoadT=setTimeout(()=>{ _chatLoadT=0; loadChatNow(); }, 180); }
@@ -1118,6 +1159,7 @@ function openMsgMenu(e,msgEl){
   let html=`<div class="msg-menu-reacts">${reactBtns}<button class="msg-menu-react msg-menu-react-add" data-emoji-open="${kind}" data-mid="${id}" title="Reaktion hinzufügen" aria-label="Reaktion hinzufügen"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg><span class="add-plus">+</span></button></div>`;
   html+=`<div class="sep"></div>`;
   if(!deleted){ html+=`<button class="msg-menu-item" data-reply="${kind}" data-mid="${id}" data-name="${escAttr(msgEl.querySelector('.meta b')?.textContent||'User')}" data-content="${escAttr(content)}"><span class="mi-icon">${ICO_REPLY}</span><span class="mi-label">Antworten</span></button>`; }
+  if(!deleted){ html+=`<button class="msg-menu-item" data-pin="${kind}" data-mid="${id}"><span class="mi-icon">${ICO_PIN}</span><span class="mi-label">${isPinned(kind,id)?'Loslösen':'Anpinnen'}</span></button>`; }
   html+=`<button class="msg-menu-item" data-emoji-open="${kind}" data-mid="${id}"><span class="mi-icon">${ICO_REACT}</span><span class="mi-label">Reaktion hinzufügen</span></button>`;
   if(mine && !deleted){ html+=`<button class="msg-menu-item" data-edit="${kind}" data-mid="${id}" data-content="${escAttr(content)}"><span class="mi-icon">${ICO_EDIT}</span><span class="mi-label">Nachricht bearbeiten</span></button>`; }
   if(!deleted && content){ html+=`<button class="msg-menu-item" data-copy="${escAttr(content)}"><span class="mi-icon">${ICO_COPY}</span><span class="mi-label">Text kopieren</span></button>`; }
@@ -1140,6 +1182,8 @@ function bindMsgActions(box,kind){
       if(profEl){ e.stopPropagation(); openUserPopover(profEl.dataset.profile, profEl); return; }
       const reply=e.target.closest('[data-reply]');
       if(reply){ closeMsgMenu(); setReply(reply.dataset.reply, +reply.dataset.mid, reply.dataset.name||'User', reply.dataset.content||''); return; }
+      const pin=e.target.closest('[data-pin]');
+      if(pin){ closeMsgMenu(); togglePin(pin.dataset.pin, pin.dataset.mid); return; }
       const edit=e.target.closest('[data-edit]');
       if(edit){ closeMsgMenu(); editMsg(edit.dataset.edit, +edit.dataset.mid, edit.dataset.content||''); return; }
       const del=e.target.closest('[data-del]');
@@ -1160,6 +1204,7 @@ function bindMsgActions(box,kind){
     return;
   }
   box.querySelectorAll('[data-reply]').forEach(b=>b.onclick=()=>{ closeMsgMenu(); setReply(b.dataset.reply, +b.dataset.mid, b.dataset.name||'User', b.dataset.content||''); });
+  box.querySelectorAll('[data-pin]').forEach(b=>b.onclick=()=>{ closeMsgMenu(); togglePin(b.dataset.pin, b.dataset.mid); });
   box.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>{ closeMsgMenu(); editMsg(b.dataset.edit, +b.dataset.mid, b.dataset.content||''); });
   box.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{ closeMsgMenu(); deleteMsg(b.dataset.del, +b.dataset.mid, b.dataset.purge==='1'); });
   box.querySelectorAll('[data-radd]').forEach(b=>b.onclick=()=>{ closeMsgMenu(); toggleReact(b.dataset.radd, +b.dataset.mid, b.dataset.em); });
