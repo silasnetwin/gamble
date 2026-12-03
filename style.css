@@ -2236,3 +2236,82 @@ body.design-new .shop-top{background:linear-gradient(135deg,rgba(201,164,92,.14)
 .dm-empty-title{font-size:20px;font-weight:700;color:#f2f3f5;margin-bottom:6px}
 .dm-empty-sub{font-size:14px;color:#949ba4;max-width:320px;line-height:1.4}
 #dlgChat .dm-log .dm-empty-state{height:100%;min-height:260px}
+
+
+/* ===== Extra polish / "geiler" pass ===== */
+html{scroll-behavior:smooth}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:rgba(255,255,255,.12);border-radius:999px;border:2px solid transparent;background-clip:padding-box}
+::-webkit-scrollbar-thumb:hover{background:rgba(255,255,255,.2);border:2px solid transparent;background-clip:padding-box}
+*{scrollbar-color:rgba(255,255,255,.18) transparent;scrollbar-width:thin}
+
+/* Ambient motion */
+body.design-new::before{
+  background:
+    radial-gradient(ellipse 60% 40% at 20% 10%, rgba(157,122,234,.18), transparent 60%),
+    radial-gradient(ellipse 50% 35% at 80% 0%, rgba(231,191,103,.12), transparent 55%),
+    radial-gradient(ellipse 60% 50% at 50% 100%, rgba(157,122,234,.1), transparent 60%);
+  animation:ambientDrift 18s ease-in-out infinite alternate;
+  opacity:.85;
+}
+@keyframes ambientDrift{
+  0%{transform:translate3d(0,0,0) scale(1)}
+  100%{transform:translate3d(0,-12px,0) scale(1.03)}
+}
+
+/* Panels / dialogs */
+body.design-new .panel{animation:panelIn .22s cubic-bezier(.2,.8,.2,1)}
+@keyframes panelIn{from{opacity:0;transform:translateY(10px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+dialog[open]{animation:dialogIn .18s cubic-bezier(.2,.8,.2,1)}
+@keyframes dialogIn{from{opacity:0;transform:translateY(8px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+
+/* Better buttons */
+body.design-new button{transition:transform .16s ease, box-shadow .18s ease, background .18s ease, border-color .18s ease, color .18s ease, filter .18s ease}
+body.design-new button:hover:not(:disabled){transform:translateY(-1px)}
+body.design-new button:active:not(:disabled){transform:translateY(0) scale(.985)}
+
+/* Stat cards */
+body.design-new .stat{transition:transform .18s ease, border-color .18s ease, box-shadow .18s ease}
+body.design-new .stat:hover{transform:translateY(-2px);border-color:rgba(231,191,103,.2);box-shadow:inset 0 1px 0 rgba(255,255,255,.07), 0 12px 30px rgba(0,0,0,.2)}
+
+/* Topbar */
+body.design-new .top-actions button{position:relative;overflow:hidden}
+body.design-new .top-actions button::after{content:"";position:absolute;inset:0;background:linear-gradient(120deg,transparent,rgba(255,255,255,.08),transparent);transform:translateX(-140%);transition:transform .5s ease}
+body.design-new .top-actions button:hover::after{transform:translateX(140%)}
+
+/* Chat polish */
+.chat-log,.dm-log{scroll-behavior:auto !important}
+.chat-msg{transition:background .12s ease}
+.msg-hover-bar{transition:opacity .12s ease, transform .12s ease}
+.chat-msg:hover .msg-hover-bar,.chat-msg.menu-open .msg-hover-bar{animation:hbIn .12s ease-out}
+@keyframes hbIn{from{opacity:0;transform:translateY(-2px)}to{opacity:1;transform:translateY(0)}}
+.dm-user{transition:background .12s ease, color .12s ease}
+.dm-suggest-item,.shop-item{transition:transform .15s ease, border-color .15s ease, background .15s ease, box-shadow .15s ease}
+.dm-suggest-item:hover{transform:translateY(-1px)}
+.shop-item:hover{transform:translateY(-2px);border-color:rgba(231,191,103,.2);box-shadow:0 10px 28px rgba(0,0,0,.18)}
+
+/* Inputs */
+body.design-new input:focus, body.design-new textarea:focus, body.design-new select:focus{transition:border-color .15s ease, box-shadow .15s ease}
+
+/* Reels glow */
+body.design-new .reels{transition:box-shadow .3s ease, border-color .3s ease}
+body.design-new .reels:hover{border-color:rgba(231,191,103,.48);box-shadow:0 32px 90px rgba(0,0,0,.6),0 0 0 1px rgba(255,255,255,.04),0 0 140px rgba(157,122,234,.14),inset 0 1px 0 rgba(255,236,190,.16),inset 0 -20px 40px rgba(0,0,0,.22)}
+
+/* Badge */
+.badge-dot{box-shadow:0 0 0 2px rgba(20,20,28,.8), 0 0 12px rgba(239,68,68,.5)}
+
+/* Call/profiles */
+.profile-card,.shop-item,.setting-row{backdrop-filter:blur(0.001px)} /* promote compositing only where safe */
+.profile-avatar{transition:transform .18s ease, box-shadow .18s ease}
+.profile-avatar:hover{transform:scale(1.02)}
+
+/* Mobile menu */
+@media (max-width: 720px){
+  body.design-new .top-actions{backdrop-filter:blur(12px)}
+}
+
+/* Reduced motion respect */
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important;scroll-behavior:auto !important}
+}
