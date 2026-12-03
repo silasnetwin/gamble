@@ -744,8 +744,21 @@ async function loadBoard(){ if(!sbReady()) return; const box=$("boardBox"); box.
 
 const QUICK_REACT=['👍','❤️','😂','🔥','🎉'];
 function formatMsgText(c){
-  let h=esc(c||"");
+  let raw = c||"";
+  // code blocks
+  const codeBlocks=[];
+  raw = raw.replace(/```([\s\S]*?)```/g,(_,code)=>{ const i=codeBlocks.length; codeBlocks.push(`<pre class="md-code"><code>${esc(code.replace(/^\n|\n$/g,''))}</code></pre>`); return `%%CB${i}%%`; });
+  let h=esc(raw);
+  // restore code blocks placeholders before other inline transforms? they were replaced before esc, so placeholders are in raw; but we escaped raw after. Placeholders are safe.
+  h=h.replace(/%%CB(\d+)%%/g,(_,i)=>codeBlocks[Number(i)]||'');
+  // block quotes (lines starting with &gt; )
+  h=h.replace(/^&gt; ?(.*)$/gm,'<div class="md-quote">$1</div>');
   h=h.replace(/(https?:\/\/[^\s<]+)/g,(url)=>`<a href="${url}" target="_blank" rel="noopener noreferrer" class="msg-link">${url}</a>`);
+  h=h.replace(/`([^`\n]+)`/g,'<code class="md-inline">$1</code>');
+  h=h.replace(/\*\*([^*\n]+)\*\*/g,'<strong>$1</strong>');
+  h=h.replace(/\*([^*\n]+)\*/g,'<em>$1</em>');
+  h=h.replace(/~~([^~\n]+)~~/g,'<del>$1</del>');
+  h=h.replace(/\|\|([^|\n]+)\|\|/g,'<span class="md-spoiler" onclick="this.classList.add(\'revealed\')">$1</span>');
   h=h.replace(/@([a-zA-Z0-9_]{2,24})/g,(m,u)=>{ const me=currentUser&&profile&&u.toLowerCase()===(profile.username||"").toLowerCase(); return `<span class="mention ${me?"me":""}" data-profile="${escAttr(u)}">@${esc(u)}</span>`; });
   return h;
 }
@@ -934,6 +947,36 @@ function setupDropUpload(zoneId, kind){
 }
 setupDropUpload('chatGlobalPane','chat');
 setupDropUpload('chatDmPane','dm');
+
+function setupJumpBottom(logId, btnId){
+  const log=$(logId), btn=$(btnId); if(!log||!btn) return;
+  const update=()=>{ const atBottom = log.scrollHeight - log.scrollTop - log.clientHeight < 80; btn.style.display=atBottom?'none':'block'; };
+  log.addEventListener('scroll', update, {passive:true});
+  btn.onclick=()=>{ log.scrollTop=log.scrollHeight; btn.style.display='none'; };
+  setInterval(update, 1000);
+}
+setupJumpBottom('chatLog','chatJumpBottom');
+setupJumpBottom('dmLog','dmJumpBottom');
+
+function setupComposerTextarea(inputId, formId){
+  const ta=$(inputId), form=$(formId); if(!ta||!form) return;
+  const resize=()=>{ ta.style.height='auto'; ta.style.height=Math.min(180, ta.scrollHeight)+'px'; };
+  ta.addEventListener('input', resize);
+  ta.addEventListener('keydown', e=>{
+    if(e.key==='Enter' && !e.shiftKey){
+      // if mention/emoji suggest open, let that handler handle it
+      const sug=$('chatMentionSuggest');
+      const sugOpen = sug && sug.style.display!=='none' && sug.innerHTML.trim();
+      if(inputId==='chatInput' && sugOpen) return;
+      e.preventDefault();
+      form.requestSubmit ? form.requestSubmit() : form.dispatchEvent(new Event('submit',{cancelable:true,bubbles:true}));
+    }
+  });
+  form.addEventListener('submit', ()=>setTimeout(resize,0));
+  resize();
+}
+setupComposerTextarea('chatInput','chatForm');
+setupComposerTextarea('dmInput','dmForm');
 // ---- Typing indicators ----
 let typingGlobalCh=null, typingDmCh=null, typingDmPeer=null;
 const typingUsers={global:new Map(), dm:new Map()};
