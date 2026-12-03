@@ -141,7 +141,7 @@ function ui(){$("bet").textContent=fmt(bet());$("fsl").textContent=inFs?"Freispi
  $("bAuto").classList.toggle("on",auto);$("bTurbo").classList.toggle("on",turbo);$("bSpin").textContent=busy?"STOPP":"SPIN";["bm","bp","bMax"].forEach(i=>$(i).disabled=busy||inFs);
  const need=xpNeed(S.level);$("lvlLbl").textContent="Level "+S.level;$("xpTxt").textContent=fmt(S.xp)+" / "+fmt(need)+" XP";$("xpFill").style.width=Math.min(100,100*S.xp/need)+"%";
  const claimed=S.daily===new Date().toDateString();$("bBonus").textContent=claimed?"Bonus \u2713":"Bonus";$("bBonus").disabled=claimed;
-  const _ba=$("bAdmin"); if(_ba){_ba.classList.toggle("on",admin||god);_ba.textContent=god?"Admin ⚡":admin?"Admin":"Admin";} if(typeof conSync==="function")conSync()}
+  if(typeof conSync==="function")conSync()}
 function countUp(el,to,ms){return new Promise(res=>{const t0=performance.now();const f=now=>{const p=skip?1:Math.min(1,(now-t0)/ms);const e=1-Math.pow(1-p,3);el.textContent=fmt(to*e);if(p<1)requestAnimationFrame(f);else{el.textContent=fmt(to);res()}};requestAnimationFrame(f)})}
 const FX={c:null,x:null,p:[],r:0,run:false,coinsOnly:false,bigRain:false,rainRate:0,last:0,scale:1,
  resize(){if(!this.c)return;const dpr=Math.min(2,devicePixelRatio||1);this.c.width=this.c.clientWidth*dpr;this.c.height=this.c.clientHeight*dpr;this.x=this.c.getContext("2d");this.x.setTransform(dpr,0,0,dpr,0,0)},
@@ -299,7 +299,7 @@ function complete(v){const p=v.replace(/^\//,"");const parts=p.split(/\s+/);if(p
  const cmd=parts[0].toLowerCase();if(["force"].includes(cmd)){const s=parts[1]||"";const m=SYMS.filter(x=>x.startsWith(s.toLowerCase()));if(m.length===1)return "/"+cmd+" "+m[0]+" "}
  return v}
 function toggleCon(o){conOpen=o===undefined?!conOpen:o;con.classList.toggle("open",conOpen);con.setAttribute("aria-hidden",conOpen?"false":"true");con.toggleAttribute("inert",!conOpen);if(conOpen){conSync();setTimeout(()=>cin.focus(),50)}else cin.blur()}
-const _bAdmin=$("bAdmin"); if(_bAdmin) _bAdmin.onclick=()=>{toggleCon(); if(!admin) setTimeout(()=>{try{cin.focus()}catch(e){}},120);};
+
 $("bConClose").onclick=()=>toggleCon(false);
 const _bAU=$("bAdminUnlock"); if(_bAU) _bAU.onclick=()=>{ const pw=$("adminPw")?.value?.trim()||""; if(!pw) return; runCmd("/login "+pw); const i=$("adminPw"); if(i) i.value=""; };
 const _aPw=$("adminPw"); if(_aPw) _aPw.addEventListener("keydown",e=>{ if(e.key==="Enter"){ e.preventDefault(); $("bAdminUnlock")?.click(); } });
@@ -1293,7 +1293,7 @@ window.addEventListener('online', ()=>{ try{clog('Wieder online.','ok');}catch(e
 (async function onboarding(){
   try{
     if(localStorage.getItem('gs_onboarding_v1')) return;
-    const show=async()=>{ if(localStorage.getItem('gs_onboarding_v1')) return; localStorage.setItem('gs_onboarding_v1','1'); await uiAlert('Willkommen bei Golden Spin!\n\n• Space/Enter = Spin\n• Chat/DMs/Freunde über den Chat-Button\n• Profil & Leaderboard oben\n• Karl-Marx-Modus über Einstellungen\n• Admin-Panel über Menü/Admin-Button (Passwort nötig)'); };
+    const show=async()=>{ if(localStorage.getItem('gs_onboarding_v1')) return; localStorage.setItem('gs_onboarding_v1','1'); await uiAlert('Willkommen bei Golden Spin!\n\n• Space/Enter = Spin\n• Chat/DMs/Freunde über den Chat-Button\n• Profil & Leaderboard oben\n• Karl-Marx-Modus über Einstellungen\n• Admin-Panel über Menü oder Einstellungen (Passwort nötig)'); };
     await new Promise(r=>setTimeout(r,1200));
     if(!document.getElementById('uiModal')) return;
     if(currentUser){ await show(); return; }

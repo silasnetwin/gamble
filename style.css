@@ -1613,8 +1613,6 @@ body.design-new .top-actions button:hover:not(:disabled){
   color:#f0eaff;transform:translateY(-1px);box-shadow:0 8px 24px rgba(0,0,0,.25),0 0 0 1px rgba(155,120,232,.1);
 }
 body.design-new .top-actions button:active:not(:disabled){transform:translateY(0)}
-body.design-new #bAdmin{color:#f0dca8;border-color:rgba(232,189,98,.2);background:rgba(232,189,98,.06)}
-body.design-new #bAdmin:hover:not(:disabled){background:rgba(232,189,98,.14);border-color:rgba(232,189,98,.4);color:#fff4d4;box-shadow:0 8px 24px rgba(232,189,98,.08)}
 
 /* Cards / stats */
 body.design-new .card{
