@@ -745,6 +745,7 @@ async function loadBoard(){ if(!sbReady()) return; const box=$("boardBox"); box.
 const QUICK_REACT=['👍','❤️','😂','🔥','🎉'];
 function formatMsgText(c){
   let h=esc(c||"");
+  h=h.replace(/(https?:\/\/[^\s<]+)/g,(url)=>`<a href="${url}" target="_blank" rel="noopener noreferrer" class="msg-link">${url}</a>`);
   h=h.replace(/@([a-zA-Z0-9_]{2,24})/g,(m,u)=>{ const me=currentUser&&profile&&u.toLowerCase()===(profile.username||"").toLowerCase(); return `<span class="mention ${me?"me":""}" data-profile="${escAttr(u)}">@${esc(u)}</span>`; });
   return h;
 }
@@ -895,6 +896,56 @@ function scheduleJonas(){
   setTimeout(()=>{ pushJonasMsg(); scheduleJonas(); }, delay);
 }
 
+
+// ---- Typing indicators ----
+let typingGlobalCh=null, typingDmCh=null, typingDmPeer=null;
+const typingUsers={global:new Map(), dm:new Map()};
+let _typingSendT=0;
+function typingName(){ return profile?.display_name||profile?.username||'Jemand'; }
+function renderTyping(kind){
+  const el=$(kind==='dm'?'dmTyping':'chatTyping');
+  const map=typingUsers[kind];
+  if(!el||!map) return;
+  const now=Date.now();
+  for(const [id,v] of map){ if(now-v.at>3500) map.delete(id); }
+  const names=[...map.values()].map(v=>v.name).filter(Boolean);
+  if(!names.length){ el.style.display='none'; el.innerHTML=''; return; }
+  const text = names.length===1 ? `${esc(names[0])} tippt` : names.length===2 ? `${esc(names[0])} und ${esc(names[1])} tippen` : `${esc(names[0])} und ${names.length-1} andere tippen`;
+  el.style.display='block';
+  el.innerHTML = `${text}<span class="dots"><i></i><i></i><i></i></span>`;
+}
+function handleTypingEvent(kind, payload){
+  const uid=payload?.user_id; if(!uid || (currentUser && uid===currentUser.id)) return;
+  typingUsers[kind].set(uid,{name:payload?.name||'Jemand', at:Date.now()});
+  renderTyping(kind);
+  setTimeout(()=>renderTyping(kind), 3600);
+}
+function ensureTypingGlobal(){
+  if(!sb||typingGlobalCh) return;
+  typingGlobalCh = sb.channel('typing:global').on('broadcast',{event:'typing'},({payload})=>handleTypingEvent('global',payload)).subscribe();
+}
+function ensureTypingDm(peerId){
+  if(!sb||!currentUser||!peerId) return;
+  const key=[currentUser.id, peerId].sort().join(':');
+  if(typingDmCh && typingDmPeer===key) return;
+  if(typingDmCh){ try{ sb.removeChannel(typingDmCh); }catch(e){} typingDmCh=null; typingDmPeer=null; }
+  typingDmPeer=key;
+  typingDmCh = sb.channel('typing:dm:'+key).on('broadcast',{event:'typing'},({payload})=>handleTypingEvent('dm',payload)).subscribe();
+}
+function sendTyping(kind){
+  if(!sb||!currentUser) return;
+  const now=Date.now(); if(now-_typingSendT<1800) return; _typingSendT=now;
+  const payload={user_id:currentUser.id,name:typingName(),at:now};
+  if(kind==='dm'){
+    if(dmFriend?.id) ensureTypingDm(dmFriend.id);
+    try{ typingDmCh?.send({type:'broadcast',event:'typing',payload}); }catch(e){}
+  } else {
+    ensureTypingGlobal();
+    try{ typingGlobalCh?.send({type:'broadcast',event:'typing',payload}); }catch(e){}
+  }
+}
+$('chatInput')?.addEventListener('input', ()=>sendTyping('global'));
+$('dmInput')?.addEventListener('input', ()=>sendTyping('dm'));
 async function loadChatNow(){ const box=$("chatLog"); if(!box) return;
   const renderMerged=(realList)=>{
     const merged = (realList||[]).map(m=>({ts:new Date(m.created_at).getTime(), real:true, id:m.id, authorKey:'u:'+m.user_id, m}));
@@ -926,7 +977,7 @@ async function loadChatNow(){ const box=$("chatLog"); if(!box) return;
 }
 let _chatLoadT=0;
 function loadChat(){ clearTimeout(_chatLoadT); _chatLoadT=setTimeout(()=>{ _chatLoadT=0; loadChatNow(); }, 180); }
-function subscribeChat(){ if(!sb||chatSub) return; chatSub = sb.channel("public:messages").on("postgres_changes",{event:"*",schema:"public",table:"messages"}, ()=>{ loadChat(); }).on("postgres_changes",{event:"*",schema:"public",table:"message_reactions"}, ()=>{ loadChat(); }).subscribe(); }
+function subscribeChat(){ if(!sb||chatSub) return; ensureTypingGlobal(); chatSub = sb.channel("public:messages").on("postgres_changes",{event:"*",schema:"public",table:"messages"}, ()=>{ loadChat(); }).on("postgres_changes",{event:"*",schema:"public",table:"message_reactions"}, ()=>{ loadChat(); }).subscribe(); }
 let _lastChatSend=0;
 let chatReply=null, dmReply=null;
 async function sendChat(content, win){ if(!sbReady()||!currentUser) { await uiAlert("Bitte zuerst einloggen."); return; } const now=Date.now(); if(now-_lastChatSend<1200){ return; } _lastChatSend=now; const finalContent=applyReplyPrefix('chat', content).slice(0,300); const payload={ user_id:currentUser.id, content:finalContent, win_amount:win?.amount||null, win_mult:win?.mult||null };
@@ -1331,7 +1382,7 @@ async function loadDmNow(friend){
   bindMsgActions(box,'dm'); box.scrollTop=box.scrollHeight;
 }
 let _dmLoadT=0,_dmLoadArg=null;
-function loadDm(friend){ _dmLoadArg=friend||_dmLoadArg; clearTimeout(_dmLoadT); _dmLoadT=setTimeout(()=>{ const f=_dmLoadArg; _dmLoadT=0; loadDmNow(f); }, 150); }
+function loadDm(friend){ _dmLoadArg=friend||_dmLoadArg; if(_dmLoadArg?.id) ensureTypingDm(_dmLoadArg.id); clearTimeout(_dmLoadT); _dmLoadT=setTimeout(()=>{ const f=_dmLoadArg; _dmLoadT=0; loadDmNow(f); }, 150); }
 async function sendDm(){
   if(!sbReady()||!currentUser||!dmFriend){ await uiAlert('Wähle zuerst einen Freund aus.'); return; }
   const v=$("dmInput").value.trim(); if(!v) return;
@@ -1355,7 +1406,7 @@ function subscribeDm(){
 }
 
 const _refreshAuthOrig = refreshAuth;
-refreshAuth = async function(){ await _refreshAuthOrig(); if(currentUser){ subscribeDm(); loadFriends(); subscribeCallInbox(); initPresence(); } else { unsubscribeCallInbox(); teardownPresence(); } };
+refreshAuth = async function(){ await _refreshAuthOrig(); if(currentUser){ subscribeDm(); loadFriends(); subscribeCallInbox(); initPresence(); ensureTypingGlobal(); } else { unsubscribeCallInbox(); teardownPresence(); } };
 setTimeout(()=>{ if(currentUser){ subscribeDm(); loadFriends(); subscribeCallInbox(); initPresence(); } }, 1200);
 
 
