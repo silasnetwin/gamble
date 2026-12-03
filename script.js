@@ -690,6 +690,7 @@ function shouldGroup(prev, cur){
 const ICO_REACT=`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/><path d="M19 3v4M17 5h4" stroke-width="2"/></svg>`;
 const ICO_EDIT=`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>`;
 const ICO_DEL=`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>`;
+const ICO_COPY=`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>`;
 const ICO_ADD_REACT=`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/><path d="M19 3v4M17 5h4"/></svg>`;
 function renderReacts(reacts, msgId, kind){
   const map={}; (reacts||[]).forEach(r=>{ map[r.emoji]=(map[r.emoji]||[]); map[r.emoji].push(r.user_id); });
@@ -841,10 +842,13 @@ function openMsgMenu(e,msgEl){
   const kind=msgEl.dataset.kind, id=+msgEl.dataset.mid, mine=msgEl.dataset.mine==='1', deleted=msgEl.dataset.deleted==='1', content=msgEl.dataset.content||'';
   const m=$('msgMenu'); if(!m) return;
   _menuMsg=msgEl; msgEl.classList.add('menu-open');
-  const reactBtns=QUICK_REACT.map(em=>`<button data-radd="${kind}" data-mid="${id}" data-em="${em}">${em}</button>`).join('');
-  let html=`<div class="label">Reagieren</div><div class="reacts-row">${reactBtns}</div><button data-emoji-open="${kind}" data-mid="${id}"><span style="font-size:18px;line-height:1">＋</span> Reaktion hinzufügen</button>`;
-  if(mine && !deleted){ html+=`<div class="sep"></div><button data-edit="${kind}" data-mid="${id}" data-content="${escAttr(content)}">✏️ Bearbeiten</button>`; }
-  if(mine){ html+=`<div class="sep"></div><button data-del="${kind}" data-mid="${id}" ${deleted?'data-purge="1"':''}>🗑️ ${deleted?'Endgültig entfernen':'Löschen'}</button>`; }
+  const reactBtns=QUICK_REACT.map(em=>`<button class="msg-menu-react" data-radd="${kind}" data-mid="${id}" data-em="${em}" title="${em}">${em}</button>`).join('');
+  let html=`<div class="msg-menu-reacts">${reactBtns}<button class="msg-menu-react msg-menu-react-add" data-emoji-open="${kind}" data-mid="${id}" title="Reaktion hinzufügen" aria-label="Reaktion hinzufügen"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg><span class="add-plus">+</span></button></div>`;
+  html+=`<div class="sep"></div>`;
+  html+=`<button class="msg-menu-item" data-emoji-open="${kind}" data-mid="${id}"><span class="mi-icon">${ICO_REACT}</span><span class="mi-label">Reaktion hinzufügen</span></button>`;
+  if(mine && !deleted){ html+=`<button class="msg-menu-item" data-edit="${kind}" data-mid="${id}" data-content="${escAttr(content)}"><span class="mi-icon">${ICO_EDIT}</span><span class="mi-label">Nachricht bearbeiten</span></button>`; }
+  if(!deleted && content){ html+=`<button class="msg-menu-item" data-copy="${escAttr(content)}"><span class="mi-icon">${ICO_COPY}</span><span class="mi-label">Text kopieren</span></button>`; }
+  if(mine){ html+=`<div class="sep"></div><button class="msg-menu-item danger" data-del="${kind}" data-mid="${id}" ${deleted?'data-purge="1"':''}><span class="mi-icon">${ICO_DEL}</span><span class="mi-label">${deleted?'Endgültig entfernen':'Nachricht löschen'}</span></button>`; }
   m.innerHTML=html; m.style.display='block';
   bindMsgActions(m,kind);
   requestAnimationFrame(()=>{ const r=m.getBoundingClientRect(), vw=innerWidth, vh=innerHeight; let x=e.clientX, y=e.clientY; if(x+r.width>vw) x=vw-r.width-8; if(y+r.height>vh) y=vh-r.height-8; m.style.left=Math.max(8,x)+'px'; m.style.top=Math.max(8,y)+'px'; });
@@ -858,6 +862,7 @@ function bindMsgActions(box,kind){
   box.querySelectorAll('[data-radd]').forEach(b=>b.onclick=()=>{ closeMsgMenu(); toggleReact(b.dataset.radd, +b.dataset.mid, b.dataset.em); });
   box.querySelectorAll('[data-ract]').forEach(b=>b.onclick=()=>{ closeMsgMenu(); toggleReact(b.dataset.ract, +b.dataset.mid, b.dataset.em); });
   box.querySelectorAll('[data-emoji-open]').forEach(b=>b.onclick=(e)=>{ const k=b.dataset.emojiOpen, id=+b.dataset.mid; closeMsgMenu(); openEmojiPicker(e, k, id); });
+  box.querySelectorAll('[data-copy]').forEach(b=>b.onclick=()=>{ const t=b.dataset.copy||''; try{navigator.clipboard.writeText(t);}catch(_){const ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove();} closeMsgMenu(); SND.click(); });
   box.querySelectorAll('.chat-msg').forEach(msg=>{ msg.oncontextmenu=(e)=>openMsgMenu(e,msg); });
   box.querySelectorAll('[data-profile]').forEach(el=>el.onclick=(e)=>{ e.stopPropagation(); openPublicProfile(el.dataset.profile); });
 }

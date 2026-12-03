@@ -1551,10 +1551,22 @@ table{width:100%;border-collapse:collapse}td,th{padding:8px 6px;text-align:left;
 .react-chip.react-add svg{width:16px;height:16px;pointer-events:none}
 .chat-msg:hover .react-chip.react-add,.chat-msg.menu-open .react-chip.react-add,.react-row:focus-within .react-chip.react-add{opacity:1;pointer-events:auto}
 .react-chip.react-add:hover{color:#dbdee1}
-.msg-menu{position:fixed;z-index:200;min-width:220px;background:#111214;border:1px solid #1e1f22;border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.6);padding:6px}
-.msg-menu button{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:transparent;border:0;color:#b5bac1;padding:8px 10px;border-radius:4px;cursor:pointer;font:inherit;font-size:14px;min-height:unset}
-.msg-menu button:hover{background:#5865f2;color:#fff}
-.msg-menu .sep{height:1px;background:#2b2d31;margin:4px 2px}
+.msg-menu{position:fixed;z-index:200;min-width:220px;background:#111214;border-radius:4px;box-shadow:0 8px 16px rgba(0,0,0,.24),0 0 0 1px rgba(0,0,0,.2);padding:6px 8px;animation:msgMenuIn .08s ease-out}
+@keyframes msgMenuIn{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:scale(1)}}
+.msg-menu-reacts{display:flex;gap:2px;padding:2px 0 6px;align-items:center}
+.msg-menu-react{width:32px;height:32px;display:inline-flex;align-items:center;justify-content:center;background:transparent;border:0;border-radius:4px;cursor:pointer;font-size:20px;line-height:1;padding:0;min-height:unset;color:#dbdee1;position:relative}
+.msg-menu-react:hover{background:#35373c;transform:scale(1.08)}
+.msg-menu-react-add{color:#b5bac1}
+.msg-menu-react-add .add-plus{position:absolute;right:2px;bottom:0;font-size:11px;font-weight:700;color:#b5bac1;line-height:1}
+.msg-menu-react-add:hover,.msg-menu-react-add:hover .add-plus{color:#dbdee1}
+.msg-menu-item{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:transparent;border:0;color:#b5bac1;padding:6px 8px;margin:2px 0;border-radius:2px;cursor:pointer;font:inherit;font-size:14px;font-weight:500;min-height:32px;box-sizing:border-box}
+.msg-menu-item:hover{background:#5865f2;color:#fff}
+.msg-menu-item .mi-icon{width:18px;height:18px;display:inline-flex;align-items:center;justify-content:center;flex:0 0 18px;opacity:.9}
+.msg-menu-item .mi-icon svg{width:18px;height:18px}
+.msg-menu-item .mi-label{flex:1}
+.msg-menu-item.danger{color:#f23f43}
+.msg-menu-item.danger:hover{background:#da373c;color:#fff}
+.msg-menu .sep{height:1px;background:#3f4147;margin:4px 0}
 .msg-menu .label{padding:8px 10px 6px;font-size:12px;color:#949ba4;font-weight:700;text-transform:uppercase;letter-spacing:.02em}
 .msg-menu .reacts-row{display:flex;gap:2px;padding:2px 4px 6px}
 .msg-menu .reacts-row button{width:auto;display:inline-flex;justify-content:center;padding:6px 8px;font-size:20px;border-radius:6px;color:#dbdee1}
@@ -1912,8 +1924,8 @@ body.design-new .dm-suggest-item{background:#1e1f22;border-color:#2b2d31}
 body.design-new .dm-suggest-item:hover{background:#2b2d31;border-color:#3f4147}
 body.design-new .dm-add input, body.design-new #gifSearch{background:#1e1f22;border:1px solid #1e1f22;color:#dbdee1;border-radius:4px}
 body.design-new .dm-add input:focus, body.design-new #gifSearch:focus{border-color:#5865f2;box-shadow:none;outline:none}
-body.design-new .msg-hover-bar, body.design-new .msg-menu, body.design-new .emoji-picker{background:#1c1b22;border-color:rgba(255,255,255,.08);backdrop-filter:blur(12px)}
-body.design-new .hb-btn, body.design-new .react-chip, body.design-new .msg-menu button, body.design-new .emoji-grid button{min-height:unset;padding:0;background:transparent;border:0;box-shadow:none;border-radius:4px;color:#b5bac1;letter-spacing:normal;transform:none}
+body.design-new .msg-hover-bar, body.design-new .msg-menu, body.design-new .emoji-picker{background:#111214;border-color:rgba(255,255,255,.06);backdrop-filter:none}
+body.design-new .hb-btn, body.design-new .react-chip, body.design-new .emoji-grid button{min-height:unset;padding:0;background:transparent;border:0;box-shadow:none;border-radius:4px;color:#b5bac1;letter-spacing:normal;transform:none}
 body.design-new .hb-btn{width:32px;height:32px;padding:0;display:inline-flex;align-items:center;justify-content:center}
 body.design-new .hb-btn:hover{background:#35373c;color:#dbdee1;transform:none;box-shadow:none}
 body.design-new .hb-btn.hb-del:hover{color:#f23f43}
@@ -1922,10 +1934,11 @@ body.design-new .react-chip:hover{background:#35373c;border-color:#4e5058;color:
 body.design-new .react-chip.mine{background:#373a54;border-color:#5865f2}
 body.design-new .react-chip.mine .react-count{color:#c9cdfb}
 body.design-new .react-chip.react-add{width:26px;padding:0;justify-content:center}
-body.design-new .msg-menu button{display:flex;width:100%;padding:8px 10px;border-radius:4px;color:#b5bac1;font-size:14px}
-body.design-new .msg-menu button:hover{background:#5865f2;color:#fff;transform:none;box-shadow:none}
-body.design-new .msg-menu .reacts-row button{width:auto;display:inline-flex;padding:6px 8px;font-size:20px;border-radius:6px;color:#dbdee1}
-body.design-new .msg-menu .reacts-row button:hover{background:#35373c;color:#fff;transform:scale(1.15)}
+body.design-new .msg-menu-item{background:transparent;border:0;box-shadow:none;color:#b5bac1}
+body.design-new .msg-menu-item:hover{background:#5865f2;color:#fff;transform:none;box-shadow:none}
+body.design-new .msg-menu-item.danger{color:#f23f43}
+body.design-new .msg-menu-item.danger:hover{background:#da373c;color:#fff}
+body.design-new .msg-menu-react{background:transparent;border:0;box-shadow:none;min-height:unset;padding:0}
 body.design-new .emoji-grid button{width:40px;height:40px;font-size:24px;border-radius:6px;display:inline-flex;align-items:center;justify-content:center;padding:0}
 body.design-new .emoji-grid button:hover{background:#41434a;transform:scale(1.15);box-shadow:none;color:inherit}
 body.design-new .gif-panel{background:rgba(0,0,0,.12);border-top:1px solid rgba(255,255,255,.06)}
