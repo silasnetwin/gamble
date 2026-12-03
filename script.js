@@ -36,9 +36,9 @@ function evaluate(g,bet,m=1){const lb=Math.floor(bet/LINES),wins=[];
  if(cells.length>=3){const n=Math.min(cells.length,5);sc={n,amount:SPAY[n]*bet*m,cells,fs:FSA[n]}}
  return{wins,scatter:sc,total:wins.reduce((a,w)=>a+w.amount,0)+(sc?sc.amount:0)}}
 // ---- Zustand ----
-const SDEF={balance:START,bet_i:3,xp:0,level:1,daily:null,hist:[],ach:{},stats:{spins:0,wagered:0,won:0,best:0,playtimeMs:0},settings:{animations:true,confetti:true,shake:true,sound:true,vibration:true,bigWinFx:true,design:"new"}};
+const SDEF={balance:START,bet_i:3,xp:0,level:1,daily:null,hist:[],ach:{},stats:{spins:0,wagered:0,won:0,best:0,playtimeMs:0},settings:{animations:true,confetti:true,shake:true,sound:true,vibration:true,bigWinFx:true,design:"new"},inv:{effects:["none"],boosts:{xp:0,luck:0},title:null,cosmetics:[],activeEffect:"none"}};
 let S=JSON.parse(JSON.stringify(SDEF));
-try{const o=JSON.parse(localStorage.getItem("golden_spin_save")||"{}");S={...SDEF,...o,stats:{...SDEF.stats,...(o.stats||{})},ach:{...SDEF.ach,...(o.ach||{})},hist:Array.isArray(o.hist)?o.hist.slice(0,8):[],settings:{...SDEF.settings,...(o.settings||{})}}}catch(e){}
+try{const o=JSON.parse(localStorage.getItem("golden_spin_save")||"{}");S={...SDEF,...o,stats:{...SDEF.stats,...(o.stats||{})},ach:{...SDEF.ach,...(o.ach||{})},hist:Array.isArray(o.hist)?o.hist.slice(0,8):[],settings:{...SDEF.settings,...(o.settings||{})},inv:{...SDEF.inv,...(o.inv||{}),boosts:{...SDEF.inv.boosts,...((o.inv||{}).boosts||{})},effects:Array.isArray((o.inv||{}).effects)?o.inv.effects:["none"],cosmetics:Array.isArray((o.inv||{}).cosmetics)?o.inv.cosmetics:[],activeEffect:(o.inv||{}).activeEffect||"none",title:(o.inv||{}).title??null}}; if(!S.inv.effects.includes("none")) S.inv.effects.unshift("none");}catch(e){}
 let _syncTimer=null,_syncInFlight=false,_syncPending=false;
 const save=()=>{try{localStorage.setItem("golden_spin_save",JSON.stringify(S))}catch(e){} scheduleSync();};
 function scheduleSync(ms=1500){ if(!currentUser||!sbReady()) return; clearTimeout(_syncTimer); _syncTimer=setTimeout(()=>syncProfileSilent(), ms); }
@@ -48,7 +48,7 @@ async function syncProfileSilent(){ if(!sbReady()||!currentUser) return; if(_syn
   if(!error && profile) profile={...profile, ...patch};
 } catch(e){} finally { _syncInFlight=false; if(_syncPending){ _syncPending=false; scheduleSync(500); } } }
 const xpNeed=l=>l*120+80;
-function addXP(n){S.xp+=Math.max(0,Math.floor(n));let up=0;while(S.xp>=xpNeed(S.level)){S.xp-=xpNeed(S.level);S.level++;up++;S.balance=Math.min(1e13,S.balance+S.level*250)}
+function addXP(n){const mult=(S.inv?.boosts?.xp>0)?3:1;S.xp+=Math.max(0,Math.floor(n*mult));let up=0;while(S.xp>=xpNeed(S.level)){S.xp-=xpNeed(S.level);S.level++;up++;S.balance=Math.min(1e13,S.balance+S.level*250)}
  if(up){say(`Level Up! Jetzt Level ${S.level} (+${fmt(up*S.level*250)} Bonus)`);SND.coin();achieve("lvl5","Level 5 erreicht",S.level>=5);achieve("lvl10","Level 10 erreicht",S.level>=10)}
 }
 function achieve(id,name,cond=true){if(!cond||S.ach[id])return;S.ach[id]={name,at:Date.now()};clog(`🏆 Achievement: ${name}`,"ok");say(`🏆 Achievement: ${name}`)}
@@ -210,8 +210,8 @@ async function spin(){if(!currentUser){updateGate();return}if(busy){skip=true;re
  const run=async()=>{
  const free=inFs&&fsLeft>0;let b=bet();
  if(free){fsLeft--}else{if(!god&&S.balance<b){const ok=BETS.map((x,i)=>x<=S.balance?i:-1).filter(i=>i>=0);if(!ok.length){say("Nicht genug Coins! Öffne das Admin-Panel über das Menü.");SND.err();auto=false;ui();return}S.bet_i=ok[ok.length-1];b=bet();say("Einsatz auf "+fmt(b)+" gesenkt")}
-  if(!god)S.balance-=b;S.stats.spins++;S.stats.wagered+=b;addXP(5+Math.floor(b/500));achieve("s10","10 Spins gespielt",S.stats.spins>=10);achieve("s100","100 Spins gespielt",S.stats.spins>=100)}
- busy=true;skip=false;mark(null,[]);lastWin=0;const g=makeGrid(),res=evaluate(g,b,free?FSM:1);lastRound={grid:g.map(c=>c.slice()),wins:res.wins,scatter:res.scatter,total:res.total,bet:b,mult:b?res.total/b:0,ts:Date.now()};ui();SND.start();say(free?"Freispiel\u2026":"");
+  if(!god)S.balance-=b;S.stats.spins++;S.stats.wagered+=b;if(S.inv?.boosts?.xp>0)S.inv.boosts.xp--;if(S.inv?.boosts?.luck>0)S.inv.boosts.luck--;addXP(5+Math.floor(b/500));achieve("s10","10 Spins gespielt",S.stats.spins>=10);achieve("s100","100 Spins gespielt",S.stats.spins>=100)}
+ busy=true;skip=false;mark(null,[]);lastWin=0;let g=makeGrid(),res=evaluate(g,b,free?FSM:1);if(!res.total && (S.inv?.boosts?.luck||0)>0 && Math.random()<0.25){const g2=makeGrid(),r2=evaluate(g2,b,free?FSM:1);if(r2.total>=res.total){g=g2;res=r2;}}lastRound={grid:g.map(c=>c.slice()),wins:res.wins,scatter:res.scatter,total:res.total,bet:b,mult:b?res.total/b:0,ts:Date.now()};ui();SND.start();say(free?"Freispiel\u2026":"");
  const k=turbo?.35:1;await Promise.all(g.map((col,c)=>sleep(c*(turbo?60:140)).then(()=>spinReel(c,col,0,(520+c*120)*k*(skip?.28:1)))));
  SND.stop();
  const total=res.total;let cells=[];res.wins.forEach(w=>cells.push(...w.cells));if(res.scatter)cells.push(...res.scatter.cells);
@@ -324,12 +324,15 @@ ui();
 // ---- Settings ----
 function renderSettings(){const b=$("settingsBox");if(!b)return;const s=S.settings;const row=(k,label,desc)=>`<div class="setting-row"><div><label>${label}</label><small>${desc}</small></div><label class="switch"><input type="checkbox" data-set="${k}" ${s[k]?"checked":""}><i></i></label></div>`;
  const designRow=`<div class="setting-row"><div><label>Design</label><small>Wähle zwischen dem neuen Look und dem klassischen Design.</small></div><select id="setDesign" class="set-select"><option value="new" ${s.design!=="classic"?"selected":""}>Neu (Default)</option><option value="classic" ${s.design==="classic"?"selected":""}>Klassisch</option></select></div>`;
+ const st=myStatus;
+ const statusRow=`<div class="setting-row"><div><label>Status</label><small>Zeige anderen, ob du online, abwesend oder nicht stören bist.</small></div><select id="setStatus" class="set-select"><option value="online" ${st==='online'?'selected':''}>🟢 Online</option><option value="idle" ${st==='idle'?'selected':''}>🌙 Abwesend</option><option value="dnd" ${st==='dnd'?'selected':''}>⛔ Bitte nicht stören</option></select></div>`;
  const adminRow=`<div class="setting-row" style="flex-direction:column;align-items:stretch;gap:10px"><div><label>Admin & Extras</label><small>Admin-Panel funktioniert auf PC, Handy und Tablet. Karl-Marx-Modus ist immer verfügbar.</small></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button id="setOpenAdmin" type="button">${admin?"Admin-Panel öffnen":"Admin freischalten"}</button><button id="setKarl" type="button">☭ Karl-Marx-Modus</button></div><div class="muted" style="font-size:12px">Status: ${admin?"<b style='color:#86efac'>Admin aktiv</b>":"<b style='color:#fca5a5'>gesperrt</b>"} · Admin per Passwort oder DB-Rolle.</div></div>`;
-  b.innerHTML=designRow+row("animations","Animationen","Allgemeine UI-Animationen und Übergänge")+row("bigWinFx","Große Gewinn-Effekte","Dramatische Big-Win-Overlays und Count-Up")+row("confetti","Konfetti","Partikel/Confetti bei großen Gewinnen")+row("shake","Shake/Vibration-Feedback","Kleine Shake-Effekte bei Fehlern/Events")+row("sound","Sound","Alle Spielsounds an/aus")+row("vibration","Vibration","Haptisches Feedback auf unterstützten Geräten")
+  b.innerHTML=designRow+statusRow+row("animations","Animationen","Allgemeine UI-Animationen und Übergänge")+row("bigWinFx","Große Gewinn-Effekte","Dramatische Big-Win-Overlays und Count-Up")+row("confetti","Konfetti","Partikel/Confetti bei großen Gewinnen")+row("shake","Shake/Vibration-Feedback","Kleine Shake-Effekte bei Fehlern/Events")+row("sound","Sound","Alle Spielsounds an/aus")+row("vibration","Vibration","Haptisches Feedback auf unterstützten Geräten")
  + adminRow
   + `<div class="setting-row" style="flex-direction:column;align-items:stretch;gap:10px"><div><label>Passwort ändern</label><small>${currentUser?"Neues Passwort für deinen Account setzen.":"Nur möglich, wenn du eingeloggt bist."}</small></div>${currentUser?`<div class="row2"><div class="field"><label>Neues Passwort</label><input id="setPw1" type="password" autocomplete="new-password" placeholder="Mind. 6 Zeichen"></div><div class="field"><label>Passwort bestätigen</label><input id="setPw2" type="password" autocomplete="new-password" placeholder="Wiederholen"></div></div><div style="display:flex;gap:8px;justify-content:flex-end"><button id="setPwBtn" type="button">Passwort speichern</button></div><div id="setPwMsg" class="muted" style="font-size:12px"></div>`:`<div class="muted">Bitte zuerst einloggen.</div>`}</div>`;
  b.querySelectorAll("[data-set]").forEach(i=>i.onchange=()=>{S.settings[i.dataset.set]=i.checked;SND.toggle(i.checked);applySettings();save();renderSettings();});
  const ds=$("setDesign"); if(ds) ds.onchange=()=>{ S.settings.design=ds.value; applySettings(); save(); SND.click(); };
+ const stSel=$("setStatus"); if(stSel) stSel.onchange=()=>{ setMyStatus(stSel.value,true); SND.click(); };
  const pwBtn=$("setPwBtn"); if(pwBtn) pwBtn.onclick=changePasswordFromSettings;
 }
 async function changePasswordFromSettings(){
@@ -346,8 +349,74 @@ async function changePasswordFromSettings(){
  SND.success(); await uiAlert("Passwort erfolgreich geändert.");
 }
 $("bSettings").onclick=()=>{renderSettings();$("dlgSettings").showModal()};
+$("bShop").onclick=()=>{renderShop();$("dlgShop").showModal()};
 
 // ---- Supabase / Profile / Leaderboard / Chat ----
+
+// ---- Shop ----
+const SHOP_ITEMS=[
+  {id:'fx_rainbow', cat:'Effekte', name:'Regenbogen-Name', desc:'Dein Name leuchtet in Regenbogenfarben im Chat & Profil.', price:25000, icon:'🌈', type:'effect', value:'rainbow'},
+  {id:'fx_ice', cat:'Effekte', name:'Ice-Name', desc:'Kalter Eis-Effekt für deinen Namen.', price:18000, icon:'❄️', type:'effect', value:'ice'},
+  {id:'fx_fire_buy', cat:'Effekte', name:'Fire-Name', desc:'Feuriger Namenseffekt (auch ohne Level 12).', price:12000, icon:'🔥', type:'effect', value:'fire'},
+  {id:'boost_xp3', cat:'Boosts', name:'XP-Boost x3', desc:'3x XP für deine nächsten 25 Spins.', price:8000, icon:'⚡', type:'boost', value:'xp', amount:25},
+  {id:'boost_luck5', cat:'Boosts', name:'Glücks-Boost', desc:'Kleiner Glücksschub für die nächsten 15 Spins (subtil, kein Garant).', price:15000, icon:'🍀', type:'boost', value:'luck', amount:15},
+  {id:'title_highroller', cat:'Titel', name:'Titel: High Roller', desc:'Zeige "High Roller" als Shop-Titel in deinem Profil.', price:10000, icon:'🎩', type:'title', value:'High Roller'},
+  {id:'title_whale', cat:'Titel', name:'Titel: Whale', desc:'Zeige "Whale" als Shop-Titel in deinem Profil.', price:30000, icon:'🐋', type:'title', value:'Whale'},
+  {id:'title_lucky', cat:'Titel', name:'Titel: Lucky Legend', desc:'Zeige "Lucky Legend" als Shop-Titel in deinem Profil.', price:50000, icon:'🏆', type:'title', value:'Lucky Legend'},
+  {id:'cosmetic_frame', cat:'Kosmetik', name:'Goldener Rahmen', desc:'Ein goldener Rahmen für dein Profilgefühl (kosmetisches Badge).', price:20000, icon:'🖼️', type:'cosmetic', value:'gold_frame'},
+  {id:'cosmetic_diamond', cat:'Kosmetik', name:'Diamant-Badge', desc:'Ein Diamant-Badge für dein Profil.', price:35000, icon:'💎', type:'cosmetic', value:'diamond_badge'},
+];
+function shopOwned(item){
+  const inv=S.inv||{};
+  if(item.type==='effect') return (inv.effects||[]).includes(item.value);
+  if(item.type==='boost') return (inv.boosts?.[item.value]||0)>0;
+  if(item.type==='title') return inv.title===item.value || (inv.cosmetics||[]).includes('title:'+item.value);
+  if(item.type==='cosmetic') return (inv.cosmetics||[]).includes(item.value);
+  return false;
+}
+function shopCanBuy(item){
+  if(item.type==='boost') return S.balance>=item.price; // stackable
+  return !shopOwned(item) && S.balance>=item.price;
+}
+function buyShopItem(id){
+  const item=SHOP_ITEMS.find(x=>x.id===id); if(!item) return;
+  if(item.type!=='boost' && shopOwned(item)){ uiAlert('Du besitzt das bereits.'); return; }
+  if(S.balance < item.price){ SND.error(); uiAlert('Nicht genug Coins.'); return; }
+  S.balance -= item.price;
+  S.inv = S.inv || {effects:["none"],boosts:{xp:0,luck:0},title:null,cosmetics:[]};
+  if(item.type==='effect'){ S.inv.effects=S.inv.effects||["none"]; if(!S.inv.effects.includes(item.value)) S.inv.effects.push(item.value); }
+  if(item.type==='boost'){ S.inv.boosts=S.inv.boosts||{xp:0,luck:0}; S.inv.boosts[item.value]=(S.inv.boosts[item.value]||0)+item.amount; }
+  if(item.type==='title'){ S.inv.cosmetics=S.inv.cosmetics||[]; const k='title:'+item.value; if(!S.inv.cosmetics.includes(k)) S.inv.cosmetics.push(k); S.inv.title=item.value; }
+  if(item.type==='cosmetic'){ S.inv.cosmetics=S.inv.cosmetics||[]; if(!S.inv.cosmetics.includes(item.value)) S.inv.cosmetics.push(item.value); }
+  save(); ui(); SND.win(); clog(`Shop: ${item.name} gekauft für ${fmtNum(item.price)} Coins.`, 'ok');
+  renderShop(); renderProfile();
+}
+function equipShopTitle(val){ S.inv=S.inv||{}; S.inv.title = (S.inv.title===val)?null:val; save(); renderShop(); renderProfile(); }
+function renderShop(){
+  const box=$("shopBox"); if(!box) return;
+  const cats=[...new Set(SHOP_ITEMS.map(i=>i.cat))];
+  const inv=S.inv||{effects:["none"],boosts:{xp:0,luck:0},title:null,cosmetics:[]};
+  const boostInfo = `<div class="shop-boosts"><span class="pill">⚡ XP-Boost: ${inv.boosts?.xp||0} Spins</span><span class="pill">🍀 Glücks-Boost: ${inv.boosts?.luck||0} Spins</span></div>`;
+  box.innerHTML = `<div class="shop-top"><div><div class="muted">Dein Guthaben</div><div class="shop-bal">${fmtNum(S.balance)} <small>Coins</small></div></div><div class="muted" style="text-align:right">Käufe werden lokal gespeichert.<br>Boosts wirken beim Spielen.</div></div>${boostInfo}` +
+    cats.map(cat=>{
+      const items=SHOP_ITEMS.filter(i=>i.cat===cat);
+      return `<div class="shop-cat"><h4>${cat}</h4><div class="shop-grid">${items.map(item=>{
+        const owned = shopOwned(item);
+        const can = shopCanBuy(item);
+        const boostActive = item.type==='boost' ? (inv.boosts?.[item.value]||0) : 0;
+        const isTitleEquipped = item.type==='title' && inv.title===item.value;
+        let btn='';
+        if(item.type==='boost') btn=`<button class="shop-buy" data-buy="${item.id}" ${S.balance<item.price?'disabled':''}>Kaufen · ${fmtNum(item.price)}</button>`;
+        else if(owned && item.type==='title') btn=`<button class="shop-buy owned" data-equip-title="${escAttr(item.value)}">${isTitleEquipped?'Ausgerüstet':'Ausrüsten'}</button>`;
+        else if(owned) btn=`<button class="shop-buy owned" disabled>Gekauft</button>`;
+        else btn=`<button class="shop-buy" data-buy="${item.id}" ${S.balance<item.price?'disabled':''}>${fmtNum(item.price)} Coins</button>`;
+        return `<div class="shop-item ${owned&&!item.type==='boost'?'owned':''}"><div class="shop-icon">${item.icon}</div><div class="shop-info"><div class="shop-name">${esc(item.name)}</div><div class="shop-desc">${esc(item.desc)}</div>${item.type==='boost'&&boostActive?`<div class="shop-meta">Aktiv: ${boostActive} Spins</div>`:''}</div><div class="shop-action">${btn}</div></div>`;
+      }).join('')}</div></div>`;
+    }).join('');
+  box.querySelectorAll('[data-buy]').forEach(b=>b.onclick=()=>buyShopItem(b.dataset.buy));
+  box.querySelectorAll('[data-equip-title]').forEach(b=>b.onclick=()=>equipShopTitle(b.dataset.equipTitle));
+}
+
 const SUPABASE_URL = "https://olxmyeqtxurdecfauywm.supabase.co"; // z.B. https://xyzcompany.supabase.co
 const SUPABASE_ANON_KEY = "sb_publishable_uOZ5PtMD_Ae2qOngpdjwsA_9O1iUoNY"; // Public anon key (OK im Frontend mit RLS)
 const KLIPY_API_KEY = "RPTtsR1jZX4nPiJpnJEv4TWDzFI5KzfHEkEKYqV7OXWc1v7yJc3DA0hXTz5lqnvJ"; // Optional: KLIPY API Key für GIFs
@@ -373,9 +442,9 @@ function uiAlert(msg){ return new Promise(res=>{ const m=$("uiModal"), t=$("uiMo
 function uiConfirm(msg){ return new Promise(res=>{ const m=$("uiModal"), t=$("uiModalMsg"), ok=$("uiModalOk"), ca=$("uiModalCancel"); if(!m){ return res(confirm(String(msg))); } t.textContent=String(msg??""); ca.style.display=""; ok.textContent="Best\u00e4tigen"; if(!m.open) m.showModal(); const done=v=>{ if(m.open) m.close(); ok.onclick=ca.onclick=null; m.onclick=null; document.removeEventListener("keydown",kd); res(v); }; const kd=e=>{ if(e.key==="Escape"){ e.preventDefault(); done(false); } if(e.key==="Enter"){ e.preventDefault(); done(true); } }; ok.onclick=()=>done(true); ca.onclick=()=>done(false); m.onclick=e=>{ if(e.target===m) done(false); }; document.addEventListener("keydown",kd); ok.focus(); }); }
 function fmtNum(n){ return fmt(Math.floor(Number(n)||0)); }
 function fmtPlay(ms){ ms=Math.max(0,Math.floor(Number(ms)||0)); const s=Math.floor(ms/1000), h=Math.floor(s/3600), m=Math.floor((s%3600)/60); return h?`${h}h ${m}m`:`${m}m`; }
-function nameFxClass(fx){ return fx==="gold"?"name-fx-gold":fx==="neon"?"name-fx-neon":fx==="fire"?"name-fx-fire":""; }
+function nameFxClass(fx){ return fx==="gold"?"name-fx-gold":fx==="neon"?"name-fx-neon":fx==="fire"?"name-fx-fire":fx==="rainbow"?"name-fx-rainbow":fx==="ice"?"name-fx-ice":""; }
 function levelTitle(lvl){ if(lvl>=20) return "Legend"; if(lvl>=10) return "High Roller"; if(lvl>=5) return "Pro Spinner"; return "Starter"; }
-function unlockedEffects(lvl){ const out=["none"]; if(lvl>=3) out.push("gold"); if(lvl>=7) out.push("neon"); if(lvl>=12) out.push("fire"); return out; }
+function unlockedEffects(lvl){ const out=["none"]; if(lvl>=3) out.push("gold"); if(lvl>=7) out.push("neon"); if(lvl>=12) out.push("fire"); const inv=Array.isArray(S?.inv?.effects)?S.inv.effects:[]; for(const e of inv){ if(e && !out.includes(e)) out.push(e); } return out; }
 
 function updateGate(){const g=$("authGate");if(!g)return;const need=!currentUser;g.classList.toggle("show",need);document.body.style.overflow=need?"hidden":"";}
 async function refreshAuth(){
@@ -646,9 +715,11 @@ function renderChatMsg(m, opts={}){
   const ts=new Date(m.created_at).getTime();
   const fullTime=discordTime(m.created_at);
   const shortTime=discordClock(m.created_at);
+  const st = getUserStatus(m.user_id);
+  const dot = `<span class="status-dot msg-status-dot st-${esc(st)}" data-status-uid="${esc(m.user_id||'')}" title="${esc(STATUS_LABELS[st]||'Offline')}"></span>`;
   const gutter = grouped
     ? `<div class="msg-gutter" aria-hidden="true"><span class="msg-time-hover" title="${esc(fullTime)}">${esc(shortTime)}</span></div>`
-    : `<div class="msg-avatar" ${uname?`data-profile="${escAttr(uname)}"`:""} ${av}>${p.avatar_url?"":initial}</div>`;
+    : `<div class="msg-av-wrap"><div class="msg-avatar" ${uname?`data-profile="${escAttr(uname)}"`:""} ${av}>${p.avatar_url?"":initial}</div>${dot}</div>`;
   const meta = grouped ? '' : `<div class="meta"><b class="${nameFxClass(p.name_effect)} ${uname?"u-link":""}" ${uname?`data-profile="${escAttr(uname)}"`:""}>${esc(p.display_name||p.username||"Player")}</b><span class="msg-ts" title="${esc(fullTime)}">${esc(fullTime)}</span>${edited}</div>`;
   const editedInline = grouped && edited ? `<span class="msg-edited">(bearbeitet)</span>` : '';
   return `<div class="chat-msg${grouped?' grouped':''}" data-kind="chat" data-mid="${m.id}" data-ts="${ts}" data-author="${escAttr(m.user_id||'')}" data-mine="${mine?1:0}" data-deleted="${m.deleted?1:0}" data-content="${escAttr(m.content||'')}">${hoverBar('chat',m.id,mine,!!m.deleted,m.content||'')}${gutter}<div class="msg-body">${meta}<div class="msg-text">${body.startsWith('<div class="muted">')?body:body}${editedInline}</div>${win}${renderReacts(m.message_reactions,m.id,'chat')}</div></div>`;
@@ -680,7 +751,7 @@ function renderJonasMsg(m, opts={}){
   const shortTime=discordClock(ts);
   const gutter = grouped
     ? `<div class="msg-gutter" aria-hidden="true"><span class="msg-time-hover" title="${esc(fullTime)}">${esc(shortTime)}</span></div>`
-    : `<div class="msg-avatar" data-profile="__jonas__" style="background-image:url('${safeCssUrl(JONAS.avatar)}');cursor:pointer"></div>`;
+    : `<div class="msg-av-wrap"><div class="msg-avatar" data-profile="__jonas__" style="background-image:url('${safeCssUrl(JONAS.avatar)}');cursor:pointer"></div><span class="status-dot msg-status-dot st-online" title="Online"></span></div>`;
   const meta = grouped ? '' : `<div class="meta"><b class="u-link" data-profile="__jonas__" style="cursor:pointer">${esc(JONAS.name)}</b><span class="msg-ts" title="${esc(fullTime)}">${esc(fullTime)}</span><span class="bot-tag">BOT</span></div>`;
   return `<div class="chat-msg chat-msg-bot${grouped?' grouped':''}" data-kind="bot" data-ts="${ts}" data-author="__jonas__">${gutter}<div class="msg-body">${meta}<div class="msg-text"><div>${esc(m.text)}</div></div></div></div>`;
 }
@@ -937,10 +1008,12 @@ $("tabGlobal").onclick=()=>chatTab('global');
 $("tabDm").onclick=()=>chatTab('dm');
 
 function dmName(p){ return p?.display_name || p?.username || 'Player'; }
-function dmAvatar(p, cls='dm-av'){
+function dmAvatar(p, cls='dm-av', uid=null){
   const url=p?.avatar_url||'';
   const ini=esc((dmName(p)[0]||'P').toUpperCase());
-  return `<div class="${cls}" ${url?`style="background-image:url('${safeCssUrl(url)}')"`:''}>${url?'':ini}</div>`;
+  const id = uid || p?.id || '';
+  const dot = id ? `<span class="status-dot st-${esc(getUserStatus(id))}" data-status-uid="${esc(id)}" title="${esc(STATUS_LABELS[getUserStatus(id)]||'Offline')}"></span>` : '';
+  return `<div class="dm-av-wrap ${cls==='dm-av-lg'?'dm-av-wrap-lg':''}"><div class="${cls}" ${url?`style="background-image:url('${safeCssUrl(url)}')"`:''}>${url?'':ini}</div>${dot}</div>`;
 }
 function renderDmRequests(){
   const box=$("dmRequests"); if(!box) return;
@@ -1061,9 +1134,12 @@ function renderDmMsg(m, opts={}){
   const ts=new Date(m.created_at).getTime();
   const fullTime=discordTime(m.created_at);
   const shortTime=discordClock(m.created_at);
+  const stUid = m.sender_id;
+  const st = getUserStatus(stUid);
+  const dot = `<span class="status-dot msg-status-dot st-${esc(st)}" data-status-uid="${esc(stUid||'')}" title="${esc(STATUS_LABELS[st]||'Offline')}"></span>`;
   const gutter = grouped
     ? `<div class="msg-gutter" aria-hidden="true"><span class="msg-time-hover" title="${esc(fullTime)}">${esc(shortTime)}</span></div>`
-    : `<div class="msg-avatar" ${av}>${avUrl?"":initial}</div>`;
+    : `<div class="msg-av-wrap"><div class="msg-avatar" ${av}>${avUrl?"":initial}</div>${dot}</div>`;
   const meta = grouped ? '' : `<div class="meta"><b>${esc(name)}</b><span class="msg-ts" title="${esc(fullTime)}">${esc(fullTime)}</span>${edited}</div>`;
   const editedInline = grouped && edited ? `<span class="msg-edited">(bearbeitet)</span>` : '';
   return `<div class="chat-msg dm-msg${grouped?' grouped':''}" data-kind="dm" data-mid="${m.id}" data-ts="${ts}" data-author="${escAttr(m.sender_id||'')}" data-mine="${mine?1:0}" data-deleted="${m.deleted?1:0}" data-content="${escAttr(m.content||'')}">${hoverBar('dm',m.id,mine,!!m.deleted,m.content||'')}${gutter}<div class="msg-body">${meta}<div class="msg-text">${body}${editedInline}</div>${renderReacts(m.dm_reactions,m.id,'dm')}</div></div>`;
@@ -1114,9 +1190,52 @@ function subscribeDm(){
 }
 
 const _refreshAuthOrig = refreshAuth;
-refreshAuth = async function(){ await _refreshAuthOrig(); if(currentUser){ subscribeDm(); loadFriends(); subscribeCallInbox(); } else { unsubscribeCallInbox(); } };
-setTimeout(()=>{ if(currentUser){ subscribeDm(); loadFriends(); subscribeCallInbox(); } }, 1200);
+refreshAuth = async function(){ await _refreshAuthOrig(); if(currentUser){ subscribeDm(); loadFriends(); subscribeCallInbox(); initPresence(); } else { unsubscribeCallInbox(); teardownPresence(); } };
+setTimeout(()=>{ if(currentUser){ subscribeDm(); loadFriends(); subscribeCallInbox(); initPresence(); } }, 1200);
 
+
+// ---- Presence / Status (Discord-like) ----
+let presenceCh=null, presenceState={}, myStatus=localStorage.getItem('gs_status')||'online';
+let lastSeenMap=JSON.parse(localStorage.getItem('gs_last_seen')||'{}');
+let _idleTimer=null, _isAutoIdle=false;
+const STATUS_LABELS={online:'Online',idle:'Abwesend',dnd:'Bitte nicht stören',offline:'Offline'};
+function saveLastSeen(){ try{ localStorage.setItem('gs_last_seen', JSON.stringify(lastSeenMap)); }catch(e){} }
+function setMyStatus(s, manual=true){ if(!STATUS_LABELS[s]) s='online'; myStatus=s; if(manual) localStorage.setItem('gs_status', s); _isAutoIdle=false; syncPresence(); renderSettings(); updateOwnStatusUI(); }
+function getUserStatus(uid){ if(!uid) return 'offline'; if(currentUser && uid===currentUser.id) return myStatus==='invisible'?'offline':myStatus; const entries=presenceState[uid]||presenceState[String(uid)]||[]; const p=entries[0]; return (p?.status)||'offline'; }
+function getUserLastSeen(uid){ const st=getUserStatus(uid); if(st!=='offline') return null; const t=lastSeenMap[uid]; return t?Number(t):null; }
+function fmtLastSeen(ts){ if(!ts) return 'Zuletzt online – unbekannt'; const diff=Date.now()-ts; const m=Math.floor(diff/60000), h=Math.floor(diff/3600000), d=Math.floor(diff/86400000); if(m<1) return 'Zuletzt online – gerade eben'; if(m<60) return `Zuletzt online – vor ${m} Min.`; if(h<24) return `Zuletzt online – vor ${h} Std.`; if(d<7) return `Zuletzt online – vor ${d} Tag${d===1?'':'en'}`; return 'Zuletzt online – '+new Date(ts).toLocaleDateString('de-DE'); }
+function statusDotHtml(uid, cls='status-dot'){ const st=getUserStatus(uid); return `<span class="${cls} st-${esc(st)}" title="${esc(STATUS_LABELS[st]||'Offline')}"></span>`; }
+function updateOwnStatusUI(){ document.querySelectorAll('[data-own-status-dot]').forEach(el=>{ const st=myStatus; el.className=el.className.replace(/\bst-\w+/g,'')+' st-'+st; el.title=STATUS_LABELS[st]||st; }); }
+function syncPresence(){ if(!presenceCh||!currentUser) return; try{ presenceCh.track({user_id:currentUser.id, status:myStatus, last_active_at:Date.now()}); }catch(e){} }
+function initPresence(){
+  if(!sb||!currentUser||presenceCh) return;
+  presenceCh = sb.channel('online-users', { config:{ presence:{ key: currentUser.id } } });
+  presenceCh.on('presence', {event:'sync'}, ()=>{
+    const state = presenceCh.presenceState();
+    const next={};
+    for(const k of Object.keys(state)){ const arr=state[k]||[]; const p=arr[0]||{}; const uid=p.user_id||k; next[uid]=arr; }
+    // detect leaves for last seen
+    for(const uid of Object.keys(presenceState)){ if(!next[uid]){ lastSeenMap[uid]=Date.now(); } }
+    presenceState=next;
+    saveLastSeen();
+    renderPresenceDots();
+  });
+  presenceCh.subscribe(async (status)=>{ if(status==='SUBSCRIBED'){ syncPresence(); } });
+  resetIdleTimer();
+  ['mousemove','keydown','mousedown','touchstart','scroll'].forEach(ev=>document.addEventListener(ev, resetIdleTimer, {passive:true}));
+  document.addEventListener('visibilitychange', ()=>{ if(document.hidden) return; resetIdleTimer(); });
+}
+function teardownPresence(){ if(presenceCh){ try{ sb.removeChannel(presenceCh); }catch(e){} presenceCh=null; } presenceState={}; }
+function resetIdleTimer(){
+  if(_idleTimer) clearTimeout(_idleTimer);
+  if(_isAutoIdle && myStatus==='idle'){ myStatus=localStorage.getItem('gs_status')||'online'; if(myStatus==='idle') myStatus='online'; _isAutoIdle=false; syncPresence(); renderSettings(); updateOwnStatusUI(); }
+  _idleTimer=setTimeout(()=>{ const base=localStorage.getItem('gs_status')||'online'; if(base==='online' && myStatus==='online'){ myStatus='idle'; _isAutoIdle=true; syncPresence(); renderSettings(); updateOwnStatusUI(); } }, 5*60*1000);
+}
+function renderPresenceDots(){
+  document.querySelectorAll('[data-status-uid]').forEach(el=>{ const uid=el.getAttribute('data-status-uid'); const st=getUserStatus(uid); el.className=el.className.replace(/\bst-\w+/g,'')+' st-'+st; el.title=STATUS_LABELS[st]||st; });
+  // refresh open DM/friend lists lightly
+  try{ if($('dlgChat')?.open && $('chatDmPane')?.style.display!=='none') renderDmFriends(); }catch(e){}
+}
 
 // ---- Calls (WebRTC audio via Supabase Realtime signaling) ----
 let callInbox=null, callPeerChannel=null, callPc=null, callLocalStream=null, callRemoteStream=null;
