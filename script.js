@@ -392,12 +392,27 @@ function buyShopItem(id){
   renderShop(); renderProfile();
 }
 function equipShopTitle(val){ S.inv=S.inv||{}; S.inv.title = (S.inv.title===val)?null:val; save(); renderShop(); renderProfile(); }
+const SHOP_COIN_PACKS=[
+  {id:'coins_5k', name:'Kleines Coin-Paket', desc:'5.000 Coins zum Spielen.', coins:5000, icon:'🪙', tag:'Gratis'},
+  {id:'coins_25k', name:'Mittleres Coin-Paket', desc:'25.000 Coins für mehr Spins.', coins:25000, icon:'💰', tag:'Gratis'},
+  {id:'coins_100k', name:'Großes Coin-Paket', desc:'100.000 Coins - richtig zocken.', coins:100000, icon:'💵', tag:'Gratis'},
+  {id:'coins_500k', name:'Mega Coin-Paket', desc:'500.000 Coins für High Roller.', coins:500000, icon:'🏦', tag:'Gratis'},
+  {id:'coins_1m', name:'Whale-Paket', desc:'1.000.000 Coins. Nur Spaß mit Freunden!', coins:1000000, icon:'🐳', tag:'Gratis'},
+];
+function buyCoinPack(id){
+  const pack=SHOP_COIN_PACKS.find(p=>p.id===id); if(!pack) return;
+  // Aktuell kostenlos zum Testen. Später hier PayPal/Checkout einbauen.
+  S.balance = Math.min(1e13, (S.balance||0) + pack.coins);
+  save(); ui(); renderShop(); SND.coin();
+  clog(`+${fmtNum(pack.coins)} Coins erhalten (${pack.name}, aktuell kostenlos/Test).`, 'ok');
+}
 function renderShop(){
   const box=$("shopBox"); if(!box) return;
   const cats=[...new Set(SHOP_ITEMS.map(i=>i.cat))];
   const inv=S.inv||{effects:["none"],boosts:{xp:0,luck:0},title:null,cosmetics:[]};
   const boostInfo = `<div class="shop-boosts"><span class="pill">⚡ XP-Boost: ${inv.boosts?.xp||0} Spins</span><span class="pill">🍀 Glücks-Boost: ${inv.boosts?.luck||0} Spins</span></div>`;
-  box.innerHTML = `<div class="shop-top"><div><div class="muted">Dein Guthaben</div><div class="shop-bal">${fmtNum(S.balance)} <small>Coins</small></div></div><div class="muted" style="text-align:right">Käufe werden lokal gespeichert.<br>Boosts wirken beim Spielen.</div></div>${boostInfo}` +
+  const coinPacks = `<div class="shop-cat"><h4>Coins kaufen</h4><div class="muted" style="margin:-4px 0 12px;font-size:13px">Aktuell <b style="color:#86efac">kostenlos</b> zum Testen. Später optional PayPal/Checkout für Spaß mit Freunden.</div><div class="shop-grid">${SHOP_COIN_PACKS.map(p=>`<div class="shop-item coin-pack"><div class="shop-icon">${p.icon}</div><div class="shop-info"><div class="shop-name">${esc(p.name)} <span class="shop-tag-free">${esc(p.tag)}</span></div><div class="shop-desc">${esc(p.desc)}</div><div class="shop-meta">+${fmtNum(p.coins)} Coins</div></div><div class="shop-action"><button class="shop-buy" data-buy-pack="${escAttr(p.id)}">Kostenlos holen</button></div></div>`).join('')}</div></div>`;
+  box.innerHTML = `<div class="shop-top"><div><div class="muted">Dein Guthaben</div><div class="shop-bal">${fmtNum(S.balance)} <small>Coins</small></div></div><div class="muted" style="text-align:right">Käufe werden lokal gespeichert.<br>Boosts wirken beim Spielen.</div></div>${boostInfo}${coinPacks}` +
     cats.map(cat=>{
       const items=SHOP_ITEMS.filter(i=>i.cat===cat);
       return `<div class="shop-cat"><h4>${cat}</h4><div class="shop-grid">${items.map(item=>{
@@ -414,8 +429,10 @@ function renderShop(){
       }).join('')}</div></div>`;
     }).join('');
   box.querySelectorAll('[data-buy]').forEach(b=>b.onclick=()=>buyShopItem(b.dataset.buy));
+  box.querySelectorAll('[data-buy-pack]').forEach(b=>b.onclick=()=>buyCoinPack(b.dataset.buyPack));
   box.querySelectorAll('[data-equip-title]').forEach(b=>b.onclick=()=>equipShopTitle(b.dataset.equipTitle));
 }
+
 
 const SUPABASE_URL = "https://olxmyeqtxurdecfauywm.supabase.co"; // z.B. https://xyzcompany.supabase.co
 const SUPABASE_ANON_KEY = "sb_publishable_uOZ5PtMD_Ae2qOngpdjwsA_9O1iUoNY"; // Public anon key (OK im Frontend mit RLS)
