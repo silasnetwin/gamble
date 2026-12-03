@@ -18,7 +18,7 @@
 <meta name="twitter:image" content="og-image.svg">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="favicon.svg">
-<link rel="stylesheet" href="style.css?v=20">
+<link rel="stylesheet" href="style.css?v=21">
 </head>
 <body data-astryx-theme="neutral" class="design-new" style="overflow:hidden">
 <div id="authGate" class="auth-gate show">
@@ -80,7 +80,7 @@
  <div id="boardBox" class="panel-body">Lade...</div>
 </dialog>
 <dialog id="dlgChat" class="panel" aria-label="Chat">
- <div class="panel-head"><h3>Chat</h3><button class="xbtn" aria-label="Schließen" onclick="dlgChat.close()">✕</button></div>
+ <div class="panel-head"><h3># global</h3><button class="xbtn" aria-label="Schließen" onclick="dlgChat.close()">✕</button></div>
  <div class="chat-tabs" role="tablist" aria-label="Chat Bereiche"><button id="tabGlobal" class="tab on" type="button" role="tab" aria-selected="true">Global</button><button id="tabDm" class="tab" type="button" role="tab" aria-selected="false">DMs</button></div>
  <div id="chatGlobalPane">
   <div id="chatLog" class="chat-log"></div>
@@ -100,7 +100,7 @@
  <div class="gif-section-title" id="gifTitle">🔥 Trending GIFs</div>
  <div id="gifResults" class="gif-results"></div>
 </div>
-  <div id="voiceBar" class="voice-bar" style="display:none"><span id="voiceRecDot" class="voice-dot"></span><span id="voiceStatus">Aufnahme...</span><span id="voiceTimer">0:00</span><div class="voice-bar-actions"><button id="voiceCancel" type="button" class="voice-cancel">Abbrechen</button><button id="voiceSend" type="button" class="voice-send">Senden</button></div></div><div id="chatMentionSuggest" class="chat-mention-suggest" style="display:none"></div><form id="chatForm" class="chat-form"><button id="gifBtn" type="button">GIF</button><button id="micBtn" type="button" class="mic-btn" title="Sprachnachricht">🎤</button><input id="chatInput" autocomplete="off" placeholder="Nachricht..." maxlength="300"><button>Senden</button></form>
+  <div id="voiceBar" class="voice-bar" style="display:none"><span id="voiceRecDot" class="voice-dot"></span><span id="voiceStatus">Aufnahme...</span><span id="voiceTimer">0:00</span><div class="voice-bar-actions"><button id="voiceCancel" type="button" class="voice-cancel">Abbrechen</button><button id="voiceSend" type="button" class="voice-send">Senden</button></div></div><div id="chatMentionSuggest" class="chat-mention-suggest" style="display:none"></div><form id="chatForm" class="chat-form"><div class="composer"><button id="gifBtn" type="button" class="composer-btn gif-btn" title="GIF" aria-label="GIF">GIF</button><button id="micBtn" type="button" class="composer-btn mic-btn" title="Sprachnachricht" aria-label="Sprachnachricht"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3Z"/><path d="M19 11v1a7 7 0 0 1-14 0v-1h2v1a5 5 0 1 0 10 0v-1h2Z"/><path d="M11 19.95V22H8v2h8v-2h-3v-2.05A7.002 7.002 0 0 0 19 13v-1h-2v1a5 5 0 0 1-10 0v-1H5v1a7.002 7.002 0 0 0 6 6.95Z"/></svg></button><input id="chatInput" autocomplete="off" placeholder="Nachricht senden..." maxlength="300"><button type="submit" class="composer-btn send-btn" title="Senden" aria-label="Senden"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M2 21l21-9L2 3v7l15 2-15 2v7z"/></svg></button></div></form>
  </div>
  <div id="chatDmPane" style="display:none">
   <div class="dm-wrap">
@@ -128,7 +128,7 @@
  <div class="dm-main">
     <div id="dmHead" class="dm-head muted">Wähle einen Freund für DMs.</div>
     <div id="dmLog" class="chat-log dm-log"></div>
-    <div id="dmVoiceBar" class="voice-bar" style="display:none"><span class="voice-dot"></span><span class="dm-voice-status">Aufnahme...</span><span class="dm-voice-timer">0:00</span><div class="voice-bar-actions"><button id="dmVoiceCancel" type="button" class="voice-cancel">Abbrechen</button><button id="dmVoiceSend" type="button" class="voice-send">Senden</button></div></div><form id="dmForm" class="chat-form"><button id="dmMicBtn" type="button" class="mic-btn" title="Sprachnachricht">🎤</button><input id="dmInput" autocomplete="off" placeholder="DM schreiben..." maxlength="500"><button>Senden</button></form>
+    <div id="dmVoiceBar" class="voice-bar" style="display:none"><span class="voice-dot"></span><span class="dm-voice-status">Aufnahme...</span><span class="dm-voice-timer">0:00</span><div class="voice-bar-actions"><button id="dmVoiceCancel" type="button" class="voice-cancel">Abbrechen</button><button id="dmVoiceSend" type="button" class="voice-send">Senden</button></div></div><form id="dmForm" class="chat-form"><div class="composer"><button id="dmMicBtn" type="button" class="composer-btn mic-btn" title="Sprachnachricht" aria-label="Sprachnachricht"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3Z"/><path d="M19 11v1a7 7 0 0 1-14 0v-1h2v1a5 5 0 1 0 10 0v-1h2Z"/><path d="M11 19.95V22H8v2h8v-2h-3v-2.05A7.002 7.002 0 0 0 19 13v-1h-2v1a5 5 0 0 1-10 0v-1H5v1a7.002 7.002 0 0 0 6 6.95Z"/></svg></button><input id="dmInput" autocomplete="off" placeholder="Nachricht senden..." maxlength="500"><button type="submit" class="composer-btn send-btn" title="Senden" aria-label="Senden"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M2 21l21-9L2 3v7l15 2-15 2v7z"/></svg></button></div></form>
    </div>
   </div>
  </div>
@@ -201,6 +201,6 @@
 <dialog id="uiModal" class="ui-modal"><div class="ui-modal-card"><div id="uiModalMsg" class="ui-modal-msg"></div><div class="ui-modal-actions"><button id="uiModalCancel" type="button">Abbrechen</button><button id="uiModalOk" type="button">OK</button></div></div></dialog>
 <dialog id="imgViewer" class="img-viewer"><img id="imgViewerImg" alt="Bild" draggable="false"></dialog>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="script.js?v=20" defer></script>
+<script src="script.js?v=21" defer></script>
 </body>
 </html>

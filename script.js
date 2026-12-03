@@ -591,6 +591,33 @@ function formatMsgText(c){
 }
 function isAudioUrl(c){ return /^https:\/\/.+\.(webm|ogg|mp3|m4a|wav|mp4)(\?.*)?$/i.test(c||"") || /\/voice-\d+\.(webm|ogg|mp3|m4a|wav|mp4)/i.test(c||""); }
 function msgBody(c,deleted){ if(deleted) return `<div class="muted"><i>Nachricht gelöscht</i></div>`; c=c||""; const isAudio=isAudioUrl(c); if(isAudio) return `<div class="voice-msg"><span class="voice-label">🎤 Sprachnachricht</span><audio controls preload="metadata" src="${esc(c)}"></audio></div>`; const isGif=/^https:\/\/(media\d*\.tenor\.com|static\.klipy\.com|[\w.-]*klipy\.com)\/.+/i.test(c)||/^https:\/\/.+\.(gif|png|jpg|jpeg|webp)(\?.*)?$/i.test(c); return isGif?`<div><img class="gif" src="${esc(c)}" alt="GIF" loading="lazy"></div>`:`<div>${formatMsgText(c)}</div>`; }
+function discordTime(ts){
+  const d=new Date(ts), now=new Date();
+  const sameDay=d.toDateString()===now.toDateString();
+  const y=new Date(now); y.setDate(now.getDate()-1);
+  const yesterday=d.toDateString()===y.toDateString();
+  const t=d.toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"});
+  if(sameDay) return `Heute um ${t}`;
+  if(yesterday) return `Gestern um ${t}`;
+  return d.toLocaleDateString("de-DE",{day:"2-digit",month:"2-digit",year:"numeric"})+" "+t;
+}
+function discordClock(ts){ return new Date(ts).toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"}); }
+function discordDateSep(ts){
+  const d=new Date(ts), now=new Date();
+  const sameDay=d.toDateString()===now.toDateString();
+  const y=new Date(now); y.setDate(now.getDate()-1);
+  const yesterday=d.toDateString()===y.toDateString();
+  if(sameDay) return "Heute";
+  if(yesterday) return "Gestern";
+  return d.toLocaleDateString("de-DE",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
+}
+function sameDayTs(a,b){ return new Date(a).toDateString()===new Date(b).toDateString(); }
+function shouldGroup(prev, cur){
+  if(!prev||!cur) return false;
+  const sameAuthor = prev._authorKey && prev._authorKey===cur._authorKey;
+  const within = Math.abs((cur.ts||0)-(prev.ts||0)) < 7*60*1000;
+  return sameAuthor && within;
+}
 const ICO_REACT=`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/><path d="M19 3v4M17 5h4" stroke-width="2"/></svg>`;
 const ICO_EDIT=`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>`;
 const ICO_DEL=`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>`;
@@ -607,14 +634,24 @@ function hoverBar(kind, id, mine, deleted, content){
   const del = mine ? `<button class="hb-btn hb-del" data-del="${kind}" data-mid="${id}" ${deleted?'data-purge="1"':''} title="${deleted?'Endgültig entfernen':'Löschen'}" aria-label="${deleted?'Endgültig entfernen':'Löschen'}">${ICO_DEL}</button>` : '';
   return `<div class="msg-hover-bar">${addReact}${edit}${del}</div>`;
 }
-function renderChatMsg(m){ const p=m.profiles||{}; const mine=currentUser && m.user_id===currentUser.id;
+function renderChatMsg(m, opts={}){
+  const p=m.profiles||{}; const mine=currentUser && m.user_id===currentUser.id;
+  const grouped=!!opts.grouped;
   const win=m.win_amount?`<div class="win-card"><b>\ud83c\udfb0 Gewinn geteilt:</b> +${fmtNum(m.win_amount)} Coins${m.win_mult?` (${Number(m.win_mult).toFixed(1)}x)`:""}</div>`:"";
   const body=msgBody(m.content,m.deleted);
-  const edited=m.edited_at && !m.deleted ? `<span class="muted" style="font-size:11px">(bearbeitet)</span>` : '';
+  const edited=m.edited_at && !m.deleted ? ` <span class="msg-edited">(bearbeitet)</span>` : '';
   const uname=p.username||"";
   const av=p.avatar_url?`style="background-image:url('${safeCssUrl(p.avatar_url)}')"`:"";
   const initial=esc((p.display_name||p.username||"P")[0]||"P").toUpperCase();
-  const ts=new Date(m.created_at).getTime(); return `<div class="chat-msg" data-kind="chat" data-mid="${m.id}" data-ts="${ts}" data-mine="${mine?1:0}" data-deleted="${m.deleted?1:0}" data-content="${escAttr(m.content||'')}">${hoverBar('chat',m.id,mine,!!m.deleted,m.content||'')}<div class="msg-avatar" ${uname?`data-profile="${escAttr(uname)}"`:""} ${av}>${p.avatar_url?"":initial}</div><div class="msg-body"><div class="meta"><b class="${nameFxClass(p.name_effect)} ${uname?"u-link":""}" ${uname?`data-profile="${escAttr(uname)}"`:""}>${esc(p.display_name||p.username||"Player")}</b><span>${new Date(m.created_at).toLocaleString("de-DE")} ${edited}</span></div><div class="msg-text">${body.startsWith('<div class="muted">')?body:body}</div>${win}${renderReacts(m.message_reactions,m.id,'chat')}</div></div>`;
+  const ts=new Date(m.created_at).getTime();
+  const fullTime=discordTime(m.created_at);
+  const shortTime=discordClock(m.created_at);
+  const gutter = grouped
+    ? `<div class="msg-gutter" aria-hidden="true"><span class="msg-time-hover" title="${esc(fullTime)}">${esc(shortTime)}</span></div>`
+    : `<div class="msg-avatar" ${uname?`data-profile="${escAttr(uname)}"`:""} ${av}>${p.avatar_url?"":initial}</div>`;
+  const meta = grouped ? '' : `<div class="meta"><b class="${nameFxClass(p.name_effect)} ${uname?"u-link":""}" ${uname?`data-profile="${escAttr(uname)}"`:""}>${esc(p.display_name||p.username||"Player")}</b><span class="msg-ts" title="${esc(fullTime)}">${esc(fullTime)}</span>${edited}</div>`;
+  const editedInline = grouped && edited ? `<span class="msg-edited">(bearbeitet)</span>` : '';
+  return `<div class="chat-msg${grouped?' grouped':''}" data-kind="chat" data-mid="${m.id}" data-ts="${ts}" data-author="${escAttr(m.user_id||'')}" data-mine="${mine?1:0}" data-deleted="${m.deleted?1:0}" data-content="${escAttr(m.content||'')}">${hoverBar('chat',m.id,mine,!!m.deleted,m.content||'')}${gutter}<div class="msg-body">${meta}<div class="msg-text">${body.startsWith('<div class="muted">')?body:body}${editedInline}</div>${win}${renderReacts(m.message_reactions,m.id,'chat')}</div></div>`;
 }
 
 // ---- Jonas Bot ----
@@ -636,9 +673,16 @@ const JONAS_LINES = [
   'das casino hat mich wieder zerstört 💀'
 ];
 let jonasMsgs=[];
-function renderJonasMsg(m){
+function renderJonasMsg(m, opts={}){
   const ts = Number(m.at)||Date.now();
-  return `<div class="chat-msg chat-msg-bot" data-kind="bot" data-ts="${ts}"><div class="msg-avatar" data-profile="__jonas__" style="background-image:url('${safeCssUrl(JONAS.avatar)}');cursor:pointer"></div><div class="msg-body"><div class="meta"><b class="u-link" data-profile="__jonas__" style="cursor:pointer">${esc(JONAS.name)}</b><span>${new Date(m.at).toLocaleString("de-DE")}</span></div><div class="msg-text"><div>${esc(m.text)}</div></div></div></div>`;
+  const grouped=!!opts.grouped;
+  const fullTime=discordTime(ts);
+  const shortTime=discordClock(ts);
+  const gutter = grouped
+    ? `<div class="msg-gutter" aria-hidden="true"><span class="msg-time-hover" title="${esc(fullTime)}">${esc(shortTime)}</span></div>`
+    : `<div class="msg-avatar" data-profile="__jonas__" style="background-image:url('${safeCssUrl(JONAS.avatar)}');cursor:pointer"></div>`;
+  const meta = grouped ? '' : `<div class="meta"><b class="u-link" data-profile="__jonas__" style="cursor:pointer">${esc(JONAS.name)}</b><span class="msg-ts" title="${esc(fullTime)}">${esc(fullTime)}</span><span class="bot-tag">BOT</span></div>`;
+  return `<div class="chat-msg chat-msg-bot${grouped?' grouped':''}" data-kind="bot" data-ts="${ts}" data-author="__jonas__">${gutter}<div class="msg-body">${meta}<div class="msg-text"><div>${esc(m.text)}</div></div></div></div>`;
 }
 function pushJonasMsg(){
   const text = JONAS_LINES[Math.floor(Math.random()*JONAS_LINES.length)];
@@ -647,17 +691,7 @@ function pushJonasMsg(){
   if(jonasMsgs.length>30) jonasMsgs = jonasMsgs.slice(-30);
   const box=$("chatLog");
   if(box && $("dlgChat")?.open && $("chatGlobalPane")?.style.display!=='none'){
-    const wasBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 60;
-    const html = renderJonasMsg(msg);
-    const nodes=[...box.querySelectorAll('.chat-msg[data-ts]')];
-    let inserted=false;
-    for(const n of nodes){
-      const ts=Number(n.dataset.ts||0);
-      if(ts > msg.at){ n.insertAdjacentHTML('beforebegin', html); inserted=true; break; }
-    }
-    if(!inserted) box.insertAdjacentHTML('beforeend', html);
-    bindMsgActions(box,'chat');
-    if(wasBottom) box.scrollTop = box.scrollHeight;
+    loadChat();
   }
 }
 function scheduleJonas(){
@@ -668,13 +702,20 @@ setTimeout(()=>{ pushJonasMsg(); scheduleJonas(); }, 45000 + Math.floor(Math.ran
 
 async function loadChat(){ const box=$("chatLog"); if(!box) return;
   const renderMerged=(realList)=>{
-    const merged = (realList||[]).map(m=>({ts:new Date(m.created_at).getTime(), html:renderChatMsg(m), real:true, id:m.id}));
-    (jonasMsgs||[]).forEach(m=>merged.push({ts:Number(m.at)||0, html:renderJonasMsg(m), real:false}));
+    const merged = (realList||[]).map(m=>({ts:new Date(m.created_at).getTime(), real:true, id:m.id, authorKey:'u:'+m.user_id, m}));
+    (jonasMsgs||[]).forEach(m=>merged.push({ts:Number(m.at)||0, real:false, authorKey:'__jonas__', jm:m}));
     merged.sort((a,b)=>a.ts-b.ts);
-    box.innerHTML = merged.map(x=>x.html).join('') || '<p class="muted">Noch keine Nachrichten.</p>';
+    let out='', prev=null, lastDay=null;
+    for(const item of merged){
+      const day = new Date(item.ts).toDateString();
+      if(day!==lastDay){ out+=`<div class="date-sep"><span>${esc(discordDateSep(item.ts))}</span></div>`; lastDay=day; prev=null; }
+      const grouped = shouldGroup(prev, item);
+      out += item.real ? renderChatMsg(item.m,{grouped}) : renderJonasMsg(item.jm,{grouped});
+      prev = item;
+    }
+    box.innerHTML = out || '<p class="muted">Noch keine Nachrichten.</p>';
     bindMsgActions(box,'chat');
-    const ids = merged.filter(x=>x.real).map(x=>Number(x.id)).filter(Number.isFinite);
-    return ids;
+    return merged.filter(x=>x.real).map(x=>Number(x.id)).filter(Number.isFinite);
   };
   if(!sb){ renderMerged([]); box.scrollTop=box.scrollHeight; return; }
   const {data,error}=await sb.from("messages").select("id,user_id,content,created_at,edited_at,deleted,win_amount,win_mult,profiles(username,display_name,avatar_url,name_effect),message_reactions(emoji,user_id)").order("created_at",{ascending:false}).limit(40);
@@ -1005,16 +1046,25 @@ async function respondFriend(id,status){
   if(error){ await uiAlert(friendlyErr(error)); return; }
   await loadFriends();
 }
-function renderDmMsg(m){
+function renderDmMsg(m, opts={}){
   const mine=m.sender_id===currentUser?.id;
+  const grouped=!!opts.grouped;
   const who = mine ? (profile||{}) : (dmFriend||{});
   const name = mine ? (profile?.display_name||profile?.username||'Du') : dmName(dmFriend);
   const avUrl = who.avatar_url;
   const av=avUrl?`style="background-image:url('${safeCssUrl(avUrl)}')"`:"";
   const initial=esc((name||"P")[0]||"P").toUpperCase();
   const body=msgBody(m.content,m.deleted);
-  const edited=m.edited_at && !m.deleted ? `<span class="muted" style="font-size:11px">(bearbeitet)</span>` : '';
-  return `<div class="chat-msg ${mine?'mine':''}" data-kind="dm" data-mid="${m.id}" data-mine="${mine?1:0}" data-deleted="${m.deleted?1:0}" data-content="${escAttr(m.content||'')}">${hoverBar('dm',m.id,mine,!!m.deleted,m.content||'')}<div class="msg-avatar" ${av}>${avUrl?"":initial}</div><div class="msg-body"><div class="meta"><b>${esc(name)}</b><span>${new Date(m.created_at).toLocaleString("de-DE")} ${edited}</span></div><div class="msg-text">${body}</div>${renderReacts(m.dm_reactions,m.id,'dm')}</div></div>`;
+  const edited=m.edited_at && !m.deleted ? ` <span class="msg-edited">(bearbeitet)</span>` : '';
+  const ts=new Date(m.created_at).getTime();
+  const fullTime=discordTime(m.created_at);
+  const shortTime=discordClock(m.created_at);
+  const gutter = grouped
+    ? `<div class="msg-gutter" aria-hidden="true"><span class="msg-time-hover" title="${esc(fullTime)}">${esc(shortTime)}</span></div>`
+    : `<div class="msg-avatar" ${av}>${avUrl?"":initial}</div>`;
+  const meta = grouped ? '' : `<div class="meta"><b>${esc(name)}</b><span class="msg-ts" title="${esc(fullTime)}">${esc(fullTime)}</span>${edited}</div>`;
+  const editedInline = grouped && edited ? `<span class="msg-edited">(bearbeitet)</span>` : '';
+  return `<div class="chat-msg dm-msg${grouped?' grouped':''}" data-kind="dm" data-mid="${m.id}" data-ts="${ts}" data-author="${escAttr(m.sender_id||'')}" data-mine="${mine?1:0}" data-deleted="${m.deleted?1:0}" data-content="${escAttr(m.content||'')}">${hoverBar('dm',m.id,mine,!!m.deleted,m.content||'')}${gutter}<div class="msg-body">${meta}<div class="msg-text">${body}${editedInline}</div>${renderReacts(m.dm_reactions,m.id,'dm')}</div></div>`;
 }
 async function loadDm(friend){
   if(!sbReady()||!currentUser||!friend) return;
@@ -1024,7 +1074,18 @@ async function loadDm(friend){
   const {data,error}=await sb.from('dm_messages').select('id,sender_id,receiver_id,content,created_at,edited_at,deleted,dm_reactions(emoji,user_id)').or(`and(sender_id.eq.${currentUser.id},receiver_id.eq.${friend.id}),and(sender_id.eq.${friend.id},receiver_id.eq.${currentUser.id})`).order('created_at',{ascending:true}).limit(100);
   const box=$("dmLog");
   if(error){ box.innerHTML=`<p class="muted">${esc(error.message)}</p>`; return; }
-  box.innerHTML=(data||[]).map(renderDmMsg).join('') || '<p class="muted">Noch keine DMs. Sag hallo!</p>';
+  const list=data||[];
+  let out='', prev=null, lastDay=null;
+  for(const m of list){
+    const ts=new Date(m.created_at).getTime();
+    const day=new Date(ts).toDateString();
+    if(day!==lastDay){ out+=`<div class="date-sep"><span>${esc(discordDateSep(ts))}</span></div>`; lastDay=day; prev=null; }
+    const item={ts, _authorKey:'u:'+m.sender_id};
+    const grouped=shouldGroup(prev,item);
+    out+=renderDmMsg(m,{grouped});
+    prev=item;
+  }
+  box.innerHTML=out || '<p class="muted">Noch keine DMs. Sag hallo!</p>';
   bindMsgActions(box,'dm'); box.scrollTop=box.scrollHeight;
 }
 async function sendDm(){
