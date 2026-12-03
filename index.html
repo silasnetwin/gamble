@@ -18,7 +18,7 @@
 <meta name="twitter:image" content="og-image.svg">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="favicon.svg">
-<link rel="stylesheet" href="style.css?v=18">
+<link rel="stylesheet" href="style.css?v=19">
 </head>
 <body data-astryx-theme="neutral" class="design-new" style="overflow:hidden">
 <div id="authGate" class="auth-gate show">
@@ -143,6 +143,19 @@
  <div class="panel-head"><h3>Profil</h3><button onclick="dlgUser.close()">Schließen</button></div>
  <div class="panel-body" id="userViewBox">Lade...</div>
 </dialog>
+<div id="callOverlay" class="call-overlay" style="display:none" aria-live="polite">
+ <div class="call-card">
+  <div class="call-avatar" id="callAvatar"></div>
+  <div class="call-name" id="callName">Anruf</div>
+  <div class="call-status" id="callStatus">Verbindet...</div>
+  <div class="call-actions" id="callActions"></div>
+ </div>
+</div>
+<div id="callBar" class="call-bar" style="display:none">
+ <div class="call-bar-info"><span class="call-bar-dot"></span><span id="callBarName">Anruf</span><span id="callBarTime">00:00</span></div>
+ <div class="call-bar-actions"><button id="callMuteBtn" type="button">Stumm</button><button id="callHangupBtn" type="button" class="call-hangup">Auflegen</button></div>
+</div>
+<audio id="callRemoteAudio" autoplay playsinline></audio>
 <div class="con" id="con" aria-hidden="true" inert>
  <div class="head">
   <div>
@@ -188,6 +201,6 @@
 <dialog id="uiModal" class="ui-modal"><div class="ui-modal-card"><div id="uiModalMsg" class="ui-modal-msg"></div><div class="ui-modal-actions"><button id="uiModalCancel" type="button">Abbrechen</button><button id="uiModalOk" type="button">OK</button></div></div></dialog>
 <dialog id="imgViewer" class="img-viewer"><img id="imgViewerImg" alt="Bild" draggable="false"></dialog>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="script.js?v=18" defer></script>
+<script src="script.js?v=19" defer></script>
 </body>
 </html>

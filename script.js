@@ -541,10 +541,12 @@ async function openPublicProfile(username){
   if(!sbReady()){ $("dlgUser").showModal(); return; }
   $("dlgUser").showModal();
   const box=$("userViewBox"); box.innerHTML='<p class="muted">Lade...</p>';
-  const {data,error}=await sb.from("profiles").select("username,display_name,bio,avatar_url,banner_url,name_effect,level,xp,balance,invested,revenue,best_win,spins,playtime_ms,is_public,show_balance,show_stats").eq("username",username.toLowerCase()).maybeSingle();
+  const {data,error}=await sb.from("profiles").select("id,username,display_name,bio,avatar_url,banner_url,name_effect,level,xp,balance,invested,revenue,best_win,spins,playtime_ms,is_public,show_balance,show_stats").eq("username",username.toLowerCase()).maybeSingle();
   if(error||!data){ box.innerHTML='<p class="muted">Profil nicht gefunden.</p>'; return; }
   if(!data.is_public && data.username!==profile?.username){ box.innerHTML='<p class="muted">Dieses Profil ist privat.</p>'; return; }
   const fxClass=nameFxClass(data.name_effect||'none');
+  const isMe = currentUser && data.id===currentUser.id;
+  const canCall = !isMe && !!currentUser && !!data.id;
   box.innerHTML = `
     <div class="profile-card">
       <div class="profile-banner" style="${data.banner_url?`background-image:url('${safeCssUrl(data.banner_url)}')`:''}"></div>
@@ -554,12 +556,17 @@ async function openPublicProfile(username){
         <div class="profile-sub">@${esc(data.username||'player')} · ${esc(levelTitle(data.level||1))} · Level ${data.level||1}</div>
         ${data.bio?`<div class="profile-bio">${esc(data.bio)}</div>`:''}
         <div class="badge-line"><span class="pill">XP ${fmtNum(data.xp||0)}</span><span class="pill">${data.is_public?'Öffentlich':'Privat'}</span></div>
+        ${canCall?`<div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"><button id="profileCallBtn" type="button">📞 Anrufen</button><button id="profileDmBtn" type="button">💬 Nachricht</button></div>`:''}
         ${(data.show_stats||data.show_balance)?`<div class="stat-grid">
           ${data.show_balance?`<div class="stat-box"><small>Guthaben</small><b>${fmtNum(data.balance||0)}</b></div>`:''}
           ${data.show_stats?`<div class="stat-box"><small>Investiert</small><b>${fmtNum(data.invested||0)}</b></div><div class="stat-box"><small>Umsatz/Gewinne</small><b>${fmtNum(data.revenue||0)}</b></div><div class="stat-box"><small>Best Win</small><b>${fmtNum(data.best_win||0)}</b></div><div class="stat-box"><small>Spins</small><b>${fmtNum(data.spins||0)}</b></div><div class="stat-box"><small>Spielzeit</small><b>${fmtPlay(data.playtime_ms||0)}</b></div>`:''}
         </div>`:''}
       </div>
     </div>`;
+  if(canCall){
+    $('profileCallBtn')?.addEventListener('click', ()=>startCall({id:data.id, username:data.username, display_name:data.display_name, avatar_url:data.avatar_url}));
+    $('profileDmBtn')?.addEventListener('click', async ()=>{ $('dlgUser').close(); openChatDialog(true); chatTab('dm'); const friend={id:data.id, username:data.username, display_name:data.display_name, avatar_url:data.avatar_url, name_effect:data.name_effect}; dmFriend=friend; renderDmFriends(); loadDm(friend); });
+  }
 }
 
 async function loadBoard(){ if(!sbReady()) return; const box=$("boardBox"); box.innerHTML="Lade...";
@@ -1011,7 +1018,8 @@ function renderDmMsg(m){
 async function loadDm(friend){
   if(!sbReady()||!currentUser||!friend) return;
   dmFriend=friend;
-  $("dmHead").innerHTML=`DM mit <b class="${nameFxClass(friend.name_effect)}">${esc(dmName(friend))}</b> <span class="muted">@${esc(friend.username||'')}</span>`;
+  $("dmHead").innerHTML=`<div style="display:flex;align-items:center;gap:8px;width:100%"><div style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">DM mit <b class="${nameFxClass(friend.name_effect)}">${esc(dmName(friend))}</b> <span class="muted">@${esc(friend.username||'')}</span></div><button id="dmCallBtn" class="dm-call-btn" type="button" title="Anrufen" aria-label="Anrufen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 3.69 12.8a19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 2.6 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L6.91 9.91a16 16 0 0 0 6.18 6.18l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 21 17l1 0z"/></svg></button></div>`;
+  setTimeout(()=>{ const b=$("dmCallBtn"); if(b) b.onclick=()=>startCall(friend); },0);
   const {data,error}=await sb.from('dm_messages').select('id,sender_id,receiver_id,content,created_at,edited_at,deleted,dm_reactions(emoji,user_id)').or(`and(sender_id.eq.${currentUser.id},receiver_id.eq.${friend.id}),and(sender_id.eq.${friend.id},receiver_id.eq.${currentUser.id})`).order('created_at',{ascending:true}).limit(100);
   const box=$("dmLog");
   if(error){ box.innerHTML=`<p class="muted">${esc(error.message)}</p>`; return; }
@@ -1041,9 +1049,199 @@ function subscribeDm(){
 }
 
 const _refreshAuthOrig = refreshAuth;
-refreshAuth = async function(){ await _refreshAuthOrig(); if(currentUser){ subscribeDm(); loadFriends(); } };
-setTimeout(()=>{ if(currentUser){ subscribeDm(); loadFriends(); } }, 1200);
+refreshAuth = async function(){ await _refreshAuthOrig(); if(currentUser){ subscribeDm(); loadFriends(); subscribeCallInbox(); } else { unsubscribeCallInbox(); } };
+setTimeout(()=>{ if(currentUser){ subscribeDm(); loadFriends(); subscribeCallInbox(); } }, 1200);
 
+
+// ---- Calls (WebRTC audio via Supabase Realtime signaling) ----
+let callInbox=null, callPeerChannel=null, callPc=null, callLocalStream=null, callRemoteStream=null;
+let callState='idle'; // idle|calling|ringing|active
+let callPeer=null; // {id, username, display_name, avatar_url}
+let callDir=null; // 'out'|'in'
+let callStartAt=0, callTimerIv=null, callRingTimeout=null, callMuted=false;
+let callIceBuffer=[];
+const CALL_STUN=[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']}];
+
+function callDisplayName(p){ return p?.display_name || p?.username || 'Player'; }
+function callSetUI(){
+  const ov=$('callOverlay'), bar=$('callBar');
+  const inOverlay = callState==='calling' || callState==='ringing';
+  if(ov){ ov.classList.toggle('show', inOverlay); ov.style.display=inOverlay?'flex':'none'; }
+  if(bar){ const show = callState==='active'; bar.classList.toggle('show', show); bar.style.display=show?'flex':'none'; }
+  const name = callDisplayName(callPeer);
+  if($('callName')) $('callName').textContent = name;
+  if($('callBarName')) $('callBarName').textContent = name;
+  if($('callStatus')) $('callStatus').textContent = callState==='calling' ? 'Ruft an…' : callState==='ringing' ? 'Eingehender Anruf…' : callState==='active' ? 'Verbunden' : '';
+  const av=$('callAvatar');
+  if(av){
+    const url=callPeer?.avatar_url||'';
+    av.style.backgroundImage = url ? `url('${safeCssUrl(url)}')` : '';
+    av.textContent = url ? '' : esc((name[0]||'P').toUpperCase());
+  }
+  const actions=$('callActions');
+  if(actions){
+    if(callState==='calling') actions.innerHTML=`<button type="button" class="call-btn-decline" id="callCancelBtn">Abbrechen</button>`;
+    else if(callState==='ringing') actions.innerHTML=`<button type="button" class="call-btn-accept" id="callAcceptBtn">Annehmen</button><button type="button" class="call-btn-decline" id="callDeclineBtn">Ablehnen</button>`;
+    else actions.innerHTML='';
+    $('callCancelBtn')?.addEventListener('click', ()=>hangupCall('cancelled'));
+    $('callAcceptBtn')?.addEventListener('click', acceptCall);
+    $('callDeclineBtn')?.addEventListener('click', ()=>hangupCall('declined'));
+  }
+  const muteBtn=$('callMuteBtn');
+  if(muteBtn){ muteBtn.textContent = callMuted ? 'Stumm aus' : 'Stumm'; muteBtn.classList.toggle('on', callMuted); }
+}
+function callFmtTime(ms){ const s=Math.max(0,Math.floor(ms/1000)); return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0'); }
+function startCallTimer(){ stopCallTimer(); callStartAt=Date.now(); const tick=()=>{ const el=$('callBarTime'); if(el) el.textContent=callFmtTime(Date.now()-callStartAt); }; tick(); callTimerIv=setInterval(tick,1000); }
+function stopCallTimer(){ if(callTimerIv){ clearInterval(callTimerIv); callTimerIv=null; } const el=$('callBarTime'); if(el) el.textContent='00:00'; }
+function stopRingTimeout(){ if(callRingTimeout){ clearTimeout(callRingTimeout); callRingTimeout=null; } }
+async function ensureCallPeerChannel(peerId){
+  if(callPeerChannel && callPeerChannel._callPeerId===peerId) return callPeerChannel;
+  if(callPeerChannel){ try{ await sb.removeChannel(callPeerChannel); }catch(e){} callPeerChannel=null; }
+  const ch = sb.channel('calls:'+peerId);
+  ch._callPeerId=peerId;
+  await new Promise((resolve)=>{
+    let done=false;
+    ch.subscribe((status)=>{ if(done) return; if(status==='SUBSCRIBED'||status==='CHANNEL_ERROR'||status==='TIMED_OUT'||status==='CLOSED'){ done=true; resolve(status); } });
+    setTimeout(()=>{ if(!done){ done=true; resolve('TIMEOUT'); } }, 5000);
+  });
+  callPeerChannel=ch;
+  return ch;
+}
+async function sendCallSignal(peerId, event, payload){
+  if(!sbReady()||!currentUser) return false;
+  try{
+    const ch = await ensureCallPeerChannel(peerId);
+    await ch.send({type:'broadcast', event, payload:{...payload, from: currentUser.id, fromName: profile?.display_name||profile?.username||'Player', fromAvatar: profile?.avatar_url||''}});
+    return true;
+  }catch(e){ console.error('call signal failed', e); return false; }
+}
+function cleanupCall(sendHangup=false, reason=''){
+  stopRingTimeout(); stopCallTimer();
+  try{ callPc?.close(); }catch(e){}
+  callPc=null;
+  try{ callLocalStream?.getTracks()?.forEach(t=>t.stop()); }catch(e){}
+  callLocalStream=null;
+  callRemoteStream=null;
+  const ra=$('callRemoteAudio'); if(ra){ try{ ra.srcObject=null; }catch(e){} }
+  if(sendHangup && callPeer?.id){
+    const ev = (reason==='declined' || reason==='cancelled' || reason==='busy') ? reason : 'hangup';
+    sendCallSignal(callPeer.id, ev, {reason});
+  }
+  if(callPeerChannel){ const ch=callPeerChannel; callPeerChannel=null; try{ sb.removeChannel(ch); }catch(e){} }
+  callState='idle'; callPeer=null; callDir=null; callMuted=false; callIceBuffer=[]; window._pendingCallOffer=null;
+  callSetUI();
+}
+function createPc(peerId){
+  const pc = new RTCPeerConnection({iceServers: CALL_STUN});
+  pc.onicecandidate = (e)=>{ if(e.candidate) sendCallSignal(peerId,'ice',{candidate:e.candidate.toJSON?e.candidate.toJSON():e.candidate}); };
+  pc.ontrack = (e)=>{ const ra=$('callRemoteAudio'); if(!ra) return; callRemoteStream=e.streams?.[0]||callRemoteStream||new MediaStream(); if(!e.streams?.[0]){ try{ callRemoteStream.addTrack(e.track); }catch(_){} } ra.srcObject=callRemoteStream; ra.play?.().catch(()=>{}); };
+  pc.onconnectionstatechange = ()=>{ if(['failed','closed'].includes(pc.connectionState) && callState!=='idle'){ cleanupCall(false); } };
+  return pc;
+}
+async function startCall(friend){
+  if(!sbReady()||!currentUser){ await uiAlert('Bitte zuerst einloggen.'); return; }
+  if(!friend?.id) return;
+  if(callState!=='idle'){ await uiAlert('Es läuft bereits ein Anruf.'); return; }
+  if(friend.id===currentUser.id) return;
+  callPeer={id:friend.id, username:friend.username, display_name:friend.display_name, avatar_url:friend.avatar_url};
+  callDir='out'; callState='calling'; callMuted=false; callSetUI();
+  try{
+    callLocalStream = await navigator.mediaDevices.getUserMedia({audio:true});
+  }catch(e){ cleanupCall(false); await uiAlert('Mikrofon-Zugriff fehlgeschlagen. Bitte Berechtigung erlauben.'); return; }
+  callPc = createPc(friend.id);
+  callLocalStream.getTracks().forEach(t=>callPc.addTrack(t, callLocalStream));
+  try{
+    const offer = await callPc.createOffer({offerToReceiveAudio:true});
+    await callPc.setLocalDescription(offer);
+    const ok = await sendCallSignal(friend.id,'offer',{sdp: offer.sdp, type: offer.type, fromName: profile?.display_name||profile?.username||'Player', fromAvatar: profile?.avatar_url||'', fromUsername: profile?.username||''});
+    if(!ok) throw new Error('Signal fehlgeschlagen');
+  }catch(e){ console.error(e); cleanupCall(false); await uiAlert('Anruf konnte nicht gestartet werden.'); return; }
+  stopRingTimeout();
+  callRingTimeout=setTimeout(()=>{ if(callState==='calling'){ hangupCall('timeout'); uiAlert('Keine Antwort.'); } }, 30000);
+}
+async function acceptCall(){
+  if(callState!=='ringing' || !callPeer?.id) return;
+  stopRingTimeout();
+  try{
+    callLocalStream = await navigator.mediaDevices.getUserMedia({audio:true});
+  }catch(e){ await uiAlert('Mikrofon-Zugriff fehlgeschlagen.'); hangupCall('mic-denied'); return; }
+  if(!callPc) callPc = createPc(callPeer.id);
+  callLocalStream.getTracks().forEach(t=>callPc.addTrack(t, callLocalStream));
+  try{
+    if(callPc.remoteDescription==null && window._pendingCallOffer && window._pendingCallOffer.from===callPeer.id){
+      await callPc.setRemoteDescription(new RTCSessionDescription(window._pendingCallOffer.sdp));
+      window._pendingCallOffer=null;
+    }
+    const answer = await callPc.createAnswer();
+    await callPc.setLocalDescription(answer);
+    await sendCallSignal(callPeer.id,'answer',{sdp: answer.sdp, type: answer.type});
+    for(const c of callIceBuffer.splice(0)){ try{ await callPc.addIceCandidate(new RTCIceCandidate(c)); }catch(e){} }
+    callState='active'; callSetUI(); startCallTimer();
+  }catch(e){ console.error(e); cleanupCall(true,'accept-failed'); await uiAlert('Anruf konnte nicht angenommen werden.'); }
+}
+async function hangupCall(reason='hangup'){
+  if(callState==='idle') return;
+  const peerId=callPeer?.id;
+  cleanupCall(true, reason);
+}
+async function handleCallSignal(event, payload){
+  const from = payload?.from;
+  if(!from || (currentUser && from===currentUser.id)) return;
+  if(event==='offer'){
+    if(callState!=='idle'){
+      // busy
+      await sendCallSignal(from,'busy',{});
+      return;
+    }
+    callPeer={id:from, username:payload.fromUsername||'', display_name:payload.fromName||'Anruf', avatar_url:payload.fromAvatar||''};
+    callDir='in'; callState='ringing'; callMuted=false;
+    window._pendingCallOffer={from, sdp:{type:payload.type, sdp:payload.sdp}};
+    callPc = createPc(from);
+    callSetUI();
+    stopRingTimeout();
+    callRingTimeout=setTimeout(()=>{ if(callState==='ringing'){ hangupCall('timeout'); } }, 35000);
+  } else if(event==='answer'){
+    if(callState!=='calling' || !callPc || from!==callPeer?.id) return;
+    try{
+      await callPc.setRemoteDescription(new RTCSessionDescription({type:payload.type, sdp:payload.sdp}));
+      for(const c of callIceBuffer.splice(0)){ try{ await callPc.addIceCandidate(new RTCIceCandidate(c)); }catch(e){} }
+      callState='active'; callSetUI(); startCallTimer(); stopRingTimeout();
+    }catch(e){ console.error(e); cleanupCall(true,'answer-failed'); }
+  } else if(event==='ice'){
+    if(from!==callPeer?.id || !payload?.candidate) return;
+    if(!callPc || !callPc.remoteDescription){ callIceBuffer.push(payload.candidate); return; }
+    try{ await callPc.addIceCandidate(new RTCIceCandidate(payload.candidate)); }catch(e){ console.warn('ICE add failed', e); }
+  } else if(event==='hangup' || event==='busy' || event==='declined' || event==='cancelled'){
+    if(from!==callPeer?.id && callState!=='idle') return;
+    if(event==='busy') await uiAlert('Nutzer ist gerade beschäftigt.');
+    if(event==='declined') { /* silent */ }
+    cleanupCall(false);
+  }
+}
+function subscribeCallInbox(){
+  if(!sb||!currentUser||callInbox) return;
+  callInbox = sb.channel('calls:'+currentUser.id)
+    .on('broadcast',{event:'offer'}, ({payload})=>handleCallSignal('offer',payload))
+    .on('broadcast',{event:'answer'}, ({payload})=>handleCallSignal('answer',payload))
+    .on('broadcast',{event:'ice'}, ({payload})=>handleCallSignal('ice',payload))
+    .on('broadcast',{event:'hangup'}, ({payload})=>handleCallSignal('hangup',payload))
+    .on('broadcast',{event:'busy'}, ({payload})=>handleCallSignal('busy',payload))
+    .on('broadcast',{event:'declined'}, ({payload})=>handleCallSignal('declined',payload))
+    .on('broadcast',{event:'cancelled'}, ({payload})=>handleCallSignal('cancelled',payload))
+    .subscribe();
+}
+function unsubscribeCallInbox(){
+  if(callInbox){ try{ sb.removeChannel(callInbox); }catch(e){} callInbox=null; }
+  if(callState!=='idle') cleanupCall(false);
+}
+$('callHangupBtn')?.addEventListener('click', ()=>hangupCall('hangup'));
+$('callMuteBtn')?.addEventListener('click', ()=>{
+  if(!callLocalStream) return;
+  callMuted=!callMuted;
+  callLocalStream.getAudioTracks().forEach(t=>t.enabled=!callMuted);
+  callSetUI();
+});
+window.startCall = startCall;
 
 // ---- Voice messages ----
 let mediaRec=null, voiceChunks=[], voiceStream=null, voiceTarget=null, voiceTimerIv=null, voiceStartAt=0, voiceBlob=null;
