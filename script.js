@@ -928,6 +928,8 @@ function chatTab(which){
   $("tabDm").classList.toggle('on',!g);
   $("tabGlobal").setAttribute('aria-selected', g?'true':'false');
   $("tabDm").setAttribute('aria-selected', !g?'true':'false');
+  const head=$('chatHeadTitle');
+  if(head) head.textContent = g ? '# global' : (dmFriend ? '@'+(dmFriend.username||dmName(dmFriend)) : 'Direktnachrichten');
   if(g){ const ids=[...document.querySelectorAll('#chatLog .chat-msg[data-mid]')].map(e=>Number(e.dataset.mid)).filter(Number.isFinite); markChatSeen(ids); }
   if(!g && sbReady()){ loadFriends(); if(dmFriend) loadDm(dmFriend); }
 }
@@ -1069,7 +1071,8 @@ function renderDmMsg(m, opts={}){
 async function loadDm(friend){
   if(!sbReady()||!currentUser||!friend) return;
   dmFriend=friend;
-  $("dmHead").innerHTML=`<div style="display:flex;align-items:center;gap:8px;width:100%"><div style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">DM mit <b class="${nameFxClass(friend.name_effect)}">${esc(dmName(friend))}</b> <span class="muted">@${esc(friend.username||'')}</span></div><button id="dmCallBtn" class="dm-call-btn" type="button" title="Anrufen" aria-label="Anrufen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 3.69 12.8a19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 2.6 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L6.91 9.91a16 16 0 0 0 6.18 6.18l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 21 17l1 0z"/></svg></button></div>`;
+  const _chatHead=$('chatHeadTitle'); if(_chatHead) _chatHead.textContent='@'+(friend.username||dmName(friend));
+  $("dmHead").innerHTML=`<div style="display:flex;align-items:center;gap:8px;width:100%"><div style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><span style="color:#949ba4;font-weight:600">@</span> <b class="${nameFxClass(friend.name_effect)}">${esc(dmName(friend))}</b> <span class="muted">${esc(friend.username?'@'+friend.username:'')}</span></div><button id="dmCallBtn" class="dm-call-btn" type="button" title="Sprachanruf starten" aria-label="Sprachanruf starten"><svg viewBox="0 0 24 24" fill="currentColor" width="20" height="20"><path d="M20.01 15.38c-1.23 0-2.42-.2-3.53-.56a.977.977 0 0 0-1.01.24l-1.57 1.97c-2.83-1.35-5.48-3.9-6.89-6.83l1.95-1.66c.27-.28.35-.67.24-1.02-.37-1.11-.56-2.3-.56-3.53 0-.54-.45-.99-.99-.99H4.19C3.65 3 3 3.24 3 3.99 3 13.28 10.73 21 20.01 21c.71 0 .99-.63.99-1.18v-3.45c0-.54-.45-.99-.99-.99z"/></svg></button></div>`;
   setTimeout(()=>{ const b=$("dmCallBtn"); if(b) b.onclick=()=>startCall(friend); },0);
   const {data,error}=await sb.from('dm_messages').select('id,sender_id,receiver_id,content,created_at,edited_at,deleted,dm_reactions(emoji,user_id)').or(`and(sender_id.eq.${currentUser.id},receiver_id.eq.${friend.id}),and(sender_id.eq.${friend.id},receiver_id.eq.${currentUser.id})`).order('created_at',{ascending:true}).limit(100);
   const box=$("dmLog");
