@@ -268,6 +268,7 @@ const CMDS=[
   {c:"login <passwort>",d:"Admin mit Passwort freischalten",run:async(a)=>{ const pw=(a[0]||"").trim(); if(pw && pw===ADMIN_PW){ admin=true; adminByPw=true; try{localStorage.setItem("gs_admin_pw","1")}catch(e){} clog("Admin freigeschaltet. Willkommen!","ok"); SND.success(); save(); ui(); conSync(); return; } if(currentUser){ await loadProfile(); if(profile?.is_admin){ admin=true; clog("Admin aktiv (DB-Rolle).","ok"); } else { clog(pw?"Falsches Passwort.":"Passwort fehlt. Nutzung: /login <passwort>","err"); } } else { clog(pw?"Falsches Passwort.":"Passwort fehlt. Nutzung: /login <passwort>","err"); } save(); ui(); conSync(); }},
   {c:"logout",d:"Admin-Modus deaktivieren",run:async()=>{ admin=false; adminByPw=false; try{localStorage.removeItem("gs_admin_pw")}catch(e){} if(currentUser) await loadProfile(); if(profile?.is_admin){ admin=true; } clog(admin?"Admin weiterhin aktiv (DB-Rolle).":"Admin deaktiviert.","warn"); save(); ui(); conSync(); }},
  {c:"give <n>",d:"Coins geben (5k, 2m, ...)",auth:1,run:(a)=>{const n=pnum(a[0]);if(n==null)return clog("Zahl fehlt. Beispiel: /give 50000","err");S.balance=Math.min(1e13,S.balance+n);clog(`+${fmt(n)} Coins → ${fmt(S.balance)}`,"ok");SND.coin()}},
+ {c:"grantcoins <n>",d:"Coins manuell gutschreiben (z.B. nach PayPal-Bestätigung)",auth:1,run:(a)=>{const n=pnum(a[0]);if(n==null)return clog("Zahl fehlt. Beispiel: /grantcoins 100000","err");S.balance=Math.min(1e13,S.balance+n);save();ui();clog(`+${fmt(n)} Coins manuell gutgeschrieben → ${fmt(S.balance)}`,"ok");SND.coin()}},
  {c:"take <n>",d:"Coins abziehen",auth:1,run:(a)=>{const n=pnum(a[0]);if(n==null)return clog("Zahl fehlt.","err");S.balance=Math.max(0,S.balance-n);clog(`-${fmt(n)} Coins → ${fmt(S.balance)}`,"ok")}},
  {c:"set <n>",d:"Kontostand setzen (auch negativ möglich)",auth:1,run:(a)=>{const n=pnum(a[0]);if(n==null)return clog("Zahl fehlt.","err");S.balance=Math.max(-1e13,Math.min(1e13,Math.floor(n)));clog("Kontostand = "+fmt(S.balance),"ok")}},
  {c:"god",d:"Unendlich Coins an/aus",auth:1,run:()=>{god=!god;clog("GOD-MODE "+(god?"AN":"AUS"),god?"ok":"warn")}},
@@ -392,26 +393,42 @@ function buyShopItem(id){
   renderShop(); renderProfile();
 }
 function equipShopTitle(val){ S.inv=S.inv||{}; S.inv.title = (S.inv.title===val)?null:val; save(); renderShop(); renderProfile(); }
+const SHOP_CONFIG = {
+  mode: 'free', // 'free' = kostenlos testen | 'external_link' = echter Payment-Link, keine Auto-Gutschrift
+  manualMessage: 'Nach bestätigter Zahlung werden Coins manuell gutgeschrieben.'
+};
 const SHOP_COIN_PACKS=[
-  {id:'coins_5k', name:'Kleines Coin-Paket', desc:'5.000 Coins zum Spielen.', coins:5000, icon:'🪙', tag:'Gratis'},
-  {id:'coins_25k', name:'Mittleres Coin-Paket', desc:'25.000 Coins für mehr Spins.', coins:25000, icon:'💰', tag:'Gratis'},
-  {id:'coins_100k', name:'Großes Coin-Paket', desc:'100.000 Coins - richtig zocken.', coins:100000, icon:'💵', tag:'Gratis'},
-  {id:'coins_500k', name:'Mega Coin-Paket', desc:'500.000 Coins für High Roller.', coins:500000, icon:'🏦', tag:'Gratis'},
-  {id:'coins_1m', name:'Whale-Paket', desc:'1.000.000 Coins. Nur Spaß mit Freunden!', coins:1000000, icon:'🐳', tag:'Gratis'},
+  {id:'coins_5k', name:'Kleines Coin-Paket', desc:'5.000 Coins zum Spielen.', coins:5000, icon:'🪙', tag:'5k', paymentLink:''},
+  {id:'coins_25k', name:'Mittleres Coin-Paket', desc:'25.000 Coins für mehr Spins.', coins:25000, icon:'💰', tag:'25k', paymentLink:''},
+  {id:'coins_100k', name:'Großes Coin-Paket', desc:'100.000 Coins - richtig zocken.', coins:100000, icon:'💵', tag:'100k', paymentLink:''},
+  {id:'coins_500k', name:'Mega Coin-Paket', desc:'500.000 Coins für High Roller.', coins:500000, icon:'🏦', tag:'500k', paymentLink:''},
+  {id:'coins_1m', name:'Whale-Paket', desc:'1.000.000 Coins. Nur Spaß mit Freunden!', coins:1000000, icon:'🐳', tag:'1M', paymentLink:''},
 ];
 function buyCoinPack(id){
   const pack=SHOP_COIN_PACKS.find(p=>p.id===id); if(!pack) return;
-  // Aktuell kostenlos zum Testen. Später hier PayPal/Checkout einbauen.
+  if(SHOP_CONFIG.mode === 'external_link'){
+    if(pack.paymentLink){
+      window.open(pack.paymentLink, '_blank', 'noopener');
+      uiAlert('Zahlungslink geöffnet.\n\n' + SHOP_CONFIG.manualMessage);
+    } else {
+      uiAlert('Für dieses Paket ist noch kein Zahlungslink hinterlegt.\n\n' + SHOP_CONFIG.manualMessage);
+    }
+    return;
+  }
+  // FREE TEST MODE: keine echte Zahlung, nur zum Testen/Spaß.
   S.balance = Math.min(1e13, (S.balance||0) + pack.coins);
   save(); ui(); renderShop(); SND.coin();
-  clog(`+${fmtNum(pack.coins)} Coins erhalten (${pack.name}, aktuell kostenlos/Test).`, 'ok');
+  clog(`+${fmtNum(pack.coins)} Coins erhalten (${pack.name}, kostenlos/Test).`, 'ok');
 }
 function renderShop(){
   const box=$("shopBox"); if(!box) return;
   const cats=[...new Set(SHOP_ITEMS.map(i=>i.cat))];
   const inv=S.inv||{effects:["none"],boosts:{xp:0,luck:0},title:null,cosmetics:[]};
   const boostInfo = `<div class="shop-boosts"><span class="pill">⚡ XP-Boost: ${inv.boosts?.xp||0} Spins</span><span class="pill">🍀 Glücks-Boost: ${inv.boosts?.luck||0} Spins</span></div>`;
-  const coinPacks = `<div class="shop-cat"><h4>Coins kaufen</h4><div class="muted" style="margin:-4px 0 12px;font-size:13px">Aktuell <b style="color:#86efac">kostenlos</b> zum Testen. Später optional PayPal/Checkout für Spaß mit Freunden.</div><div class="shop-grid">${SHOP_COIN_PACKS.map(p=>`<div class="shop-item coin-pack"><div class="shop-icon">${p.icon}</div><div class="shop-info"><div class="shop-name">${esc(p.name)} <span class="shop-tag-free">${esc(p.tag)}</span></div><div class="shop-desc">${esc(p.desc)}</div><div class="shop-meta">+${fmtNum(p.coins)} Coins</div></div><div class="shop-action"><button class="shop-buy" data-buy-pack="${escAttr(p.id)}">Kostenlos holen</button></div></div>`).join('')}</div></div>`;
+  const payNote = SHOP_CONFIG.mode==='external_link'
+    ? `<b style="color:#fbbf24">Echte Zahlungen</b>: Payment-Link öffnen, Coins werden nach Bestätigung manuell gutgeschrieben.`
+    : `<b style="color:#86efac">Kostenloser Testmodus</b>. Für echtes Geld: <code>SHOP_CONFIG.mode='external_link'</code> setzen und <code>paymentLink</code> pro Paket eintragen.`;
+  const coinPacks = `<div class="shop-cat"><h4>Coins kaufen</h4><div class="muted" style="margin:-4px 0 12px;font-size:13px">${payNote}</div><div class="shop-grid">${SHOP_COIN_PACKS.map(p=>{ const btnLabel = SHOP_CONFIG.mode==='external_link' ? (p.paymentLink?'Bezahlen':'Link fehlt') : 'Kostenlos holen'; const disabled = SHOP_CONFIG.mode==='external_link' && !p.paymentLink; return `<div class="shop-item coin-pack"><div class="shop-icon">${p.icon}</div><div class="shop-info"><div class="shop-name">${esc(p.name)} <span class="shop-tag-free">${esc(SHOP_CONFIG.mode==='external_link'?'PayPal/Link':'Gratis')}</span></div><div class="shop-desc">${esc(p.desc)}</div><div class="shop-meta">+${fmtNum(p.coins)} Coins</div></div><div class="shop-action"><button class="shop-buy" data-buy-pack="${escAttr(p.id)}" ${disabled?'disabled':''}>${btnLabel}</button></div></div>`; }).join('')}</div></div>`;
   box.innerHTML = `<div class="shop-top"><div><div class="muted">Dein Guthaben</div><div class="shop-bal">${fmtNum(S.balance)} <small>Coins</small></div></div><div class="muted" style="text-align:right">Käufe werden lokal gespeichert.<br>Boosts wirken beim Spielen.</div></div>${boostInfo}${coinPacks}` +
     cats.map(cat=>{
       const items=SHOP_ITEMS.filter(i=>i.cat===cat);
@@ -432,7 +449,6 @@ function renderShop(){
   box.querySelectorAll('[data-buy-pack]').forEach(b=>b.onclick=()=>buyCoinPack(b.dataset.buyPack));
   box.querySelectorAll('[data-equip-title]').forEach(b=>b.onclick=()=>equipShopTitle(b.dataset.equipTitle));
 }
-
 
 const SUPABASE_URL = "https://olxmyeqtxurdecfauywm.supabase.co"; // z.B. https://xyzcompany.supabase.co
 const SUPABASE_ANON_KEY = "sb_publishable_uOZ5PtMD_Ae2qOngpdjwsA_9O1iUoNY"; // Public anon key (OK im Frontend mit RLS)
