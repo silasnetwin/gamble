@@ -1250,8 +1250,10 @@ table{width:100%;border-collapse:collapse}td,th{padding:8px 6px;text-align:left;
 .con .prompt{color:#e8b923;font-weight:700;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
 .con input{flex:1;background:transparent;border:0;color:#fff;font:13px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;padding:11px 0;outline:0;min-width:0}
 .con .actions{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
-.con .actions button{font:12px/1.2 var(--font-family-body,system-ui,sans-serif);padding:9px 10px;min-height:36px;border-radius:10px;border:1px solid #30303a;background:#1c1c22;color:#f4f4f5;justify-content:center}
-.con .actions button:hover:not(:disabled){background:#24242c;border-color:#3f3f4a}
+.con .actions button,.con .row button{font:12px/1.2 var(--font-family-body,system-ui,sans-serif);padding:9px 10px;min-height:36px;border-radius:10px;border:1px solid #30303a;background:#1c1c22;color:#f4f4f5;justify-content:center;white-space:nowrap}
+.con .actions button:hover:not(:disabled),.con .row button:hover:not(:disabled){background:#24242c;border-color:#3f3f4a}
+.con .row button#bAdminUnlock{background:#e8b923;color:#111;border-color:#e8b923;font-weight:700}
+.con .row button#bAdminUnlock:hover:not(:disabled){background:#f1c93a}
 .con .close{font:12px var(--font-family-body,system-ui,sans-serif);padding:8px 12px;min-height:34px;border-radius:10px;background:#1c1c22;border:1px solid #30303a}
 .hint{color:var(--color-text-secondary,#a1a1aa);font-size:12px;text-align:center}
 /* --- Extra UI --- */

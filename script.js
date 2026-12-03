@@ -55,6 +55,9 @@ function achieve(id,name,cond=true){if(!cond||S.ach[id])return;S.ach[id]={name,a
 function dailyBonus(){const today=new Date().toDateString();if(S.daily===today){clog("Tagesbonus wurde heute schon geholt.","warn");return false}S.daily=today;const bonus=1000+S.level*250;S.balance=Math.min(1e13,S.balance+bonus);addXP(25);achieve("daily","Tagesbonus geholt");clog(`Tagesbonus: +${fmt(bonus)} Coins`,"ok");SND.coin();save();ui();return true}
 function pushHist(total,m){S.hist.unshift({t:Date.now(),total,m,bet:bet()});if(S.hist.length>8)S.hist.length=8}
 let busy=false,auto=false,turbo=false,god=false,force=null,luck=0,inFs=false,fsLeft=0,fsTotal=0,admin=false,muted=!S.settings.sound,skip=false,lastWin=0,lastRound=null,_spinLockHeld=false;
+const ADMIN_PW="golden";
+let adminByPw = localStorage.getItem("gs_admin_pw")==="1";
+if(adminByPw) admin=true;
 const bet=()=>BETS[Math.max(0,Math.min(BETS.length-1,S.bet_i))];
 // ---- Sound ----
 let ac,noiseBuf;
@@ -138,7 +141,7 @@ function ui(){$("bet").textContent=fmt(bet());$("fsl").textContent=inFs?"Freispi
  $("bAuto").classList.toggle("on",auto);$("bTurbo").classList.toggle("on",turbo);$("bSpin").textContent=busy?"STOPP":"SPIN";["bm","bp","bMax"].forEach(i=>$(i).disabled=busy||inFs);
  const need=xpNeed(S.level);$("lvlLbl").textContent="Level "+S.level;$("xpTxt").textContent=fmt(S.xp)+" / "+fmt(need)+" XP";$("xpFill").style.width=Math.min(100,100*S.xp/need)+"%";
  const claimed=S.daily===new Date().toDateString();$("bBonus").textContent=claimed?"Bonus \u2713":"Bonus";$("bBonus").disabled=claimed;
-  const _bcon=$("bCon"); if(_bcon){_bcon.classList.toggle("on",admin||god);_bcon.textContent=god?"Admin \u26a1":admin?"Admin":"Admin";} if(typeof conSync==="function")conSync()}
+  const _ba=$("bAdmin"); if(_ba){_ba.classList.toggle("on",admin||god);_ba.textContent=god?"Admin ⚡":admin?"Admin":"Admin";} if(typeof conSync==="function")conSync()}
 function countUp(el,to,ms){return new Promise(res=>{const t0=performance.now();const f=now=>{const p=skip?1:Math.min(1,(now-t0)/ms);const e=1-Math.pow(1-p,3);el.textContent=fmt(to*e);if(p<1)requestAnimationFrame(f);else{el.textContent=fmt(to);res()}};requestAnimationFrame(f)})}
 const FX={c:null,x:null,p:[],r:0,run:false,coinsOnly:false,bigRain:false,rainRate:0,last:0,scale:1,
  resize(){if(!this.c)return;const dpr=Math.min(2,devicePixelRatio||1);this.c.width=this.c.clientWidth*dpr;this.c.height=this.c.clientHeight*dpr;this.x=this.c.getContext("2d");this.x.setTransform(dpr,0,0,dpr,0,0)},
@@ -181,7 +184,7 @@ async function spin(){if(!currentUser){updateGate();return}if(busy){skip=true;re
  const lockName='gs-spin-'+(currentUser.id||'anon');
  const run=async()=>{
  const free=inFs&&fsLeft>0;let b=bet();
- if(free){fsLeft--}else{if(!god&&S.balance<b){const ok=BETS.map((x,i)=>x<=S.balance?i:-1).filter(i=>i>=0);if(!ok.length){say("Nicht genug Coins! F1 = Admin-Konsole");SND.err();auto=false;ui();return}S.bet_i=ok[ok.length-1];b=bet();say("Einsatz auf "+fmt(b)+" gesenkt")}
+ if(free){fsLeft--}else{if(!god&&S.balance<b){const ok=BETS.map((x,i)=>x<=S.balance?i:-1).filter(i=>i>=0);if(!ok.length){say("Nicht genug Coins! Öffne das Admin-Panel über das Menü.");SND.err();auto=false;ui();return}S.bet_i=ok[ok.length-1];b=bet();say("Einsatz auf "+fmt(b)+" gesenkt")}
   if(!god)S.balance-=b;S.stats.spins++;S.stats.wagered+=b;addXP(5+Math.floor(b/500));achieve("s10","10 Spins gespielt",S.stats.spins>=10);achieve("s100","100 Spins gespielt",S.stats.spins>=100)}
  busy=true;skip=false;mark(null,[]);lastWin=0;const g=makeGrid(),res=evaluate(g,b,free?FSM:1);lastRound={grid:g.map(c=>c.slice()),wins:res.wins,scatter:res.scatter,total:res.total,bet:b,mult:b?res.total/b:0,ts:Date.now()};ui();SND.start();say(free?"Freispiel\u2026":"");
  const k=turbo?.45:1;await Promise.all(g.map((col,c)=>sleep(c*(turbo?90:260)).then(()=>spinReel(c,col,0,(900+c*260)*k*(skip?.4:1)))));
@@ -217,14 +220,16 @@ function conSync(){const set=(id,on,cls="on",txt)=>{const e=$(id);e.classList.to
  set("abGod",god);$("abGod").textContent=god?"GOD AN":"GOD";
  const f=force?NAME[force]||force.toUpperCase():"";set("abForce",!!force,"warn","FORCE"+(f?": "+f:""));
  set("abLuck",luck>0,"warn","LUCK: "+luck+"%");
-}
+
+  const ls=$("adminLockSection"); if(ls) ls.style.display=admin?"none":"";
+ }
 clog("GOLDEN SPIN Admin-Konsole bereit. /help für Befehle, Tab für Autocomplete.","ok");
-if(!admin)clog("Gesperrt. Admin-Zugriff nur für Konten mit is_admin-Rolle (DB).","warn");
+if(!admin)clog("Gesperrt. Freischalten mit: /login <passwort>","warn");
 function pnum(s){s=String(s).toLowerCase().replace(/[_,]/g,"");let m=1;const x={k:1e3,m:1e6,b:1e9,t:1e12}[s.slice(-1)];if(x){m=x;s=s.slice(0,-1)}if(/^\d{1,3}(\.\d{3})+$/.test(s))s=s.replace(/\./g,"");const v=parseFloat(s)*m;return isFinite(v)?Math.floor(v):null}
 const CMDS=[
- {c:"help [cmd]",d:"Hilfe anzeigen",run:(a)=>{if(a[0]){const h=CMDS.find(x=>x.c.split(/[\s\[]/)[0]===a[0].replace(/^\//,""));return clog(h?`${h.c} – ${h.d}`:"Kein Befehl: "+a[0],h?"info":"err")}clog("Befehle:","info");CMDS.forEach(x=>clog(`  /${x.c.padEnd(18)} ${x.d}`,"info"));clog("Shortcuts: F1/^/` Konsole · Esc schließen · Tab Autocomplete · ↑↓ Verlauf · Strg+L Clear","info")}},
- {c:"login",d:"Admin-Status vom Konto prüfen",run:async()=>{ if(!currentUser){ clog("Bitte zuerst einloggen.","err"); return; } await loadProfile(); admin=!!profile?.is_admin; clog(admin?"Admin aktiv (DB-Rolle).":"Kein Admin-Zugriff für dieses Konto.", admin?"ok":"warn"); }},
- {c:"logout",d:"Admin-Status neu prüfen",run:async()=>{ if(currentUser) await loadProfile(); else admin=false; clog(admin?"Admin weiterhin aktiv (DB-Rolle).":"Admin nicht aktiv.","warn"); }},
+ {c:"help [cmd]",d:"Hilfe anzeigen",run:(a)=>{if(a[0]){const h=CMDS.find(x=>x.c.split(/[\s\[]/)[0]===a[0].replace(/^\//,""));return clog(h?`${h.c} – ${h.d}`:"Kein Befehl: "+a[0],h?"info":"err")}clog("Befehle:","info");CMDS.forEach(x=>clog(`  /${x.c.padEnd(18)} ${x.d}`,"info"));clog("Tipp: Admin-Panel jederzeit über Menü/Admin-Button öffnen (auch am Handy). Shortcuts: F1/^/` Konsole · Esc schließen · Tab Autocomplete · ↑↓ Verlauf · Strg+L Clear","info")}},
+  {c:"login <passwort>",d:"Admin mit Passwort freischalten",run:async(a)=>{ const pw=(a[0]||"").trim(); if(pw && pw===ADMIN_PW){ admin=true; adminByPw=true; try{localStorage.setItem("gs_admin_pw","1")}catch(e){} clog("Admin freigeschaltet. Willkommen!","ok"); SND.success(); save(); ui(); conSync(); return; } if(currentUser){ await loadProfile(); if(profile?.is_admin){ admin=true; clog("Admin aktiv (DB-Rolle).","ok"); } else { clog(pw?"Falsches Passwort.":"Passwort fehlt. Nutzung: /login <passwort>","err"); } } else { clog(pw?"Falsches Passwort.":"Passwort fehlt. Nutzung: /login <passwort>","err"); } save(); ui(); conSync(); }},
+  {c:"logout",d:"Admin-Modus deaktivieren",run:async()=>{ admin=false; adminByPw=false; try{localStorage.removeItem("gs_admin_pw")}catch(e){} if(currentUser) await loadProfile(); if(profile?.is_admin){ admin=true; } clog(admin?"Admin weiterhin aktiv (DB-Rolle).":"Admin deaktiviert.","warn"); save(); ui(); conSync(); }},
  {c:"give <n>",d:"Coins geben (5k, 2m, ...)",auth:1,run:(a)=>{const n=pnum(a[0]);if(n==null)return clog("Zahl fehlt. Beispiel: /give 50000","err");S.balance=Math.min(1e13,S.balance+n);clog(`+${fmt(n)} Coins → ${fmt(S.balance)}`,"ok");SND.coin()}},
  {c:"take <n>",d:"Coins abziehen",auth:1,run:(a)=>{const n=pnum(a[0]);if(n==null)return clog("Zahl fehlt.","err");S.balance=Math.max(0,S.balance-n);clog(`-${fmt(n)} Coins → ${fmt(S.balance)}`,"ok")}},
  {c:"set <n>",d:"Kontostand setzen (auch negativ möglich)",auth:1,run:(a)=>{const n=pnum(a[0]);if(n==null)return clog("Zahl fehlt.","err");S.balance=Math.max(-1e13,Math.min(1e13,Math.floor(n)));clog("Kontostand = "+fmt(S.balance),"ok")}},
@@ -252,14 +257,16 @@ function lineArg(){const m=cin._lastLine||"";return m.replace(/^\S+\s+/,"").trim
 async function run(line){cin._lastLine=line;const p=line.replace(/^\//,"").trim().split(/\s+/),cmd=p[0].toLowerCase(),a=p.slice(1);
  const c=CMDS.find(x=>x.c.split(/[\s\[]/)[0]===cmd)||(["add","coins"].includes(cmd)&&CMDS.find(x=>x.c.startsWith("give")));
  if(!c){clog("Unbekannt: /"+cmd+" – /help","err");return}
- if(c.auth&&!admin){clog("Gesperrt – zuerst /login <passwort>","err");return}
+ if(c.auth&&!admin){clog("Gesperrt – zuerst /login <passwort> eingeben.","err");return}
  await c.run(a);save();ui();conSync()}
 function complete(v){const p=v.replace(/^\//,"");const parts=p.split(/\s+/);if(parts.length<=1){const m=CMDS.map(x=>"/"+x.c.split(/[\s\[]/)[0]).filter(x=>x.startsWith("/"+parts[0].toLowerCase()));return m.length===1?m[0]+" ":v}
  const cmd=parts[0].toLowerCase();if(["force"].includes(cmd)){const s=parts[1]||"";const m=SYMS.filter(x=>x.startsWith(s.toLowerCase()));if(m.length===1)return "/"+cmd+" "+m[0]+" "}
  return v}
 function toggleCon(o){conOpen=o===undefined?!conOpen:o;con.classList.toggle("open",conOpen);con.setAttribute("aria-hidden",conOpen?"false":"true");con.toggleAttribute("inert",!conOpen);if(conOpen){conSync();setTimeout(()=>cin.focus(),50)}else cin.blur()}
-const _bc=$("bCon"); if(_bc) _bc.onclick=()=>toggleCon();
+const _bAdmin=$("bAdmin"); if(_bAdmin) _bAdmin.onclick=()=>{toggleCon(); if(!admin) setTimeout(()=>{try{cin.focus()}catch(e){}},120);};
 $("bConClose").onclick=()=>toggleCon(false);
+const _bAU=$("bAdminUnlock"); if(_bAU) _bAU.onclick=()=>{ const pw=$("adminPw")?.value?.trim()||""; if(!pw) return; run("/login "+pw); const i=$("adminPw"); if(i) i.value=""; };
+const _aPw=$("adminPw"); if(_aPw) _aPw.addEventListener("keydown",e=>{ if(e.key==="Enter"){ e.preventDefault(); $("bAdminUnlock")?.click(); } });
 document.querySelectorAll("#conActions [data-cmd]").forEach(b=>b.onclick=()=>{const c=b.dataset.cmd;clog("> "+c,"cmd");run(c);cin.focus()});
 
 cin.addEventListener("keydown",e=>{e.stopPropagation();
@@ -280,8 +287,10 @@ ui();
 // ---- Settings ----
 function renderSettings(){const b=$("settingsBox");if(!b)return;const s=S.settings;const row=(k,label,desc)=>`<div class="setting-row"><div><label>${label}</label><small>${desc}</small></div><label class="switch"><input type="checkbox" data-set="${k}" ${s[k]?"checked":""}><i></i></label></div>`;
  const designRow=`<div class="setting-row"><div><label>Design</label><small>Wähle zwischen dem neuen Look und dem klassischen Design.</small></div><select id="setDesign" class="set-select"><option value="new" ${s.design!=="classic"?"selected":""}>Neu (Default)</option><option value="classic" ${s.design==="classic"?"selected":""}>Klassisch</option></select></div>`;
- b.innerHTML=designRow+row("animations","Animationen","Allgemeine UI-Animationen und Übergänge")+row("bigWinFx","Große Gewinn-Effekte","Dramatische Big-Win-Overlays und Count-Up")+row("confetti","Konfetti","Partikel/Confetti bei großen Gewinnen")+row("shake","Shake/Vibration-Feedback","Kleine Shake-Effekte bei Fehlern/Events")+row("sound","Sound","Alle Spielsounds an/aus")+row("vibration","Vibration","Haptisches Feedback auf unterstützten Geräten")
- + `<div class="setting-row" style="flex-direction:column;align-items:stretch;gap:10px"><div><label>Passwort ändern</label><small>${currentUser?"Neues Passwort für deinen Account setzen.":"Nur möglich, wenn du eingeloggt bist."}</small></div>${currentUser?`<div class="row2"><div class="field"><label>Neues Passwort</label><input id="setPw1" type="password" autocomplete="new-password" placeholder="Mind. 6 Zeichen"></div><div class="field"><label>Passwort bestätigen</label><input id="setPw2" type="password" autocomplete="new-password" placeholder="Wiederholen"></div></div><div style="display:flex;gap:8px;justify-content:flex-end"><button id="setPwBtn" type="button">Passwort speichern</button></div><div id="setPwMsg" class="muted" style="font-size:12px"></div>`:`<div class="muted">Bitte zuerst einloggen.</div>`}</div>`;
+ const adminRow=`<div class="setting-row" style="flex-direction:column;align-items:stretch;gap:10px"><div><label>Admin & Extras</label><small>Admin-Panel funktioniert auf PC, Handy und Tablet. Karl-Marx-Modus ist immer verfügbar.</small></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button id="setOpenAdmin" type="button">${admin?"Admin-Panel öffnen":"Admin freischalten"}</button><button id="setKarl" type="button">☭ Karl-Marx-Modus</button></div><div class="muted" style="font-size:12px">Status: ${admin?"<b style='color:#86efac'>Admin aktiv</b>":"<b style='color:#fca5a5'>gesperrt</b>"} · Admin per Passwort oder DB-Rolle.</div></div>`;
+  b.innerHTML=designRow+row("animations","Animationen","Allgemeine UI-Animationen und Übergänge")+row("bigWinFx","Große Gewinn-Effekte","Dramatische Big-Win-Overlays und Count-Up")+row("confetti","Konfetti","Partikel/Confetti bei großen Gewinnen")+row("shake","Shake/Vibration-Feedback","Kleine Shake-Effekte bei Fehlern/Events")+row("sound","Sound","Alle Spielsounds an/aus")+row("vibration","Vibration","Haptisches Feedback auf unterstützten Geräten")
+ + adminRow
+  + `<div class="setting-row" style="flex-direction:column;align-items:stretch;gap:10px"><div><label>Passwort ändern</label><small>${currentUser?"Neues Passwort für deinen Account setzen.":"Nur möglich, wenn du eingeloggt bist."}</small></div>${currentUser?`<div class="row2"><div class="field"><label>Neues Passwort</label><input id="setPw1" type="password" autocomplete="new-password" placeholder="Mind. 6 Zeichen"></div><div class="field"><label>Passwort bestätigen</label><input id="setPw2" type="password" autocomplete="new-password" placeholder="Wiederholen"></div></div><div style="display:flex;gap:8px;justify-content:flex-end"><button id="setPwBtn" type="button">Passwort speichern</button></div><div id="setPwMsg" class="muted" style="font-size:12px"></div>`:`<div class="muted">Bitte zuerst einloggen.</div>`}</div>`;
  b.querySelectorAll("[data-set]").forEach(i=>i.onchange=()=>{S.settings[i.dataset.set]=i.checked;SND.toggle(i.checked);applySettings();save();renderSettings();});
  const ds=$("setDesign"); if(ds) ds.onchange=()=>{ S.settings.design=ds.value; applySettings(); save(); SND.click(); };
  const pwBtn=$("setPwBtn"); if(pwBtn) pwBtn.onclick=changePasswordFromSettings;
@@ -353,7 +362,7 @@ function renderAuth(){
 function setRemember(prefix){const el=$(prefix+"Remember");rememberMe=!!(el?el.checked:rememberMe);localStorage.setItem(REMEMBER_KEY,rememberMe?"1":"0")}
 async function register(prefix="auth"){ if(!sbReady()) return; setRemember(prefix); const email=$(prefix+"Email").value.trim(), password=$(prefix+"Pass").value; if(!email||!email.includes("@")){ await uiAlert("Bitte eine gültige E-Mail eingeben."); return; } if(!password||password.length<6){ await uiAlert("Passwort muss mindestens 6 Zeichen haben."); return; } const {data,error}=await sb.auth.signUp({email,password}); if(error) { await uiAlert(error.message + "\n\nPrüfe in Supabase: Authentication > Providers > Email ist aktiviert und Anonymous Sign-Ins ist nicht versehentlich der genutzte Flow."); return; } if(data?.session){ await refreshAuth(); return; } await uiAlert("Registriert. Prüfe ggf. deine E-Mail-Bestätigung und logge dich dann ein."); await refreshAuth(); }
 async function login(prefix="auth"){ if(!sbReady()) return; setRemember(prefix); const email=$(prefix+"Email").value.trim(), password=$(prefix+"Pass").value; if(!email||!password){ await uiAlert("Bitte E-Mail und Passwort eingeben."); return; } const {error}=await sb.auth.signInWithPassword({email,password}); if(error){ await uiAlert(friendlyErr(error)); return; } await refreshAuth(); }
-async function logout(){ if(!sb) return; await sb.auth.signOut(); currentUser=null; profile=null; admin=false; god=false; force=null; renderAuth(); renderProfile(); updateGate(); conSync(); ui(); }
+async function logout(){ if(!sb) return; await sb.auth.signOut(); currentUser=null; profile=null; admin=adminByPw; god=false; force=null; renderAuth(); renderProfile(); updateGate(); conSync(); ui(); }
 
 async function loadProfile(){ if(!sb||!currentUser) { admin=false; return; } const {data} = await sb.from("profiles").select("*").eq("id", currentUser.id).maybeSingle();
   if(!data){
@@ -374,7 +383,7 @@ async function loadProfile(){ if(!sb||!currentUser) { admin=false; return; } con
     S.stats.playtimeMs = Math.max(Number(S.stats.playtimeMs)||0, Number(data.playtime_ms)||0);
     save(); ui();
   }
-  admin = !!profile?.is_admin;
+  admin = adminByPw || !!profile?.is_admin;
   conSync(); ui();
 }
 function profileStats(){ return { level:S.level, xp:S.xp, balance:S.balance, invested:S.stats.wagered, revenue:S.stats.won, best_win:S.stats.best, spins:S.stats.spins, playtime_ms:Math.floor(S.stats.playtimeMs||0) }; }
@@ -957,8 +966,7 @@ let _ptLast=Date.now();
 setInterval(()=>{ const now=Date.now(); const dt=now-_ptLast; _ptLast=now; if(!document.hidden && dt>0 && dt<60000){ S.stats.playtimeMs=(S.stats.playtimeMs||0)+dt; } }, 10000);
 setInterval(()=>{ if(S.stats.playtimeMs) save(); }, 60000);
 document.addEventListener('visibilitychange',()=>{ if(document.hidden){ save(); syncProfileSilent(); } _ptLast=Date.now(); });
-addEventListener('beforeunload',()=>{ try{ if(currentUser&&sbReady()) navigator.sendBeacon && syncProfileSilent(); }catch(e){} });
-window.addEventListener('beforeunload',()=>{ try{ save(); }catch(e){} });
+addEventListener('beforeunload',()=>{ try{ save(); if(currentUser&&sbReady()) syncProfileSilent(); }catch(e){} });
 
 
  // ---- Profile link (?u=... or /@username) ----
@@ -1092,19 +1100,17 @@ document.addEventListener('click',e=>{ if(!e.target.closest('#emojiPicker') && !
 document.querySelectorAll('dialog.panel, dialog#info').forEach(d=>d.addEventListener('click',e=>{ if(e.target===d) d.close(); }));
 
 
-// ---- Secret: Kommunisten-Modus ----
+// ---- Karl-Marx-Modus ----
 let _marxSeq='';
 addEventListener('keydown', (e)=>{
   if(e.ctrlKey||e.metaKey||e.altKey) return;
   const t=e.target; if(t && (t.tagName==='INPUT'||t.tagName==='TEXTAREA'||t.isContentEditable)) return;
-  if(S.balance>0) { _marxSeq=''; return; }
   if(e.key.length===1){ _marxSeq = (_marxSeq + e.key.toLowerCase()).slice(-4); if(_marxSeq==='karl') triggerKommunist(); }
 });
 function playKommunistMusic(){
   try{
     const C=new (window.AudioContext||window.webkitAudioContext)();
     const master=C.createGain(); master.gain.value=0.18; master.connect(C.destination);
-    // simple dramatic anthem-like motif (public-domain-ish feel, original simple synth)
     const notes=[392,392,440,392,523,494,392,392,440,392,587,523,392,392,784,659,523,494,440,698,698,659,523,587,523];
     let t=C.currentTime+0.05;
     notes.forEach((f,i)=>{
@@ -1116,9 +1122,9 @@ function playKommunistMusic(){
     setTimeout(()=>{ try{C.close()}catch(e){} }, 8000);
   }catch(e){}
 }
-async function triggerKommunist(){
-  if(S.balance>0) return;
+async function triggerKommunist(force=false){
   if(document.getElementById('kommunistOverlay')) return;
+  const broke = S.balance <= 0;
   const ov=document.createElement('div'); ov.id='kommunistOverlay';
   ov.innerHTML=`<div class="kom-inner">
     <div class="kom-title">KOMMUNISTEN-MODUS</div>
@@ -1134,16 +1140,18 @@ async function triggerKommunist(){
     {transform:'rotate(7200deg) scale(1.15)'}
   ], {duration:6000, easing:'cubic-bezier(.2,.7,.2,1)', fill:'forwards'});
   await new Promise(r=>setTimeout(r,6500));
-  S.balance = 10000000;
-  lastWin = 10000000;
+  const gift = broke ? 10000000 : 1000000;
+  S.balance = Math.min(1e13, S.balance + gift);
+  lastWin = gift;
   ui(); save();
-  ov.querySelector('.kom-sub').textContent = '+10.000.000 Coins für das Volk!';
+  ov.querySelector('.kom-sub').textContent = `+${fmt(gift)} Coins für das Volk!`;
   ov.querySelector('.kom-title').textContent = 'REVOLUTION!';
   SND.big && SND.big();
   await new Promise(r=>setTimeout(r,2200));
   ov.style.transition='opacity .5s'; ov.style.opacity='0';
   setTimeout(()=>ov.remove(),550);
 }
+const _bKarl=$("bKarl"); if(_bKarl) _bKarl.onclick=()=>triggerKommunist(true);
 
 
 window.addEventListener('offline', ()=>{ try{clog('Offline – Verbindung verloren.','warn');}catch(e){} });
@@ -1153,7 +1161,7 @@ window.addEventListener('online', ()=>{ try{clog('Wieder online.','ok');}catch(e
 (async function onboarding(){
   try{
     if(localStorage.getItem('gs_onboarding_v1')) return;
-    const show=async()=>{ if(localStorage.getItem('gs_onboarding_v1')) return; localStorage.setItem('gs_onboarding_v1','1'); await uiAlert('Willkommen bei Golden Spin!\n\n• Space/Enter = Spin\n• Chat/DMs/Freunde über den Chat-Button\n• Profil & Leaderboard oben\n• F1 öffnet Admin-Panel (nur für Admin-Konten)'); };
+    const show=async()=>{ if(localStorage.getItem('gs_onboarding_v1')) return; localStorage.setItem('gs_onboarding_v1','1'); await uiAlert('Willkommen bei Golden Spin!\n\n• Space/Enter = Spin\n• Chat/DMs/Freunde über den Chat-Button\n• Profil & Leaderboard oben\n• ☭ Karl-Button für den Karl-Marx-Modus\n• Admin-Panel über Menü/Admin-Button (Passwort nötig)'); };
     await new Promise(r=>setTimeout(r,1200));
     if(!document.getElementById('uiModal')) return;
     if(currentUser){ await show(); return; }
