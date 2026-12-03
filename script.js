@@ -1032,7 +1032,7 @@ function openMsgMenu(e,msgEl){
   requestAnimationFrame(()=>{ const r=m.getBoundingClientRect(), vw=innerWidth, vh=innerHeight; let x=e.clientX, y=e.clientY; if(x+r.width>vw) x=vw-r.width-8; if(y+r.height>vh) y=vh-r.height-8; m.style.left=Math.max(8,x)+'px'; m.style.top=Math.max(8,y)+'px'; });
 }
 document.addEventListener('click',(e)=>{ if(!e.target.closest('#msgMenu') && !e.target.closest('#emojiPicker')) closeMsgMenu(); });
-document.addEventListener('scroll',()=>{ const mm=$('msgMenu'); const ep=$('emojiPicker'); if((mm&&mm.style.display==='block')||(ep&&ep.style.display!=='none'&&ep&&ep.style.display!=='')){ closeMsgMenu(); closeEmojiPicker(); } },{passive:true,capture:true});
+document.addEventListener('scroll',(e)=>{ if(e.target && (e.target.closest?.('#emojiPicker') || e.target.closest?.('#msgMenu'))) return; const mm=$('msgMenu'); const ep=$('emojiPicker'); if((mm&&mm.style.display==='block')||(ep&&ep.style.display!=='none'&&ep&&ep.style.display!=='')){ closeMsgMenu(); closeEmojiPicker(); } },{passive:true,capture:true});
 addEventListener('keydown',e=>{ if(e.key==='Escape'){ closeEmojiPicker(); closeMsgMenu(); } });
 function bindMsgActions(box,kind){
   if(box && (box.id==='chatLog' || box.id==='dmLog')){
