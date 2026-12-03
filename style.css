@@ -2420,3 +2420,5 @@ body.design-new .reels:hover{border-color:rgba(231,191,103,.48);box-shadow:0 32p
 
 .msg-link{color:#00a8fc;text-decoration:none}
 .msg-link:hover{text-decoration:underline}
+
+#chatGlobalPane.drag-over,#chatDmPane.drag-over{outline:2px dashed rgba(88,101,242,.6);outline-offset:-6px;border-radius:12px}

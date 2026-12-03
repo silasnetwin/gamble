@@ -897,6 +897,43 @@ function scheduleJonas(){
 }
 
 
+
+async function handlePasteUpload(e, kind){
+  const items = e.clipboardData?.items || [];
+  for(const it of items){
+    if(it.type && it.type.startsWith('image/')){
+      const file = it.getAsFile();
+      if(!file) continue;
+      e.preventDefault();
+      const url = await uploadAsset(file, 'chat');
+      if(!url) return;
+      if(kind==='dm'){
+        if(!dmFriend || !sbReady() || !currentUser) return;
+        const {error}=await sb.from('dm_messages').insert({sender_id:currentUser.id, receiver_id:dmFriend.id, content:url.slice(0,500)});
+        if(error) await uiAlert(friendlyErr(error)); else loadDm(dmFriend);
+      } else {
+        await sendChat(url, null);
+      }
+      return;
+    }
+  }
+}
+$('chatInput')?.addEventListener('paste', e=>handlePasteUpload(e,'chat'));
+$('dmInput')?.addEventListener('paste', e=>handlePasteUpload(e,'dm'));
+
+function setupDropUpload(zoneId, kind){
+  const zone=$(zoneId); if(!zone) return;
+  zone.addEventListener('dragover', e=>{ if([... (e.dataTransfer?.items||[])].some(i=>i.kind==='file')){ e.preventDefault(); zone.classList.add('drag-over'); } });
+  zone.addEventListener('dragleave', e=>{ if(!zone.contains(e.relatedTarget)) zone.classList.remove('drag-over'); });
+  zone.addEventListener('drop', async e=>{
+    const file=e.dataTransfer?.files?.[0]; if(!file) return; e.preventDefault(); zone.classList.remove('drag-over');
+    const url=await uploadAsset(file,'chat'); if(!url) return;
+    if(kind==='dm'){ if(!dmFriend||!sbReady()||!currentUser) return; const {error}=await sb.from('dm_messages').insert({sender_id:currentUser.id, receiver_id:dmFriend.id, content:url.slice(0,500)}); if(error) await uiAlert(friendlyErr(error)); else loadDm(dmFriend); }
+    else await sendChat(url,null);
+  });
+}
+setupDropUpload('chatGlobalPane','chat');
+setupDropUpload('chatDmPane','dm');
 // ---- Typing indicators ----
 let typingGlobalCh=null, typingDmCh=null, typingDmPeer=null;
 const typingUsers={global:new Map(), dm:new Map()};
