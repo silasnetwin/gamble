@@ -1039,12 +1039,31 @@ function setupDropUpload(zoneId, kind){
 setupDropUpload('chatGlobalPane','chat');
 setupDropUpload('chatDmPane','dm');
 
+function isNearBottom(el, threshold=80){ if(!el) return true; return (el.scrollHeight - el.scrollTop - el.clientHeight) < threshold; }
+function scrollLogToBottom(id, behavior='auto'){
+  const log=$(id); if(!log) return;
+  const doScroll=()=>{ log.scrollTop = log.scrollHeight; };
+  doScroll();
+  requestAnimationFrame(doScroll);
+  setTimeout(doScroll, 60);
+  setTimeout(doScroll, 180);
+  const btn=$(id==='chatLog'?'chatJumpBottom':'dmJumpBottom');
+  if(btn) btn.style.display='none';
+}
 function setupJumpBottom(logId, btnId){
   const log=$(logId), btn=$(btnId); if(!log||!btn) return;
-  const update=()=>{ const atBottom = log.scrollHeight - log.scrollTop - log.clientHeight < 80; btn.style.display=atBottom?'none':'block'; };
+  const update=()=>{
+    const near = isNearBottom(log, 120);
+    btn.style.display = near ? 'none' : 'inline-flex';
+    if(near && logId==='chatLog' && $('dlgChat')?.open && $('chatGlobalPane')?.style.display!=='none'){
+      const ids=[...log.querySelectorAll('.chat-msg[data-mid]')].map(e=>Number(e.dataset.mid)).filter(Number.isFinite);
+      if(ids.length) markChatSeen(ids);
+    }
+  };
   log.addEventListener('scroll', update, {passive:true});
-  btn.onclick=()=>{ log.scrollTop=log.scrollHeight; btn.style.display='none'; };
-  setInterval(update, 1000);
+  btn.onclick=()=>{ scrollLogToBottom(logId); setTimeout(update, 120); };
+  if(typeof ResizeObserver!=='undefined') new ResizeObserver(update).observe(log);
+  update();
 }
 setupJumpBottom('chatLog','chatJumpBottom');
 setupJumpBottom('dmLog','dmJumpBottom');
@@ -1195,16 +1214,30 @@ async function loadChatNow(){ const box=$("chatLog"); if(!box) return;
     return merged.filter(x=>x.real).map(x=>Number(x.id)).filter(Number.isFinite);
   };
   if(!sb){ renderMerged([]); box.scrollTop=box.scrollHeight; return; }
+  const forceBottom = !!_chatForceBottom || !$('dlgChat')?.open;
+  const wasBottom = forceBottom || isNearBottom(box, 80);
+  const prevFromBottom = Math.max(0, box.scrollHeight - box.scrollTop - box.clientHeight);
   const {data,error}=await sb.from("messages").select("id,user_id,content,created_at,edited_at,deleted,win_amount,win_mult,profiles(username,display_name,avatar_url,name_effect),message_reactions(emoji,user_id)").order("created_at",{ascending:false}).limit(40);
   if(error){ box.innerHTML=`<p class="muted">${esc(error.message)}</p>`; bindMsgActions(box,'chat'); return; }
   const list=(data||[]).slice().reverse();
-  const wasBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 60;
-  const prevFromBottom = box.scrollHeight - box.scrollTop - box.clientHeight;
   const ids = renderMerged(list);
-  if(wasBottom || !$('dlgChat')?.open) box.scrollTop=box.scrollHeight;
-  else box.scrollTop = Math.max(0, box.scrollHeight - box.clientHeight - prevFromBottom);
-  if($('dlgChat')?.open && $('chatGlobalPane')?.style.display!=='none') markChatSeen(ids);
-  else { const unseen=ids.filter(id=>id>_chatLastSeen).length; updateChatBadge(unseen); }
+  if(wasBottom){
+    scrollLogToBottom('chatLog');
+  } else {
+    box.scrollTop = Math.max(0, box.scrollHeight - box.clientHeight - prevFromBottom);
+  }
+  const chatVisible = !!($('dlgChat')?.open && $('chatGlobalPane')?.style.display!=='none');
+  const atBottomNow = wasBottom || isNearBottom(box, 120);
+  if(chatVisible && atBottomNow){
+    markChatSeen(ids);
+    _chatForceBottom = false;
+  } else if(chatVisible) {
+    const unseen=ids.filter(id=>id>_chatLastSeen).length;
+    updateChatBadge(unseen);
+  } else {
+    const unseen=ids.filter(id=>id>_chatLastSeen).length;
+    updateChatBadge(unseen);
+  }
   renderPinsBtn('chat'); applyChatSearch();
 }
 let _chatLoadT=0;
@@ -1459,8 +1492,10 @@ function chatBasePath(){
   if(!p.endsWith('/')) p += '/';
   return p;
 }
+let _chatForceBottom=false;
 function openChatDialog(pushUrl=true){
   $("dlgChat").showModal();
+  _chatForceBottom = true;
   if(pushUrl){
     const want = chatBasePath() + 'Chat';
     try{
@@ -1470,7 +1505,9 @@ function openChatDialog(pushUrl=true){
     }
   }
   (async()=>{ if(sbReady()){ await refreshAuth(); loadChat(); } })();
-  markChatSeen([]); updateChatBadge(0);
+  requestAnimationFrame(()=>scrollLogToBottom('chatLog'));
+  setTimeout(()=>scrollLogToBottom('chatLog'), 120);
+  setTimeout(()=>scrollLogToBottom('chatLog'), 400);
 }
 function closeChatDialog(updateUrl=true){
   if($("dlgChat")?.open) $("dlgChat").close();
@@ -1517,8 +1554,19 @@ function chatTab(which){
   $("tabDm").setAttribute('aria-selected', !g?'true':'false');
   const head=$('chatHeadTitle');
   if(head) head.textContent = g ? '# global' : (dmFriend ? '@'+(dmFriend.username||dmName(dmFriend)) : 'Direktnachrichten');
-  if(g){ const ids=[...document.querySelectorAll('#chatLog .chat-msg[data-mid]')].map(e=>Number(e.dataset.mid)).filter(Number.isFinite); markChatSeen(ids); }
-  if(!g && sbReady()){ loadFriends(); if(dmFriend) loadDm(dmFriend); }
+  if(g){
+    _chatForceBottom=true;
+    scrollLogToBottom('chatLog');
+    setTimeout(()=>scrollLogToBottom('chatLog'),120);
+    const ids=[...document.querySelectorAll('#chatLog .chat-msg[data-mid]')].map(e=>Number(e.dataset.mid)).filter(Number.isFinite);
+    markChatSeen(ids);
+  }
+  if(!g){
+    _dmForceBottom=true;
+    if(sbReady()){ loadFriends(); if(dmFriend) loadDm(dmFriend); }
+    scrollLogToBottom('dmLog');
+    setTimeout(()=>scrollLogToBottom('dmLog'),120);
+  }
 }
 $("tabGlobal").onclick=()=>chatTab('global');
 $("tabDm").onclick=()=>chatTab('dm');
@@ -1686,8 +1734,13 @@ async function loadDmNow(friend){
     out+=renderDmMsg(m,{grouped});
     prev=item;
   }
+  const wasBottom = _dmForceBottom || isNearBottom(box, 80);
+  const prevFromBottom = Math.max(0, box.scrollHeight - box.scrollTop - box.clientHeight);
   box.innerHTML=out || '<p class="muted">Noch keine DMs. Sag hallo!</p>';
-  bindMsgActions(box,'dm'); box.scrollTop=box.scrollHeight; renderPinsBtn('dm');
+  bindMsgActions(box,'dm');
+  if(wasBottom) scrollLogToBottom('dmLog'); else box.scrollTop = Math.max(0, box.scrollHeight - box.clientHeight - prevFromBottom);
+  _dmForceBottom = false;
+  renderPinsBtn('dm');
 }
 let _dmLoadT=0,_dmLoadArg=null;
 function loadDm(friend){ _dmLoadArg=friend||_dmLoadArg; if(_dmLoadArg?.id) ensureTypingDm(_dmLoadArg.id); clearTimeout(_dmLoadT); _dmLoadT=setTimeout(()=>{ const f=_dmLoadArg; _dmLoadT=0; loadDmNow(f); }, 150); }
