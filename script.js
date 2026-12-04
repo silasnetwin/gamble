@@ -883,10 +883,10 @@ async function openUserPopover(username, anchor){
   const cs=getUserCustomStatus(uid);
   const stLabel=st==='offline'?fmtLastSeen(getUserLastSeen(uid)):(STATUS_LABELS[st]||'Offline');
   const avStyle = data.avatar_url?`style="background-image:url('${safeCssUrl(data.avatar_url)}')"`:'';
-  const popBannerColor = isMe ? (S.profileBannerColor||S.profileBannerAutoColor||defaultBannerColor(uid||data.username)) : defaultBannerColor(uid||data.username);
-  const bannerStyle = data.banner_url?`style="--banner-image:url('${safeCssUrl(data.banner_url)}');background-color:${escAttr(popBannerColor)}"`:`style="background-color:${escAttr(popBannerColor)}"`;
   const initial=esc((data.display_name||data.username||'P')[0]||'P').toUpperCase();
   const isMe=currentUser && uid===currentUser.id;
+  const popBannerColor = isMe ? (S.profileBannerColor||S.profileBannerAutoColor||defaultBannerColor(uid||data.username)) : defaultBannerColor(uid||data.username);
+  const bannerStyle = data.banner_url?`style="--banner-image:url('${safeCssUrl(data.banner_url)}');background-color:${escAttr(popBannerColor)}"`:`style="background-color:${escAttr(popBannerColor)}"`;
   const canAct=!isMe && uid!=='__jonas__' && !!currentUser;
   const actions = isMe
     ? `<div class="up-actions"><button class="primary" id="upEditProfile">Profil bearbeiten</button></div>`
