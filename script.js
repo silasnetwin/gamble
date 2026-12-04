@@ -606,6 +606,21 @@ async function uploadAsset(file, kind){
 
 function getProfileBg(){ try{ return localStorage.getItem('gs_profile_bg')||''; }catch(e){ return ''; } }
 function setProfileBg(v){ try{ if(v) localStorage.setItem('gs_profile_bg', v); else localStorage.removeItem('gs_profile_bg'); }catch(e){} }
+function ensureProfileCustomization(){
+  if(typeof S.profileAccent!=='string') S.profileAccent='';
+  if(!S.profileAvatarShape) S.profileAvatarShape='rounded';
+  if(!S.profileCardStyle) S.profileCardStyle='glass';
+  if(typeof S.profileBgDim!=='number') S.profileBgDim=45;
+}
+ensureProfileCustomization();
+function applyProfileCustomization(){
+  ensureProfileCustomization();
+  const r=document.documentElement;
+  if(S.profileAccent) r.style.setProperty('--profile-accent', S.profileAccent); else r.style.removeProperty('--profile-accent');
+  r.style.setProperty('--profile-bg-dim', String(Math.max(10,Math.min(85, Number(S.profileBgDim)||45))/100));
+  document.body.dataset.avatarShape = S.profileAvatarShape||'rounded';
+  document.body.dataset.profileCard = S.profileCardStyle||'glass';
+}
 function applyProfileBg(){
   const bg=getProfileBg();
   const card=document.querySelector('#profileBox .profile-card');
@@ -667,6 +682,14 @@ function renderProfile(){
       <div class="field"><label>Banner</label><input id="pBanner" type="file" accept="image/*"></div>
     </div>
     <div class="field"><label>Profil-Hintergrund</label><input id="pBg" type="file" accept="image/*"><div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><button type="button" id="pBgRemove" class="profile-action-btn" style="padding:8px 12px">Hintergrund entfernen</button><span class="muted" style="align-self:center;font-size:12px">Lokaler Hintergrund (nur dieses Gerät)</span></div></div>
+    <div class="row2">
+      <div class="field"><label>Akzentfarbe</label><div style="display:flex;gap:10px;align-items:center"><input id="pAccent" type="color" value="${escAttr(S.profileAccent||'#d4af37')}" style="width:56px;height:44px;padding:4px;border-radius:10px"><button type="button" id="pAccentReset" class="profile-action-btn" style="padding:8px 12px">Zurücksetzen</button></div></div>
+      <div class="field"><label>Avatar-Form</label><select id="pAvatarShape"><option value="rounded" ${(S.profileAvatarShape||'rounded')==='rounded'?'selected':''}>Abgerundet</option><option value="round" ${S.profileAvatarShape==='round'?'selected':''}>Rund</option><option value="square" ${S.profileAvatarShape==='square'?'selected':''}>Eckig</option></select></div>
+    </div>
+    <div class="row2">
+      <div class="field"><label>Karten-Stil</label><select id="pCardStyle"><option value="glass" ${(S.profileCardStyle||'glass')==='glass'?'selected':''}>Glass</option><option value="solid" ${S.profileCardStyle==='solid'?'selected':''}>Solid</option><option value="outline" ${S.profileCardStyle==='outline'?'selected':''}>Outline</option></select></div>
+      <div class="field"><label>Hintergrund-Dimmung</label><input id="pBgDim" type="range" min="10" max="80" value="${Number(S.profileBgDim??45)}"><small class="muted">Dunkler Overlay: ${Number(S.profileBgDim??45)}%</small></div>
+    </div>
     <div class="profile-toggles">
       <label class="pill"><input type="checkbox" id="pShowBal" ${profile.show_balance?"checked":""}> Guthaben zeigen</label>
       <label class="pill"><input type="checkbox" id="pShowStats" ${profile.show_stats?"checked":""}> Stats zeigen</label>
@@ -678,6 +701,12 @@ function renderProfile(){
   $("pSave").onclick=saveProfile;
   $("pShare").onclick=copyProfileLink;
   const pBgR=$("pBgRemove"); if(pBgR) pBgR.onclick=()=>{ setProfileBg(''); applyProfileBg(); SND.click(); }; 
+  $("pAccentReset")?.addEventListener('click', ()=>{ S.profileAccent=''; applyProfileCustomization(); const a=$("pAccent"); if(a) a.value='#d4af37'; save(); SND.click(); });
+  $("pAccent")?.addEventListener('input', e=>{ S.profileAccent=e.target.value; applyProfileCustomization(); save(); });
+  $("pAvatarShape")?.addEventListener('change', e=>{ S.profileAvatarShape=e.target.value; applyProfileCustomization(); save(); });
+  $("pCardStyle")?.addEventListener('change', e=>{ S.profileCardStyle=e.target.value; applyProfileCustomization(); save(); });
+  $("pBgDim")?.addEventListener('input', e=>{ S.profileBgDim=Number(e.target.value)||45; applyProfileCustomization(); save(); const s=e.target.parentElement?.querySelector('small'); if(s) s.textContent='Dunkler Overlay: '+S.profileBgDim+'%'; });
+  applyProfileCustomization();
   applyProfileBg();
 }
 async function saveProfile(){ if(!sbReady()||!currentUser) return; const fx=$("pFx").value; if(!unlockedEffects(S.level).includes(fx)){ await uiAlert("Dieser Namenseffekt ist noch nicht freigeschaltet."); return; }
@@ -688,6 +717,7 @@ async function saveProfile(){ if(!sbReady()||!currentUser) return; const fx=$("p
   if(bgf){ try{ const dataUrl=await fileToDataUrl(bgf, 1600, 0.82); setProfileBg(dataUrl); }catch(e){ console.warn('bg upload failed',e); } }
   const patch={ username:$("pUser").value.trim().toLowerCase().replace(/[^a-z0-9_]/g,"").slice(0,24), display_name:$("pName").value.trim().slice(0,24), bio:$("pBio").value.trim().slice(0,160), name_effect:fx, is_public:$("pPriv").value==="public", show_balance:$("pShowBal").checked, show_stats:$("pShowStats").checked, avatar_url, banner_url, ...profileStats(), best_win:S.stats.best, spins:S.stats.spins, updated_at:new Date().toISOString() };
   const {error}=await sb.from("profiles").update(patch).eq("id",currentUser.id); if(error){ await uiAlert(friendlyErr(error)); return; } await loadProfile(); renderProfile(); applyProfileBg(); clog("Profil gespeichert.","ok"); }
+applyProfileCustomization();
 function copyProfileLink(){ if(!profile?.username) return; const url = location.protocol.startsWith('http') ? (location.origin + '/@' + encodeURIComponent(profile.username)) : (location.href.split('?')[0] + '?u=' + encodeURIComponent(profile.username)); navigator.clipboard?.writeText(url).then(()=>clog("Profil-Link kopiert: "+url,"ok")).catch(()=>prompt('Profil-Link:',url)); }
 
 let _popoverAnchor=null;
