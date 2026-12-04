@@ -1377,7 +1377,10 @@ function bindMsgActions(box,kind){
   if(box && (box.id==='chatLog' || box.id==='dmLog')){
     if(box._msgDelegated) return;
     box._msgDelegated = true;
+    let lpTimer=0, lpMsg=null, lpX=0, lpY=0, lpFired=false;
+    const lpClear=()=>{ clearTimeout(lpTimer); lpTimer=0; lpMsg=null; lpFired=false; };
     box.addEventListener('click', (e)=>{
+      if(lpFired){ lpFired=false; return; }
       const yt=e.target.closest('.yt-embed');
       if(yt && yt.dataset.yt){ e.preventDefault(); e.stopPropagation(); const id=yt.dataset.yt; yt.innerHTML=`<iframe src="https://www.youtube-nocookie.com/embed/${escAttr(id)}?autoplay=1" title="YouTube" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>`; yt.classList.add('playing'); return; }
       const img=e.target.closest('.msg-text img, .win-card img, .chat-log img.gif, .dm-log img.gif');
@@ -1405,6 +1408,24 @@ function bindMsgActions(box,kind){
       const msg=e.target.closest('.chat-msg');
       if(msg){ openMsgMenu(e,msg); }
     });
+    box.addEventListener('pointerdown', (e)=>{
+      if(e.pointerType !== 'touch' && e.pointerType !== 'pen') return;
+      if(e.target.closest('button,a,input,textarea,select,[data-profile],[data-emoji-open],.yt-embed,img,audio')) return;
+      const msg=e.target.closest('.chat-msg');
+      if(!msg) return;
+      lpClear();
+      lpMsg=msg; lpX=e.clientX; lpY=e.clientY; lpFired=false;
+      lpTimer=setTimeout(()=>{
+        if(!lpMsg) return;
+        lpFired=true;
+        try{ navigator.vibrate?.(10); }catch(_){}
+        openMsgMenu({preventDefault(){}, clientX:lpX, clientY:lpY}, lpMsg);
+      }, 450);
+    }, {passive:true});
+    box.addEventListener('pointermove', (e)=>{ if(!lpTimer) return; if(Math.abs(e.clientX-lpX)>10 || Math.abs(e.clientY-lpY)>10) lpClear(); }, {passive:true});
+    box.addEventListener('pointerup', ()=>{ clearTimeout(lpTimer); lpTimer=0; lpMsg=null; setTimeout(()=>{ lpFired=false; }, 400); }, {passive:true});
+    box.addEventListener('pointercancel', lpClear, {passive:true});
+    box.addEventListener('scroll', lpClear, {passive:true});
     return;
   }
   box.querySelectorAll('[data-reply]').forEach(b=>b.onclick=()=>{ closeMsgMenu(); setReply(b.dataset.reply, +b.dataset.mid, b.dataset.name||'User', b.dataset.content||''); });
