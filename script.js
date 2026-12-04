@@ -822,8 +822,35 @@ async function loadBoard(){ if(!sbReady()) return; const box=$("boardBox"); box.
   if(error){ box.innerHTML=`<p class="muted">${esc(error.message)}</p>`; return; }
   let rows=(data||[]).filter(p=>boardFilter!=="friends" || friendIds.has(p.id) || p.id===currentUser?.id);
   if(boardFilter==="friends") rows=rows.slice(0,20);
-  if(!rows.length){ box.innerHTML=`<p class="muted">${boardFilter==="friends"?"Noch keine Freunde im Leaderboard.":"Noch keine \u00f6ffentlichen Profile."}</p>`; return; }
-  box.innerHTML = rows.map((p,i)=>`<div class="board-item"><div class="board-rank">#${i+1}</div><div class="board-user" data-u="${escAttr(p.username||'')}" style="cursor:pointer"><div class="mini-avatar" style="${p.avatar_url?`background-image:url('${safeCssUrl(p.avatar_url)}')`:''}">${p.avatar_url?"":esc((p.display_name||"P")[0].toUpperCase())}</div><div><div class="${nameFxClass(p.name_effect)}" style="font-weight:700">${esc(p.display_name||p.username||"Player")}</div><div class="muted">@${esc(p.username||"player")} \u00b7 Lv ${p.level||1}</div></div></div><div style="text-align:right"><div style="font-weight:700">${fmtNum(p.revenue||0)}</div><div class="muted">Umsatz</div></div></div>`).join("");
+  if(!rows.length){ box.innerHTML=`<p class="muted">${boardFilter==="friends"?"Noch keine Freunde im Leaderboard.":"Noch keine öffentlichen Profile."}</p>`; return; }
+  const top3 = rows.slice(0,3);
+  const rest = rows.slice(3);
+  const medal = (i)=> i===0?'👑':i===1?'🥈':i===2?'🥉':'#'+(i+1);
+  const podium = top3.length ? `<div class="lb-podium">${top3.map((p,i)=>{
+    const av=p.avatar_url?`style="background-image:url('${safeCssUrl(p.avatar_url)}')"`:'';
+    const ini=!p.avatar_url?esc((p.display_name||p.username||'P')[0]||'P').toUpperCase():'';
+    const me=currentUser && p.id===currentUser.id;
+    return `<button type="button" class="lb-pod lb-pod-${i+1} ${me?'me':''}" data-u="${escAttr(p.username||'')}">
+      <div class="lb-pod-rank">${medal(i)}</div>
+      <div class="lb-pod-av" ${av}>${ini}</div>
+      <div class="lb-pod-name ${nameFxClass(p.name_effect)}">${esc(p.display_name||p.username||'Player')}</div>
+      <div class="lb-pod-user">@${esc(p.username||'player')}</div>
+      <div class="lb-pod-score"><span>${fmtNum(p.revenue||0)}</span><small>Umsatz</small></div>
+      <div class="lb-pod-meta">Lv ${p.level||1} · Best ${fmtNum(p.best_win||0)}</div>
+    </button>`;
+  }).join('')}</div>` : '';
+  const list = rest.length ? `<div class="lb-list">${rest.map((p,i)=>{
+    const rank=i+4;
+    const av=p.avatar_url?`style="background-image:url('${safeCssUrl(p.avatar_url)}')"`:'';
+    const ini=!p.avatar_url?esc((p.display_name||p.username||'P')[0]||'P').toUpperCase():'';
+    const me=currentUser && p.id===currentUser.id;
+    return `<button type="button" class="lb-row ${me?'me':''}" data-u="${escAttr(p.username||'')}">
+      <div class="lb-rank">#${rank}</div>
+      <div class="lb-user"><div class="lb-av" ${av}>${ini}</div><div class="lb-user-meta"><div class="lb-name ${nameFxClass(p.name_effect)}">${esc(p.display_name||p.username||'Player')}</div><div class="lb-sub">@${esc(p.username||'player')} · Level ${p.level||1}</div></div></div>
+      <div class="lb-stats"><div class="lb-stat"><b>${fmtNum(p.revenue||0)}</b><small>Umsatz</small></div><div class="lb-stat hide-sm"><b>${fmtNum(p.best_win||0)}</b><small>Best Win</small></div></div>
+    </button>`;
+  }).join('')}</div>` : '';
+  box.innerHTML = `<div class="lb-wrap">${podium}${list}</div>`;
   box.querySelectorAll("[data-u]").forEach(el=>el.onclick=()=>openPublicProfile(el.dataset.u));
 }
 
