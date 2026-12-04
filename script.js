@@ -590,10 +590,51 @@ function defaultBannerColor(seed){
   const str=String(seed||'goldenspin');
   let h=0; for(let i=0;i<str.length;i++) h=(h*31 + str.charCodeAt(i))>>>0;
   const hue = h % 360;
-  const s=55, l=38;
+  // softer, more neutral default; real avatar-matched color is resolved async when possible
+  const s=42, l=34;
   const a=s*Math.min(l/100,1-l/100)/100;
   const f=n=>{ const k=(n+hue/30)%12; const c=l/100-a*Math.max(Math.min(k-3,9-k,1),-1); return Math.round(255*c).toString(16).padStart(2,'0'); };
   return `#${f(0)}${f(8)}${f(4)}`;
+}
+async function resolveAvatarBannerColor(avatarUrl, seed){
+  try{
+    const url=String(avatarUrl||'');
+    if(url.includes('api.dicebear.com/') && url.includes('/identicon/')){
+      const r = await fetch(url, {mode:'cors'});
+      if(r.ok){
+        const svg = await r.text();
+        const fills = [...svg.matchAll(/fill="(#[0-9a-fA-F]{3,8})"/g)].map(m=>m[1]).filter(c=>c.toLowerCase()!=='#000' && c.toLowerCase()!=='#000000');
+        if(fills[0]) return fills[0];
+      }
+    }
+    if(/^data:image\//.test(url) || /^https?:\/\//.test(url)){
+      const color = await sampleImageColor(url);
+      if(color) return color;
+    }
+  }catch(e){}
+  return defaultBannerColor(seed);
+}
+function sampleImageColor(url){
+  return new Promise((resolve)=>{
+    try{
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.onload = ()=>{
+        try{
+          const c=document.createElement('canvas'); c.width=24; c.height=24;
+          const ctx=c.getContext('2d'); ctx.drawImage(img,0,0,24,24);
+          const d=ctx.getImageData(0,0,24,24).data;
+          let r=0,g=0,b=0,n=0;
+          for(let i=0;i<d.length;i+=4){ const a=d[i+3]; if(a<40) continue; r+=d[i]; g+=d[i+1]; b+=d[i+2]; n++; }
+          if(!n) return resolve(null);
+          r=Math.round(r/n); g=Math.round(g/n); b=Math.round(b/n);
+          resolve('#'+[r,g,b].map(v=>v.toString(16).padStart(2,'0')).join(''));
+        }catch(e){ resolve(null); }
+      };
+      img.onerror = ()=>resolve(null);
+      img.src = url;
+    }catch(e){ resolve(null); }
+  });
 }
 async function ensureProfileAvatar(){
   if(!sbReady()||!currentUser||!profile||profile.id!==currentUser.id||String(profile.avatar_url||"").trim()) return;
@@ -675,7 +716,7 @@ function applyProfileCustomization(){
   ensureProfileCustomization();
   const r=document.documentElement;
   if(S.profileAccent) r.style.setProperty('--profile-accent', S.profileAccent); else r.style.removeProperty('--profile-accent');
-  const bannerColor = (S.profileBannerColor||defaultBannerColor((typeof currentUser!=='undefined'&&currentUser?.id)||(typeof profile!=='undefined'&&profile?.id)||'goldenspin'));
+  const bannerColor = (S.profileBannerColor||S.profileBannerAutoColor||defaultBannerColor((typeof currentUser!=='undefined'&&currentUser?.id)||(typeof profile!=='undefined'&&profile?.id)||'goldenspin'));
   r.style.setProperty('--profile-banner-color', bannerColor);
   r.style.setProperty('--profile-bg-dim', String(Math.max(10,Math.min(85, Number(S.profileBgDim)||45))/100));
   document.body.dataset.avatarShape = S.profileAvatarShape||'rounded';
@@ -702,7 +743,7 @@ function renderProfile(){
   box.style.display="block";
   const fx = profile.name_effect||"none"; const fxClass=nameFxClass(fx); const st=profileStats();
   const effects=unlockedEffects(S.level).map(v=>`<option value="${v}" ${fx===v?"selected":""}>${v}</option>`).join("");
-  const bannerColor = (S.profileBannerColor||defaultBannerColor(profile.id||currentUser?.id||profile.username));
+  const bannerColor = (S.profileBannerColor||S.profileBannerAutoColor||defaultBannerColor(profile.id||currentUser?.id||profile.username));
   const avatarStyle = profile.avatar_url ? `style="background-image:url('${safeCssUrl(profile.avatar_url)}')"` : '';
   const bannerStyle = profile.banner_url
     ? `style="--banner-image:url('${safeCssUrl(profile.banner_url)}');background-color:${escAttr(bannerColor)}"`
@@ -779,6 +820,17 @@ function renderProfile(){
   $("pBgDim")?.addEventListener('input', e=>{ S.profileBgDim=Number(e.target.value)||45; applyProfileCustomization(); save(); const s=e.target.parentElement?.querySelector('small'); if(s) s.textContent='Dunkler Overlay: '+S.profileBgDim+'%'; });
   applyProfileCustomization();
   applyProfileBg();
+  if(!S.profileBannerColor && !profile.banner_url){
+    resolveAvatarBannerColor(profile.avatar_url, profile.id||currentUser?.id||profile.username).then(col=>{
+      if(!col) return;
+      S.profileBannerAutoColor = col;
+      const ban=document.querySelector('#profileBox .profile-banner');
+      if(ban && !S.profileBannerColor && !(profile && profile.banner_url)){ ban.style.backgroundColor = col; }
+      const inp=$('pBannerColor');
+      if(inp && !S.profileBannerColor) inp.value = col;
+      applyProfileCustomization();
+    }).catch(()=>{});
+  }
 }
 async function saveProfile(){ if(!sbReady()||!currentUser) return; const fx=$("pFx").value; if(!unlockedEffects(S.level).includes(fx)){ await uiAlert("Dieser Namenseffekt ist noch nicht freigeschaltet."); return; }
   let avatar_url=profile.avatar_url||"", banner_url=profile.banner_url||"";
@@ -831,7 +883,7 @@ async function openUserPopover(username, anchor){
   const cs=getUserCustomStatus(uid);
   const stLabel=st==='offline'?fmtLastSeen(getUserLastSeen(uid)):(STATUS_LABELS[st]||'Offline');
   const avStyle = data.avatar_url?`style="background-image:url('${safeCssUrl(data.avatar_url)}')"`:'';
-  const popBannerColor = isMe ? (S.profileBannerColor||defaultBannerColor(uid||data.username)) : defaultBannerColor(uid||data.username);
+  const popBannerColor = isMe ? (S.profileBannerColor||S.profileBannerAutoColor||defaultBannerColor(uid||data.username)) : defaultBannerColor(uid||data.username);
   const bannerStyle = data.banner_url?`style="--banner-image:url('${safeCssUrl(data.banner_url)}');background-color:${escAttr(popBannerColor)}"`:`style="background-color:${escAttr(popBannerColor)}"`;
   const initial=esc((data.display_name||data.username||'P')[0]||'P').toUpperCase();
   const isMe=currentUser && uid===currentUser.id;
@@ -852,6 +904,13 @@ async function openUserPopover(username, anchor){
       ${actions}
     </div>`;
   pop.classList.toggle('has-custom-bg', !!ownBg);
+  if(!data.banner_url){
+    resolveAvatarBannerColor(data.avatar_url, uid||data.username).then(col=>{
+      if(!col) return;
+      const ban=pop.querySelector('.up-banner');
+      if(ban && !data.banner_url){ ban.style.backgroundColor = col; if(isMe && !S.profileBannerColor) S.profileBannerAutoColor = col; }
+    }).catch(()=>{});
+  }
   pop.style.setProperty('--profile-bg-dim', String(Math.max(10,Math.min(85, Number(S.profileBgDim)||45))/100));
   pop.style.setProperty('--profile-bg', ownBg ? `url("${safeCssUrl(ownBg)}")` : 'none');
   pop.style.backgroundImage = ownBg ? `url('${safeCssUrl(ownBg)}')` : '';
