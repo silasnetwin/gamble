@@ -77,9 +77,8 @@ function achieve(id,name,cond=true){if(!cond||S.ach[id])return;S.ach[id]={name,a
 function dailyBonus(){const today=new Date().toDateString();if(S.daily===today){clog("Tagesbonus wurde heute schon geholt.","warn");return false}S.daily=today;const bonus=1000+S.level*250;S.balance=Math.min(1e13,S.balance+bonus);addXP(25);achieve("daily","Tagesbonus geholt");clog(`Tagesbonus: +${fmt(bonus)} Coins`,"ok");SND.coin();save();ui();return true}
 function pushHist(total,m){if(!(Number(total)>0))return;S.hist.unshift({t:Date.now(),total:Number(total),m:Number(m)||0,bet:bet()});if(S.hist.length>500)S.hist.length=500}
 let busy=false,auto=false,turbo=false,god=false,force=null,luck=0,inFs=false,fsLeft=0,fsTotal=0,admin=false,muted=!S.settings.sound,skip=false,lastWin=0,lastRound=null,_spinLockHeld=false;
-const ADMIN_PW="golden";
-let adminByPw = localStorage.getItem("gs_admin_pw")==="1";
-if(adminByPw) admin=true;
+// Admin access is granted only via DB role (profiles.is_admin). No client-side password.
+try{localStorage.removeItem("gs_admin_pw")}catch(e){}
 const bet=()=>BETS[Math.max(0,Math.min(BETS.length-1,S.bet_i))];
 // ---- Sound ----
 let ac,noiseBuf;
@@ -309,12 +308,12 @@ function conSync(){const set=(id,on,cls="on",txt)=>{const e=$(id);e.classList.to
   const ls=$("adminLockSection"); if(ls) ls.style.display=admin?"none":"";
  }
 clog("GOLDEN SPIN Admin-Konsole bereit. /help für Befehle, Tab für Autocomplete.","ok");
-if(!admin)clog("Gesperrt. Freischalten mit: /login <passwort>","warn");
+if(!admin)clog("Gesperrt. Admin-Zugriff nur per DB-Rolle (is_admin). Zum Prüfen: /login","warn");
 function pnum(s){s=String(s).toLowerCase().replace(/[_,]/g,"");let m=1;const x={k:1e3,m:1e6,b:1e9,t:1e12}[s.slice(-1)];if(x){m=x;s=s.slice(0,-1)}if(/^\d{1,3}(\.\d{3})+$/.test(s))s=s.replace(/\./g,"");const v=parseFloat(s)*m;return isFinite(v)?Math.floor(v):null}
 const CMDS=[
  {c:"help [cmd]",d:"Hilfe anzeigen",run:(a)=>{if(a[0]){const h=CMDS.find(x=>x.c.split(/[\s\[]/)[0]===a[0].replace(/^\//,""));return clog(h?`${h.c} – ${h.d}`:"Kein Befehl: "+a[0],h?"info":"err")}clog("Befehle:","info");CMDS.forEach(x=>clog(`  /${x.c.padEnd(18)} ${x.d}`,"info"));clog("Tipp: Admin-Panel jederzeit über Menü/Admin-Button öffnen (auch am Handy). Shortcuts: F1/^/` Konsole · Esc schließen · Tab Autocomplete · ↑↓ Verlauf · Strg+L Clear","info")}},
-  {c:"login <passwort>",d:"Admin mit Passwort freischalten",run:async(a)=>{ const pw=(a[0]||"").trim(); if(pw && pw===ADMIN_PW){ admin=true; adminByPw=true; try{localStorage.setItem("gs_admin_pw","1")}catch(e){} clog("Admin freigeschaltet. Willkommen!","ok"); SND.success(); save(); ui(); conSync(); return; } if(currentUser){ await loadProfile(); if(profile?.is_admin){ admin=true; clog("Admin aktiv (DB-Rolle).","ok"); } else { clog(pw?"Falsches Passwort.":"Passwort fehlt. Nutzung: /login <passwort>","err"); } } else { clog(pw?"Falsches Passwort.":"Passwort fehlt. Nutzung: /login <passwort>","err"); } save(); ui(); conSync(); }},
-  {c:"logout",d:"Admin-Modus deaktivieren",run:async()=>{ admin=false; adminByPw=false; try{localStorage.removeItem("gs_admin_pw")}catch(e){} if(currentUser) await loadProfile(); if(profile?.is_admin){ admin=true; } clog(admin?"Admin weiterhin aktiv (DB-Rolle).":"Admin deaktiviert.","warn"); save(); ui(); conSync(); }},
+  {c:"login",d:"Admin-Status aus der Datenbank neu prüfen",run:async()=>{ if(!currentUser){ admin=false; clog("Nicht eingeloggt. Admin ist nur per DB-Rolle möglich.","err"); save(); ui(); conSync(); return; } await loadProfile(); if(profile?.is_admin){ admin=true; clog("Admin aktiv (DB-Rolle).","ok"); SND.success(); } else { admin=false; clog("Kein Admin-Zugriff. Setze is_admin in der Datenbank für dieses Konto.","warn"); } save(); ui(); conSync(); }},
+  {c:"logout",d:"Admin-Modus deaktivieren",run:async()=>{ admin=false; try{localStorage.removeItem("gs_admin_pw")}catch(e){} if(currentUser) await loadProfile(); if(profile?.is_admin){ admin=true; clog("Admin bleibt aktiv (DB-Rolle). Zum Entziehen: is_admin in DB auf false setzen.","warn"); } else { clog("Admin-Modus deaktiviert.","warn"); } save(); ui(); conSync(); }},
  {c:"give <n>",d:"Coins geben (5k, 2m, ...)",auth:1,run:(a)=>{const n=pnum(a[0]);if(n==null)return clog("Zahl fehlt. Beispiel: /give 50000","err");S.balance=Math.min(1e13,S.balance+n);clog(`+${fmt(n)} Coins → ${fmt(S.balance)}`,"ok");SND.coin()}},
  {c:"grantcoins <n>",d:"Coins manuell gutschreiben (z.B. nach PayPal-Bestätigung)",auth:1,run:(a)=>{const n=pnum(a[0]);if(n==null)return clog("Zahl fehlt. Beispiel: /grantcoins 100000","err");S.balance=Math.min(1e13,S.balance+n);save();ui();clog(`+${fmt(n)} Coins manuell gutgeschrieben → ${fmt(S.balance)}`,"ok");SND.coin()}},
  {c:"take <n>",d:"Coins abziehen",auth:1,run:(a)=>{const n=pnum(a[0]);if(n==null)return clog("Zahl fehlt.","err");S.balance=Math.max(0,S.balance-n);clog(`-${fmt(n)} Coins → ${fmt(S.balance)}`,"ok")}},
@@ -343,7 +342,7 @@ function lineArg(){const m=cin._lastLine||"";return m.replace(/^\S+\s+/,"").trim
 async function runCmd(line){cin._lastLine=line;const p=line.replace(/^\//,"").trim().split(/\s+/),cmd=p[0].toLowerCase(),a=p.slice(1);
  const c=CMDS.find(x=>x.c.split(/[\s\[]/)[0]===cmd)||(["add","coins"].includes(cmd)&&CMDS.find(x=>x.c.startsWith("give")));
  if(!c){clog("Unbekannt: /"+cmd+" – /help","err");return}
- if(c.auth&&!admin){clog("Gesperrt – zuerst /login <passwort> eingeben.","err");return}
+ if(c.auth&&!admin){clog("Gesperrt – Admin nur per DB-Rolle (is_admin).","err");return}
  await c.run(a);save();ui();conSync()}
 function complete(v){const p=v.replace(/^\//,"");const parts=p.split(/\s+/);if(parts.length<=1){const m=CMDS.map(x=>"/"+x.c.split(/[\s\[]/)[0]).filter(x=>x.startsWith("/"+parts[0].toLowerCase()));return m.length===1?m[0]+" ":v}
  const cmd=parts[0].toLowerCase();if(["force"].includes(cmd)){const s=parts[1]||"";const m=SYMS.filter(x=>x.startsWith(s.toLowerCase()));if(m.length===1)return "/"+cmd+" "+m[0]+" "}
@@ -351,7 +350,7 @@ function complete(v){const p=v.replace(/^\//,"");const parts=p.split(/\s+/);if(p
 function toggleCon(o){conOpen=o===undefined?!conOpen:o;con.classList.toggle("open",conOpen);con.setAttribute("aria-hidden",conOpen?"false":"true");con.toggleAttribute("inert",!conOpen);if(conOpen){conSync();setTimeout(()=>cin.focus(),50)}else cin.blur()}
 
 $("bConClose").onclick=()=>toggleCon(false);
-const _bAU=$("bAdminUnlock"); if(_bAU) _bAU.onclick=()=>{ const pw=$("adminPw")?.value?.trim()||""; if(!pw) return; runCmd("/login "+pw); const i=$("adminPw"); if(i) i.value=""; };
+const _bAU=$("bAdminUnlock"); if(_bAU) _bAU.onclick=()=>{ runCmd("/login"); const i=$("adminPw"); if(i) i.value=""; };
 const _aPw=$("adminPw"); if(_aPw) _aPw.addEventListener("keydown",e=>{ if(e.key==="Enter"){ e.preventDefault(); $("bAdminUnlock")?.click(); } });
 document.querySelectorAll("#conActions [data-cmd]").forEach(b=>b.onclick=()=>{const c=b.dataset.cmd;clog("> "+c,"cmd");runCmd(c);cin.focus()});
 
@@ -591,7 +590,7 @@ function renderAuth(){
 function setRemember(prefix){const el=$(prefix+"Remember");rememberMe=!!(el?el.checked:rememberMe);localStorage.setItem(REMEMBER_KEY,rememberMe?"1":"0")}
 async function register(prefix="auth"){ if(!sbReady()) return; setRemember(prefix); const email=$(prefix+"Email").value.trim(), password=$(prefix+"Pass").value; if(!email||!email.includes("@")){ await uiAlert("Bitte eine gültige E-Mail eingeben."); return; } if(!password||password.length<6){ await uiAlert("Passwort muss mindestens 6 Zeichen haben."); return; } const {data,error}=await sb.auth.signUp({email,password}); if(error) { await uiAlert(error.message + "\n\nPrüfe in Supabase: Authentication > Providers > Email ist aktiviert und Anonymous Sign-Ins ist nicht versehentlich der genutzte Flow."); return; } if(data?.session){ await refreshAuth(); return; } await uiAlert("Registriert. Prüfe ggf. deine E-Mail-Bestätigung und logge dich dann ein."); await refreshAuth(); }
 async function login(prefix="auth"){ if(!sbReady()) return; setRemember(prefix); const email=$(prefix+"Email").value.trim(), password=$(prefix+"Pass").value; if(!email||!password){ await uiAlert("Bitte E-Mail und Passwort eingeben."); return; } const {error}=await sb.auth.signInWithPassword({email,password}); if(error){ await uiAlert(friendlyErr(error)); return; } await refreshAuth(); }
-async function logout(){ if(!sb) return; await sb.auth.signOut(); currentUser=null; profile=null; admin=adminByPw; god=false; force=null; renderAuth(); renderProfile(); updateGate(); conSync(); ui(); }
+async function logout(){ if(!sb) return; await sb.auth.signOut(); currentUser=null; profile=null; admin=false; god=false; force=null; renderAuth(); renderProfile(); updateGate(); conSync(); ui(); }
 
 function dicebearAvatar(userId){ return userId ? `https://api.dicebear.com/10.x/identicon/svg?seed=${encodeURIComponent(String(userId))}` : ""; }
 function defaultBannerColor(seed){
@@ -674,7 +673,7 @@ async function loadProfile(){ if(!sb||!currentUser) { admin=false; return; } con
     S.stats.playtimeMs = Math.max(Number(S.stats.playtimeMs)||0, Number(data.playtime_ms)||0);
     save(); ui();
   }
-  admin = adminByPw || !!profile?.is_admin;
+  admin = !!profile?.is_admin;
   conSync(); ui();
 }
 function profileStats(){ return { level:S.level, xp:S.xp, balance:S.balance, invested:S.stats.wagered, revenue:S.stats.won, best_win:S.stats.best, spins:S.stats.spins, playtime_ms:Math.floor(S.stats.playtimeMs||0) }; }

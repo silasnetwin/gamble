@@ -202,8 +202,8 @@
  </div>
    <div class="section" id="adminLockSection">
    <h3>Admin freischalten</h3>
-   <form id="adminUnlockForm" class="row" style="gap:8px" onsubmit="event.preventDefault();"><input id="adminPw" type="password" autocomplete="off" spellcheck="false" placeholder="Admin-Passwort…" style="flex:1"><button id="bAdminUnlock" type="submit">OK</button></form>
-   <div class="muted" style="font-size:12px;margin-top:8px">Mit lokalem Admin-Passwort oder <code>/login &lt;passwort&gt;</code> in der Konsole freischalten.</div>
+   <form id="adminUnlockForm" class="row" style="gap:8px" onsubmit="event.preventDefault();"><input id="adminPw" type="password" autocomplete="off" spellcheck="false" placeholder="(nicht mehr nötig – DB-Rolle)" style="flex:1"><button id="bAdminUnlock" type="submit">OK</button></form>
+   <div class="muted" style="font-size:12px;margin-top:8px">Admin-Zugriff wird nur über die DB-Rolle (<code>profiles.is_admin</code>) vergeben. Zum Status-Check: <code>/login</code>.</div>
   </div>
 <div class="section">
   <h3>Konsole</h3>

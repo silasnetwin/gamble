@@ -43,7 +43,7 @@ create policy "public read profiles" on public.profiles for select using (is_pub
 drop policy if exists "own profile insert" on public.profiles;
 create policy "own profile insert" on public.profiles for insert with check (auth.uid() = id);
 drop policy if exists "own profile update" on public.profiles;
-create policy "own profile update" on public.profiles for update using (auth.uid() = id);
+create policy "own profile update" on public.profiles for update using (auth.uid() = id) with check (auth.uid() = id);
 
 -- Messages: lesen für alle (für Demo), schreiben nur eingeloggte User
 drop policy if exists "read messages" on public.messages;
@@ -123,12 +123,12 @@ alter table public.dm_messages add column if not exists edited_at timestamptz;
 alter table public.dm_messages add column if not exists deleted boolean default false;
 
 drop policy if exists "update own messages" on public.messages;
-create policy "update own messages" on public.messages for update using (auth.uid() = user_id);
+create policy "update own messages" on public.messages for update using (auth.uid() = user_id) with check (auth.uid() = user_id);
 drop policy if exists "delete own messages" on public.messages;
 create policy "delete own messages" on public.messages for delete using (auth.uid() = user_id);
 
 drop policy if exists "update own dm" on public.dm_messages;
-create policy "update own dm" on public.dm_messages for update using (auth.uid() = sender_id);
+create policy "update own dm" on public.dm_messages for update using (auth.uid() = sender_id) with check (auth.uid() = sender_id);
 drop policy if exists "delete own dm" on public.dm_messages;
 create policy "delete own dm" on public.dm_messages for delete using (auth.uid() = sender_id);
 
