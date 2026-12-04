@@ -42,10 +42,32 @@ try{const o=JSON.parse(localStorage.getItem("golden_spin_save")||"{}");S={...SDE
 let _syncTimer=null,_syncInFlight=false,_syncPending=false;
 const save=()=>{try{localStorage.setItem("golden_spin_save",JSON.stringify(S))}catch(e){} scheduleSync();};
 function scheduleSync(ms=1500){ if(!currentUser||!sbReady()) return; clearTimeout(_syncTimer); _syncTimer=setTimeout(()=>syncProfileSilent(), ms); }
+async function _syncStatsRpc(st){
+  const payload = {
+    p_level: Number(st.level)||1,
+    p_xp: Math.max(0, Math.floor(Number(st.xp)||0)),
+    p_balance: Math.max(0, Math.floor(Number(st.balance)||0)),
+    p_invested: Math.max(0, Math.floor(Number(st.invested)||0)),
+    p_revenue: Math.max(0, Math.floor(Number(st.revenue)||0)),
+    p_best_win: Math.max(0, Math.floor(Number(st.best_win)||0)),
+    p_spins: Math.max(0, Math.floor(Number(st.spins)||0)),
+    p_playtime_ms: Math.max(0, Math.floor(Number(st.playtime_ms)||0))
+  };
+  const {error} = await sb.rpc('sync_my_game_stats', payload);
+  if(!error) return {error:null};
+  // Fallback for rollout before SQL migration is applied.
+  const msg = String(error?.message||error?.details||'').toLowerCase();
+  const missing = error?.code==='404' || error?.code==='PGRST202' || msg.includes('not found') || msg.includes('could not find');
+  if(missing){
+    console.warn('sync_my_game_stats RPC missing, falling back to legacy profile update. Apply supabase-setup.sql.');
+    return await sb.from('profiles').update({ ...st, updated_at:new Date().toISOString() }).eq('id', currentUser.id);
+  }
+  return {error};
+}
 async function syncProfileSilent(){ if(!sbReady()||!currentUser) return; if(_syncInFlight){ _syncPending=true; return; } _syncInFlight=true; try{
-  const patch={ ...profileStats(), updated_at:new Date().toISOString() };
-  const {error}=await sb.from("profiles").update(patch).eq("id",currentUser.id);
-  if(!error && profile) profile={...profile, ...patch};
+  const st=profileStats();
+  const {error}=await _syncStatsRpc(st);
+  if(!error && profile) profile={...profile, ...st, updated_at:new Date().toISOString()};
 } catch(e){} finally { _syncInFlight=false; if(_syncPending){ _syncPending=false; scheduleSync(500); } } }
 const xpNeed=l=>l*120+80;
 const LEVEL_MILESTONES=[
@@ -539,7 +561,7 @@ function renderShop(){
 
 const SUPABASE_URL = "https://olxmyeqtxurdecfauywm.supabase.co"; // z.B. https://xyzcompany.supabase.co
 const SUPABASE_ANON_KEY = "sb_publishable_uOZ5PtMD_Ae2qOngpdjwsA_9O1iUoNY"; // Public anon key (OK im Frontend mit RLS)
-const KLIPY_API_KEY = "RPTtsR1jZX4nPiJpnJEv4TWDzFI5KzfHEkEKYqV7OXWc1v7yJc3DA0hXTz5lqnvJ"; // Optional: KLIPY API Key für GIFs
+const KLIPY_ENABLED = true; // GIFs via Supabase Edge Function (Secret serverseitig)
 const REMEMBER_KEY="gs_remember"; let rememberMe = localStorage.getItem(REMEMBER_KEY)!=="0";
 const sb = (window.supabase && SUPABASE_URL && SUPABASE_ANON_KEY) ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth:{ persistSession:true, autoRefreshToken:true, storage: rememberMe ? localStorage : sessionStorage } }) : null;
 let currentUser = null;
@@ -677,8 +699,9 @@ async function loadProfile(){ if(!sb||!currentUser) { admin=false; return; } con
   conSync(); ui();
 }
 function profileStats(){ return { level:S.level, xp:S.xp, balance:S.balance, invested:S.stats.wagered, revenue:S.stats.won, best_win:S.stats.best, spins:S.stats.spins, playtime_ms:Math.floor(S.stats.playtimeMs||0) }; }
-async function syncProfile(){ if(!sbReady()||!currentUser) { await uiAlert("Bitte zuerst einloggen."); return; } const patch={ ...profileStats(), updated_at:new Date().toISOString() };
-  const {error}=await sb.from("profiles").update(patch).eq("id",currentUser.id); if(error){ await uiAlert(friendlyErr(error)); return; } await loadProfile(); renderProfile(); clog("Profil synchronisiert.","ok"); }
+async function syncProfile(){ if(!sbReady()||!currentUser) { await uiAlert("Bitte zuerst einloggen."); return; } const st=profileStats();
+  const {error}=await _syncStatsRpc(st);
+  if(error){ await uiAlert(friendlyErr(error)); return; } await loadProfile(); renderProfile(); clog("Profil synchronisiert.","ok"); }
 
 async function compressImageFile(file, maxW=1280, maxH=1280, quality=.82){
   if(!/^image\/(png|jpe?g|webp|gif)$/i.test(file.type||'')) return file;
@@ -848,8 +871,13 @@ async function saveProfile(){ if(!sbReady()||!currentUser) return; const fx=$("p
   if(af) { const u=await uploadAsset(af,"avatar"); if(u) avatar_url=u; }
   if(bf) { const u=await uploadAsset(bf,"banner"); if(u) banner_url=u; }
   if(bgf){ try{ const dataUrl=await fileToDataUrl(bgf, 1600, 0.82); setProfileBg(dataUrl); }catch(e){ console.warn('bg upload failed',e); } }
-  const patch={ username:$("pUser").value.trim().toLowerCase().replace(/[^a-z0-9_]/g,"").slice(0,24), display_name:$("pName").value.trim().slice(0,24), bio:$("pBio").value.trim().slice(0,160), name_effect:fx, is_public:$("pPriv").value==="public", show_balance:$("pShowBal").checked, show_stats:$("pShowStats").checked, avatar_url, banner_url, ...profileStats(), best_win:S.stats.best, spins:S.stats.spins, updated_at:new Date().toISOString() };
-  const {error}=await sb.from("profiles").update(patch).eq("id",currentUser.id); if(error){ await uiAlert(friendlyErr(error)); return; } await loadProfile(); renderProfile(); applyProfileBg(); clog("Profil gespeichert.","ok"); }
+  const patch={ username:$("pUser").value.trim().toLowerCase().replace(/[^a-z0-9_]/g,"").slice(0,24), display_name:$("pName").value.trim().slice(0,24), bio:$("pBio").value.trim().slice(0,160), name_effect:fx, is_public:$("pPriv").value==="public", show_balance:$("pShowBal").checked, show_stats:$("pShowStats").checked, avatar_url, banner_url, updated_at:new Date().toISOString() };
+  const {error}=await sb.from("profiles").update(patch).eq("id",currentUser.id); if(error){ await uiAlert(friendlyErr(error)); return; }
+  // Sync game stats via server-side RPC (protected columns).
+  const st=profileStats();
+  const {error:statsErr}=await _syncStatsRpc(st);
+  if(statsErr){ console.warn('Stat-Sync fehlgeschlagen:', statsErr.message||statsErr); }
+  await loadProfile(); renderProfile(); applyProfileBg(); clog("Profil gespeichert.","ok"); }
 applyProfileCustomization();
 function copyProfileLink(){ if(!profile?.username) return; const url = location.protocol.startsWith('http') ? (location.origin + '/@' + encodeURIComponent(profile.username)) : (location.href.split('?')[0] + '?u=' + encodeURIComponent(profile.username)); navigator.clipboard?.writeText(url).then(()=>clog("Profil-Link kopiert: "+url,"ok")).catch(()=>prompt('Profil-Link:',url)); }
 
@@ -2433,15 +2461,14 @@ async function renderGifItems(list, emptyMsg){
   box.querySelectorAll("img[data-gif]").forEach(img=>img.onclick=()=>{ setGifPreview(img.dataset.gif); });
 }
 async function fetchKlipy(path, params={}){
-  const cust=encodeURIComponent(currentUser?.id||"anon");
-  const usp=new URLSearchParams({per_page:"18", page:"1", customer_id:currentUser?.id||"anon", content_filter:"medium", ...params});
-  const url=`https://api.klipy.com/api/v1/${encodeURIComponent(KLIPY_API_KEY)}${path}?${usp.toString()}`;
-  const r=await fetch(url); const j=await r.json();
-  return j?.data?.data||j?.data?.gifs||j?.results||j?.data||[];
+  if(!sbReady()) throw new Error('Supabase nicht bereit.');
+  const { data, error } = await sb.functions.invoke('klipy-gifs', { body: { path, params } });
+  if(error) throw error;
+  return Array.isArray(data?.items) ? data.items : [];
 }
 async function loadTrendingGifs(){
   const box=$("gifResults"); if(!box) return;
-  if(!KLIPY_API_KEY){ box.innerHTML='<p class="muted">KLIPY_API_KEY fehlt in script.js.</p>'; return; }
+  if(!sbReady()){ box.innerHTML='<p class="muted">Bitte einloggen, um GIFs zu nutzen.</p>'; return; }
   box.innerHTML='<p class="muted">Lade Trending...</p>'; setGifPreview(null);
   setGifTitle("Trending GIFs"); setActiveGifCat("__trending__"); gifMode='trending';
   try{
@@ -2455,7 +2482,7 @@ async function loadTrendingGifs(){
 }
 async function searchGifs(q){
   const box=$("gifResults"); if(!box) return;
-  if(!KLIPY_API_KEY){ box.innerHTML='<p class="muted">KLIPY_API_KEY fehlt in script.js.</p>'; return; }
+  if(!sbReady()){ box.innerHTML='<p class="muted">Bitte einloggen, um GIFs zu nutzen.</p>'; return; }
   q=(q||"").trim();
   if(!q){ await loadTrendingGifs(); return; }
   box.innerHTML='<p class="muted">Suche...</p>'; setGifPreview(null);
@@ -2467,7 +2494,7 @@ async function searchGifs(q){
 }
 async function loadGifCategory(q,label){
   const box=$("gifResults"); if(!box) return;
-  if(!KLIPY_API_KEY){ box.innerHTML='<p class="muted">KLIPY_API_KEY fehlt in script.js.</p>'; return; }
+  if(!sbReady()){ box.innerHTML='<p class="muted">Bitte einloggen, um GIFs zu nutzen.</p>'; return; }
   $("gifSearch").value="";
   setGifTitle(label||q); setActiveGifCat(q); gifMode='cat';
   box.innerHTML='<p class="muted">Lade...</p>'; setGifPreview(null);

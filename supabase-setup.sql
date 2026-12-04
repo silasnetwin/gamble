@@ -266,3 +266,71 @@ do  begin
 exception when others then null; end ;
 
 notify pgrst, 'reload schema';
+-- 10) Härtung: geschützte Profil-Spalten nur serverseitig ändern
+-- Kritische Spielwerte nicht per direktem Client-Update schreibbar.
+revoke update on public.profiles from anon, authenticated;
+grant update (username, display_name, bio, avatar_url, banner_url, name_effect, is_public, show_balance, show_stats, updated_at) on public.profiles to authenticated;
+
+create or replace function public.sync_my_game_stats(
+  p_level int,
+  p_xp bigint,
+  p_balance bigint,
+  p_invested bigint,
+  p_revenue bigint,
+  p_best_win bigint,
+  p_spins bigint,
+  p_playtime_ms bigint
+)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as 
+declare
+  uid uuid := auth.uid();
+  cur public.profiles%rowtype;
+begin
+  if uid is null then
+    raise exception 'not_authenticated';
+  end if;
+  if p_level is null or p_level < 1 or p_level > 9999 then raise exception 'invalid_level'; end if;
+  if p_xp is null or p_xp < 0 or p_xp > 9000000000000000 then raise exception 'invalid_xp'; end if;
+  if p_balance is null or p_balance < 0 or p_balance > 9000000000000000 then raise exception 'invalid_balance'; end if;
+  if p_invested is null or p_invested < 0 then raise exception 'invalid_invested'; end if;
+  if p_revenue is null or p_revenue < 0 then raise exception 'invalid_revenue'; end if;
+  if p_best_win is null or p_best_win < 0 then raise exception 'invalid_best_win'; end if;
+  if p_spins is null or p_spins < 0 then raise exception 'invalid_spins'; end if;
+  if p_playtime_ms is null or p_playtime_ms < 0 then raise exception 'invalid_playtime_ms'; end if;
+
+  select * into cur from public.profiles where id = uid for update;
+  if not found then
+    raise exception 'profile_not_found';
+  end if;
+
+  -- Kumulative Werte dürfen nicht sinken (verhindert einfache Manipulation/Zurücksetzen).
+  if p_xp < coalesce(cur.xp,0) then raise exception 'xp_cannot_decrease'; end if;
+  if p_invested < coalesce(cur.invested,0) then raise exception 'invested_cannot_decrease'; end if;
+  if p_revenue < coalesce(cur.revenue,0) then raise exception 'revenue_cannot_decrease'; end if;
+  if p_best_win < coalesce(cur.best_win,0) then raise exception 'best_win_cannot_decrease'; end if;
+  if p_spins < coalesce(cur.spins,0) then raise exception 'spins_cannot_decrease'; end if;
+  if p_playtime_ms < coalesce(cur.playtime_ms,0) then raise exception 'playtime_cannot_decrease'; end if;
+  if p_level < coalesce(cur.level,1) then raise exception 'level_cannot_decrease'; end if;
+
+  update public.profiles
+  set level = p_level,
+      xp = p_xp,
+      balance = p_balance,
+      invested = p_invested,
+      revenue = p_revenue,
+      best_win = p_best_win,
+      spins = p_spins,
+      playtime_ms = p_playtime_ms,
+      updated_at = now()
+  where id = uid;
+end;
+;
+
+revoke all on function public.sync_my_game_stats(int, bigint, bigint, bigint, bigint, bigint, bigint, bigint) from public;
+grant execute on function public.sync_my_game_stats(int, bigint, bigint, bigint, bigint, bigint, bigint, bigint) to authenticated;
+
+notify pgrst, 'reload schema';
