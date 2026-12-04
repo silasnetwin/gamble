@@ -261,9 +261,11 @@ alter table public.profiles add column if not exists public_uid uuid;
 update public.profiles set public_uid = gen_random_uuid() where public_uid is null;
 alter table public.profiles alter column public_uid set default gen_random_uuid();
 create unique index if not exists profiles_public_uid_key on public.profiles(public_uid);
-do  begin
+do $$
+begin
   alter table public.profiles alter column public_uid set not null;
-exception when others then null; end ;
+exception when others then null;
+end $$;
 
 notify pgrst, 'reload schema';
 -- 10) Härtung: geschützte Profil-Spalten nur serverseitig ändern
@@ -285,7 +287,7 @@ returns void
 language plpgsql
 security definer
 set search_path = public
-as 
+as $$
 declare
   uid uuid := auth.uid();
   cur public.profiles%rowtype;
@@ -328,9 +330,10 @@ begin
       updated_at = now()
   where id = uid;
 end;
-;
+$$;
 
 revoke all on function public.sync_my_game_stats(int, bigint, bigint, bigint, bigint, bigint, bigint, bigint) from public;
+revoke all on function public.sync_my_game_stats(int, bigint, bigint, bigint, bigint, bigint, bigint, bigint) from anon;
 grant execute on function public.sync_my_game_stats(int, bigint, bigint, bigint, bigint, bigint, bigint, bigint) to authenticated;
 
 notify pgrst, 'reload schema';
