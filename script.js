@@ -617,7 +617,13 @@ let _popoverAnchor=null;
 function closeUserPopover(){ const p=$('userPopover'); if(p){ p.style.display='none'; p.innerHTML=''; p.setAttribute('aria-hidden','true'); } _popoverAnchor=null; }
 document.addEventListener('click',(e)=>{ const p=$('userPopover'); if(!p||p.style.display==='none') return; if(p.contains(e.target)) return; if(e.target.closest('[data-profile]')) return; closeUserPopover(); });
 document.addEventListener('keydown',(e)=>{ if(e.key==='Escape') closeUserPopover(); });
-document.addEventListener('scroll',()=>{ if(_popoverAnchor) closeUserPopover(); }, true);
+document.addEventListener('scroll',(e)=>{
+  const t = e.target;
+  const id = (t && t.id) || '';
+  if(id==='chatLog' || id==='dmLog') return;
+  if(t && t.closest && (t.closest('#chatLog') || t.closest('#dmLog') || t.closest('#emojiPicker') || t.closest('#msgMenu') || t.closest('#userPopover'))) return;
+  if(_popoverAnchor) closeUserPopover();
+}, true);
 async function openUserPopover(username, anchor){
   const pop=$('userPopover'); if(!pop) return openPublicProfile(username);
   closeUserPopover();
