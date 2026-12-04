@@ -408,6 +408,7 @@ const SHOP_COIN_PACKS=[
   {id:'coins_100k',name:'Silber',      amountLabel:'100.000 Coins',   desc:'Mehr Spielraum zum Zocken.',        coins:100000,  icon:COIN_ICONS.large},
   {id:'coins_500k',name:'Gold',        amountLabel:'500.000 Coins',   desc:'Für High-Roller-Runden.',           coins:500000,  icon:COIN_ICONS.vault},
   {id:'coins_1m',  name:'Diamond',     amountLabel:'1.000.000 Coins', desc:'Das große Paket, nur zum Spaß.',     coins:1000000, icon:COIN_ICONS.diamond},
+  {id:'coins_1b',  name:'Milliardär',  amountLabel:'1.000.000.000 Coins', desc:'Schenk dir selbst eine Milliarde. Einfach weil du es kannst.', coins:1000000000, icon:COIN_ICONS.vault},
 ];
 function buyCoinPack(id){
   const pack=SHOP_COIN_PACKS.find(p=>p.id===id); if(!pack) return;
