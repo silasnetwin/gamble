@@ -18,7 +18,7 @@
 <meta name="twitter:image" content="og-image.svg">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="favicon.svg">
-<link rel="stylesheet" href="style.css?v=60">
+<link rel="stylesheet" href="style.css?v=81">
 </head>
 <body data-astryx-theme="neutral" class="design-new" style="overflow:hidden">
 <div id="authGate" class="auth-gate show">
@@ -55,7 +55,7 @@
  </div>
 </div>
 <div class="app">
- <div class="top"><h1 class="logo" aria-label="Golden Spin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 180" role="img" aria-hidden="true"><rect width="800" height="180" fill="none"/><text x="400" y="105" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="66" font-weight="600" letter-spacing="3" fill="#F4F1E9">GOLDEN<tspan fill="#C9A45C"> SPIN</tspan></text><rect x="330" y="127" width="140" height="2" rx="1" fill="#C9A45C"/></svg></h1><div class="top-menu-wrap"><button id="bMenu" class="menu-btn" type="button" aria-expanded="false" aria-controls="topActions">☰ Menü</button><div class="top-actions" id="topActions"><button id="bProfile">Profil</button> <button id="bBoard">Leaderboard</button> <button id="bChat">Chat <span id="chatBadge" class="badge-dot" style="display:none"></span></button> <button id="bShop">Shop</button> <button id="bBonus">Bonus</button> <button id="bInfo">Paytable</button> <button id="bSettings">Einstellungen</button> <button id="bSnd">Ton an</button></div></div></div>
+  <div class="top"><h1 class="logo" aria-label="Golden Spin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 180" role="img" aria-hidden="true"><rect width="800" height="180" fill="none"/><text x="400" y="105" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="66" font-weight="600" letter-spacing="3" fill="#F4F1E9">GOLDEN<tspan fill="#C9A45C"> SPIN</tspan></text><rect x="330" y="127" width="140" height="2" rx="1" fill="#C9A45C"/></svg></h1><div class="top-menu-wrap"><button id="bMenu" class="menu-btn" type="button" aria-expanded="false" aria-controls="topActions">☰ Menü</button><div class="top-actions" id="topActions"><button id="bProfile">Profil</button> <button id="bBoard">Leaderboard</button> <button id="bChat">Chat <span id="chatBadge" class="badge-dot" style="display:none"></span></button> <button id="bShop">Shop</button> <button id="bBonus">Bonus</button> <button id="bInfo">Paytable</button> <button id="bWinHistory" type="button">Gewinne</button> <button id="bSettings">Einstellungen</button> <button id="bSnd">Ton an</button></div></div></div>
  <div class="card stats"><div class="stat"><small>Guthaben</small><b id="bal">0</b></div><div class="stat"><small>Letzter Gewinn</small><b id="last">0</b></div><div class="stat"><small id="fsl">Einsatz</small><b id="betv">0</b></div><div class="stat"><small id="lvlLbl">Level 1</small><b id="xpTxt">0 XP</b><div class="xpbar"><i id="xpFill"></i></div></div></div>
  <div class="reels" id="reels"></div>
  <div class="msg" id="msg">Nur Spielgeld – kein echtes Glücksspiel.</div>
@@ -68,15 +68,18 @@
 </div>
 <canvas id="coinFx" aria-hidden="true"></canvas>
 <div class="big" id="big"><canvas id="fx"></canvas><div class="big-inner"><div class="big-badge" id="bigB">GEWINN</div><h2 id="bigT">BIG WIN</h2><p id="bigA">0</p><div class="big-mult" id="bigM">x0,0 Einsatz</div><div class="big-actions"><button id="bShareWin">Gewinn teilen</button><!-- <button id="bSaveRound">Runde speichern</button> --></div><small>SPACE / Klick zum Fortfahren</small></div></div>
-<dialog id="info"><div class="paytable-head"><h3>Paytable</h3><p class="muted" style="margin:4px 0 0">Auszahlungen als Multiplikator auf deinen Linieneinsatz</p></div><table id="pt"></table><div class="paytable-notes"><div class="paytable-note"><b>Wild</b><span>Ersetzt alle Symbole außer Scatter.</span></div><div class="paytable-note"><b>Scatter</b><span>3+ irgendwo = Auszahlung × Gesamteinsatz + Freispiele (10/15/25) mit 2× auf Gewinne.</span></div><div class="paytable-note"><b>Linien</b><span>10 feste Gewinnlinien, Auszahlung von links nach rechts.</span></div></div><button onclick="info.close()">Schließen</button></dialog>
+ <dialog id="info"><div class="paytable-head"><h3>Paytable</h3><p class="muted" style="margin:4px 0 0">Auszahlungen als Multiplikator auf deinen Linieneinsatz</p></div><table id="pt"></table><div class="paytable-notes"><div class="paytable-note"><b>Wild</b><span>Ersetzt alle Symbole außer Scatter.</span></div><div class="paytable-note"><b>Scatter</b><span>3+ irgendwo = Auszahlung × Gesamteinsatz + Freispiele (10/15/25) mit 2× auf Gewinne.</span></div><div class="paytable-note"><b>Linien</b><span>10 feste Gewinnlinien, Auszahlung von links nach rechts.</span></div></div><button onclick="info.close()">Schließen</button></dialog>
+ <dialog id="dlgWinHistory" class="panel" aria-label="Gewinn-History"><div class="panel-head"><h3>Gewinn-History</h3><button class="xbtn" type="button" onclick="dlgWinHistory.close()">✕</button></div><div class="panel-body"><p class="muted">Hier stehen nur ausgezahlte Gewinne aus deinen Spins.</p><div id="winHistoryList"></div></div></dialog>
+ <dialog id="dlgLevelJourney" class="panel level-journey-dialog" aria-label="Level-Fortschritt"><div class="panel-head"><h3>Dein Level-Aufstieg</h3><button class="xbtn" type="button" onclick="dlgLevelJourney.close()">✕</button></div><div class="panel-body" id="levelJourneyBox"></div></dialog>
 <dialog id="dlgProfile" class="panel" aria-label="Profil">
  <div class="panel-head"><h3>Profil</h3><button onclick="dlgProfile.close()">Schließen</button></div>
  <div id="authBox" class="panel-body"></div>
  <div id="profileBox" class="panel-body" style="display:none"></div>
 </dialog>
-<dialog id="dlgBoard" class="panel" aria-label="Leaderboard">
- <div class="panel-head"><h3>Leaderboard</h3><button onclick="dlgBoard.close()">Schließen</button></div>
- <div class="chat-tabs" style="padding-top:12px"><button id="boardAll" class="tab on" type="button">Alle</button><button id="boardFriends" class="tab" type="button">Nur Freunde</button></div>
+ <dialog id="dlgBoard" class="panel leaderboard-dialog" aria-label="Leaderboard">
+  <div class="panel-head"><h3>Rangliste</h3><button class="xbtn" aria-label="Schließen" onclick="dlgBoard.close()">✕</button></div>
+  <div class="leaderboard-intro"><div><span class="leaderboard-eyebrow">GOLDEN SPIN</span><h2>Wer führt heute?</h2><p>Die stärksten Spieler nach erzielten Gewinnen.</p></div><div class="leaderboard-trophy">🏆</div></div>
+  <div class="chat-tabs leaderboard-tabs" role="tablist" aria-label="Rangliste filtern"><button id="boardAll" class="tab on" type="button" role="tab" aria-selected="true"><span>Alle Spieler</span></button><button id="boardFriends" class="tab" type="button" role="tab" aria-selected="false"><span>Freunde</span></button></div>
  <div id="boardBox" class="panel-body">Lade...</div>
 </dialog>
 <dialog id="dlgShop" class="panel" aria-label="Shop">
@@ -85,7 +88,7 @@
 </dialog>
 <dialog id="dlgChat" class="panel" aria-label="Chat">
  <div class="panel-head"><h3 id="chatHeadTitle"># global</h3><div style="display:flex;gap:8px;align-items:center"><button id="chatSearchBtn" type="button" class="xbtn" title="Suchen" aria-label="Suchen"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button><button id="chatPinsBtn" type="button" class="xbtn" style="display:none;font-size:13px;width:auto;padding:0 10px" title="Gepinnte Nachrichten">📌 0</button><button class="xbtn" aria-label="Schließen" onclick="dlgChat.close()">✕</button></div></div>
- <div class="chat-tabs" role="tablist" aria-label="Chat Bereiche"><button id="tabGlobal" class="tab on" type="button" role="tab" aria-selected="true">Global</button><button id="tabDm" class="tab" type="button" role="tab" aria-selected="false">DMs</button></div><div id="chatSearchBar" class="chat-search-bar" style="display:none"><input id="chatSearchInput" type="text" placeholder="Nachrichten suchen..." autocomplete="off"><button id="chatSearchClose" type="button" class="xbtn">×</button></div>
+  <div class="chat-tabs" role="tablist" aria-label="Chat Bereiche"><button id="tabDm" class="tab on" type="button" role="tab" aria-selected="true" title="Direktnachrichten"><span class="chat-rail-icon">✉</span><span class="chat-rail-label">Direkt</span></button><div class="chat-rail-divider"></div><button id="tabGlobal" class="tab" type="button" role="tab" aria-selected="false" title="Golden Spin Server"><span class="chat-rail-icon">G</span><span class="chat-rail-label">Golden<br>Spin</span></button><button id="chatCreateGroup" class="tab chat-create-group" type="button" title="Gruppe erstellen" aria-label="Gruppe erstellen"><span class="chat-rail-icon">＋</span><span class="chat-rail-label">Gruppe</span></button></div><div id="chatSearchBar" class="chat-search-bar" style="display:none"><input id="chatSearchInput" type="text" placeholder="Nachrichten suchen..." autocomplete="off"><button id="chatSearchClose" type="button" class="xbtn">×</button></div>
  <div id="chatGlobalPane">
   <div class="chat-log-wrap"><div id="chatLog" class="chat-log"></div><button id="chatJumpBottom" class="jump-bottom" type="button" style="display:none">Neueste Nachrichten ↓</button></div>
   <div id="gifPanel" class="gif-panel" style="display:none">
@@ -136,7 +139,20 @@
    </div>
   </div>
  </div>
- <div id="msgMenu" class="msg-menu" style="display:none"></div>
+   <div class="chat-userbar" id="chatUserBar">
+    <div class="chat-userbar-left" id="chatUserBarProfile" role="button" tabindex="0" title="Profil öffnen">
+      <div class="chat-userbar-av" id="chatUserBarAv"><span id="chatUserBarAvTxt">?</span><span class="status-dot st-online" id="chatUserBarDot"></span></div>
+      <div class="chat-userbar-meta">
+        <div class="chat-userbar-name" id="chatUserBarName">Nicht angemeldet</div>
+        <div class="chat-userbar-sub" id="chatUserBarSub">Offline</div>
+      </div>
+    </div>
+    <div class="chat-userbar-actions">
+      <button type="button" class="chat-userbar-btn" id="chatUserBarStatus" title="Status wechseln" aria-label="Status wechseln"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg></button>
+      <button type="button" class="chat-userbar-btn" id="chatUserBarSettings" title="Einstellungen" aria-label="Einstellungen"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1 1 0 0 0 .2 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1 1 0 0 0-1.8.2 1 1 0 0 0-.2.6V21a2 2 0 0 1-4 0v-.1a1 1 0 0 0-1.8-.2 1 1 0 0 0-1.8-.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1 1 0 0 0-.2-1.8 1 1 0 0 0-.6-.2H3a2 2 0 0 1 0-4h.1a1 1 0 0 0 .2-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1 1 0 0 0 1.8-.2 1 1 0 0 0 .2-.6V3a2 2 0 0 1 4 0v.1a1 1 0 0 0 1.8.2 1 1 0 0 0 1.8.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1 1 0 0 0 .2 1.8 1 1 0 0 0 .6.2H21a2 2 0 0 1 0 4h-.1a1 1 0 0 0-.6.2z"/></svg></button>
+    </div>
+  </div>
+<div id="msgMenu" class="msg-menu" style="display:none"></div>
  <div id="emojiPicker" class="emoji-picker" style="display:none"><div class="emoji-picker-head"><input id="emojiSearch" placeholder="Emoji suchen" autocomplete="off"></div><div id="emojiGrid" class="emoji-grid"></div></div>
   <div id="userPopover" class="user-popover" style="display:none" aria-hidden="true"></div>
 </dialog>
@@ -215,6 +231,6 @@
 <dialog id="uiModal" class="ui-modal"><div class="ui-modal-card"><div id="uiModalMsg" class="ui-modal-msg"></div><div class="ui-modal-actions"><button id="uiModalCancel" type="button">Abbrechen</button><button id="uiModalOk" type="button">OK</button></div></div></dialog>
 <dialog id="imgViewer" class="img-viewer"><img id="imgViewerImg" alt="Bild" draggable="false"></dialog>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="script.js?v=60" defer></script>
+<script src="script.js?v=81" defer></script>
 </body>
 </html>
