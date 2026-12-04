@@ -2318,16 +2318,21 @@ body.design-new #bal{
 .level-milestone small{font-size:11px;color:#a7aab2}
 .level-next-hint{margin:16px 0 0;padding:12px;border-radius:10px;background:rgba(201,164,92,.08);color:#c9cbd0;font-size:13px}
 .reel{isolation:isolate}
-.reel.spinning .cell svg{filter:blur(1.15px) saturate(.9) brightness(.92);transition:filter .12s ease}
+.reel .strip{will-change:transform}
+.reel.spinning .cell svg{filter:blur(2.2px) saturate(.85) brightness(.9);transition:filter .08s ease}
 .reel.spinning::after{
   content:"";position:absolute;z-index:3;inset:0;pointer-events:none;
-  background:linear-gradient(180deg,rgba(255,255,255,.035),transparent 25%,rgba(255,255,255,.08) 49%,rgba(255,255,255,.015) 53%,transparent 78%,rgba(0,0,0,.12));
-  box-shadow:inset 0 0 18px rgba(231,191,103,.12);
-  animation:reel-running-light .34s linear infinite;
+  background:linear-gradient(180deg,rgba(255,245,200,.08),transparent 18%,rgba(255,255,255,.12) 48%,rgba(255,245,200,.06) 54%,transparent 82%,rgba(0,0,0,.18));
+  box-shadow:inset 0 0 28px rgba(231,191,103,.16);
+  animation:reel-running-light .22s linear infinite;
 }
-@keyframes reel-running-light{from{opacity:.55}50%{opacity:1}to{opacity:.55}}
-.reel.spinning{border-color:rgba(231,191,103,.2);box-shadow:inset 0 0 24px rgba(231,191,103,.07),inset 0 12px 30px rgba(0,0,0,.34),inset 0 -12px 30px rgba(0,0,0,.24)}
-@media(prefers-reduced-motion:reduce){.reel.spinning::after{animation:none}}
+@keyframes reel-running-light{from{opacity:.45;transform:translateY(-2%)}50%{opacity:1;transform:translateY(0)}to{opacity:.45;transform:translateY(2%)}}
+.reel.spinning{border-color:rgba(231,191,103,.28);box-shadow:inset 0 0 34px rgba(231,191,103,.1),inset 0 16px 34px rgba(0,0,0,.38),inset 0 -16px 34px rgba(0,0,0,.28)}
+.reel.landed{animation:reel-land .22s cubic-bezier(.2,.9,.2,1)}
+.reel.landed::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:3;background:linear-gradient(180deg,rgba(232,191,103,.18),transparent 45%,transparent 55%,rgba(232,191,103,.1));opacity:0;animation:reel-land-glow .28s ease-out}
+@keyframes reel-land{0%{transform:translateY(0)}35%{transform:translateY(2px)}70%{transform:translateY(-1px)}100%{transform:translateY(0)}}
+@keyframes reel-land-glow{0%{opacity:0}25%{opacity:1}100%{opacity:0}}
+@media(prefers-reduced-motion:reduce){.reel.spinning::after,.reel.landed,.reel.landed::after{animation:none}.reel.spinning .cell svg{filter:none}}
 .leaderboard-dialog{width:min(820px,calc(100vw - 28px));max-height:min(90dvh,900px);padding:0;overflow:hidden}
 .leaderboard-dialog>.panel-head{padding:16px 22px;border-bottom:1px solid rgba(255,255,255,.07)}
 .leaderboard-intro{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:24px 24px 18px;background:radial-gradient(ellipse at 82% 25%,rgba(201,164,92,.16),transparent 42%),linear-gradient(120deg,rgba(201,164,92,.07),transparent 58%)}
