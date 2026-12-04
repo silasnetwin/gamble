@@ -2546,3 +2546,28 @@ body.design-new .set-input{background:rgba(0,0,0,.25);color:var(--gs-text);borde
   .lb-stats{grid-column:1/-1;justify-content:flex-start;padding-left:48px}
   .lb-stat{align-items:flex-start}
 }
+
+/* Profile polish */
+.profile-card-rich{overflow:hidden}
+.profile-banner{height:160px}
+.profile-banner-glow{position:absolute;inset:auto 0 0 0;height:70px;background:linear-gradient(180deg,transparent,rgba(0,0,0,.28));pointer-events:none}
+.profile-top-row{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-top:-46px}
+.profile-top-actions{padding-bottom:10px}
+.profile-card-rich .profile-avatar,.profile-card .profile-avatar{width:96px;height:96px;border-radius:28px;border:5px solid #18181c}
+.profile-top-row .profile-avatar{margin-top:0}
+.profile-name{margin-top:14px;font-size:28px;line-height:1.1}
+.profile-sub{font-size:14px;margin-top:4px}
+.profile-bio{margin-top:12px;max-width:720px}
+.badge-line .pill{background:rgba(255,255,255,.04)}
+.stat-box{background:linear-gradient(180deg,rgba(255,255,255,.045),rgba(255,255,255,.02));border-color:rgba(255,255,255,.08)}
+.stat-box b{font-size:20px}
+.profile-editor{background:linear-gradient(180deg,rgba(255,255,255,.035),rgba(255,255,255,.015))}
+#dlgProfile .panel-head h3{font-size:22px}
+.profile-card.has-custom-bg .profile-banner{background-color:rgba(0,0,0,.15)}
+.profile-card.has-custom-bg .stat-box,.profile-card.has-custom-bg .pill{backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+@media (max-width:640px){
+  .profile-top-row{flex-direction:column;align-items:flex-start}
+  .profile-top-actions{padding-bottom:0}
+  .profile-name{font-size:24px}
+  .profile-banner{height:130px}
+}

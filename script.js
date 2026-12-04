@@ -628,10 +628,15 @@ function renderProfile(){
   const avatarStyle = profile.avatar_url ? `style="background-image:url('${safeCssUrl(profile.avatar_url)}')"` : '';
   const bannerStyle = profile.banner_url ? `style="background-image:url('${safeCssUrl(profile.banner_url)}')"` : '';
   box.innerHTML = `
-  <div class="profile-card">
-    <div class="profile-banner" ${bannerStyle}>${!profile.banner_url?'<div class="profile-banner-fallback"></div>':''}</div>
+  <div class="profile-card profile-card-rich">
+    <div class="profile-banner" ${bannerStyle}>${!profile.banner_url?'<div class="profile-banner-fallback"></div>':''}<div class="profile-banner-glow"></div></div>
     <div class="profile-main">
-      <div class="profile-avatar ${profile.avatar_url?"has-img":""}" ${profile.avatar_url?`data-img="${escAttr(profile.avatar_url)}"`:""} ${avatarStyle}>${profile.avatar_url?"":esc((profile.display_name||"P")[0].toUpperCase())}</div>
+      <div class="profile-top-row">
+        <div class="profile-avatar ${profile.avatar_url?"has-img":""}" ${profile.avatar_url?`data-img="${escAttr(profile.avatar_url)}"`:""} ${avatarStyle}>${profile.avatar_url?"":esc((profile.display_name||"P")[0].toUpperCase())}</div>
+        <div class="profile-top-actions">
+          <button id="pShare" type="button" class="profile-action-btn">Profil-Link kopieren</button>
+        </div>
+      </div>
       <div class="profile-name ${fxClass}">${esc(profile.display_name||profile.username||"Player")}</div>
       <div class="profile-sub">@${esc(profile.username||"player")} · ${esc(levelTitle(S.level))} · Level ${S.level}</div>
       ${profile.bio?`<div class="profile-bio">${esc(profile.bio)}</div>`:""}
@@ -647,7 +652,7 @@ function renderProfile(){
     </div>
   </div>
   <div class="profile-editor">
-    <div class="profile-editor-head"><h4>Profil bearbeiten</h4><p class="muted">Passe dein Profil an. Änderungen werden gespeichert.</p></div>
+    <div class="profile-editor-head"><div><h4>Profil bearbeiten</h4><p class="muted">Passe dein Profil an. Änderungen werden gespeichert.</p></div></div>
     <div class="row2">
       <div class="field"><label>Anzeigename</label><input id="pName" value="${esc(profile.display_name||"")}" maxlength="24" placeholder="Dein Name"></div>
       <div class="field"><label>Username</label><input id="pUser" value="${esc(profile.username||"")}" maxlength="24" placeholder="username"></div>
@@ -661,14 +666,13 @@ function renderProfile(){
       <div class="field"><label>Profilbild</label><input id="pAvatar" type="file" accept="image/*"></div>
       <div class="field"><label>Banner</label><input id="pBanner" type="file" accept="image/*"></div>
     </div>
-    <div class="field"><label>Profil-Hintergrund</label><input id="pBg" type="file" accept="image/*"><div style="display:flex;gap:8px;margin-top:8px"><button type="button" id="pBgRemove" class="profile-action-btn" style="padding:8px 12px">Hintergrund entfernen</button></div><small class="muted">Wird hinter deinem Profil angezeigt (mit Transparenz-Overlay).</small></div>
+    <div class="field"><label>Profil-Hintergrund</label><input id="pBg" type="file" accept="image/*"><div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><button type="button" id="pBgRemove" class="profile-action-btn" style="padding:8px 12px">Hintergrund entfernen</button><span class="muted" style="align-self:center;font-size:12px">Lokaler Hintergrund (nur dieses Gerät)</span></div></div>
     <div class="profile-toggles">
       <label class="pill"><input type="checkbox" id="pShowBal" ${profile.show_balance?"checked":""}> Guthaben zeigen</label>
       <label class="pill"><input type="checkbox" id="pShowStats" ${profile.show_stats?"checked":""}> Stats zeigen</label>
     </div>
     <div class="profile-actions">
       <button id="pSave" class="btn-primary">Speichern</button>
-      <button id="pShare" type="button">Profil-Link kopieren</button>
     </div>
   </div>`;
   $("pSave").onclick=saveProfile;
@@ -793,15 +797,17 @@ async function openPublicProfile(username){
   const canCall = !isMe && !!currentUser && !!data.id;
   const ownBg = (isMe && (S.profileBg||localStorage.getItem('gs_profile_bg')||'')) || '';
   box.innerHTML = `
-    <div class="profile-card${ownBg?' has-custom-bg':''}" ${ownBg?`style="background-image:url('${safeCssUrl(ownBg)}');background-size:cover;background-position:center"`:''}>
-      <div class="profile-banner" style="${data.banner_url?`background-image:url('${safeCssUrl(data.banner_url)}')`:''}"></div>
+    <div class="profile-card profile-card-rich${ownBg?' has-custom-bg':''}" ${ownBg?`style="background-image:url('${safeCssUrl(ownBg)}');background-size:cover;background-position:center"`:''}>
+      <div class="profile-banner" style="${data.banner_url?`background-image:url('${safeCssUrl(data.banner_url)}')`:''}"><div class="profile-banner-glow"></div></div>
       <div class="profile-main">
-        <div class="profile-avatar ${data.avatar_url?"has-img":""}" ${data.avatar_url?`data-img="${escAttr(data.avatar_url)}"`:""} style="${data.avatar_url?`background-image:url('${safeCssUrl(data.avatar_url)}')`:''}">${data.avatar_url?'':esc((data.display_name||'P')[0].toUpperCase())}</div>
+        <div class="profile-top-row">
+          <div class="profile-avatar ${data.avatar_url?"has-img":""}" ${data.avatar_url?`data-img="${escAttr(data.avatar_url)}"`:""} style="${data.avatar_url?`background-image:url('${safeCssUrl(data.avatar_url)}')`:''}">${data.avatar_url?'':esc((data.display_name||'P')[0].toUpperCase())}</div>
+          ${canCall?`<div class="profile-top-actions" style="display:flex;gap:8px;flex-wrap:wrap"><button id="profileCallBtn" type="button" class="profile-action-btn"><svg viewBox="0 0 24 24" fill="currentColor" width="16" height="16"><path d="M20.01 15.38c-1.23 0-2.42-.2-3.53-.56a.977.977 0 0 0-1.01.24l-1.57 1.97c-2.83-1.35-5.48-3.9-6.89-6.83l1.95-1.66c.27-.28.35-.67.24-1.02-.37-1.11-.56-2.3-.56-3.53 0-.54-.45-.99-.99-.99H4.19C3.65 3 3 3.24 3 3.99 3 13.28 10.73 21 20.01 21c.71 0 .99-.63.99-1.18v-3.45c0-.54-.45-.99-.99-.99z"/></svg>Anrufen</button><button id="profileDmBtn" type="button" class="profile-action-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="16" height="16"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>Nachricht</button></div>`:''}
+        </div>
         <div class="profile-name ${fxClass}">${esc(data.display_name||data.username||'Player')}</div>
         <div class="profile-sub">@${esc(data.username||'player')} · ${esc(levelTitle(data.level||1))} · Level ${data.level||1}</div>
         ${data.bio?`<div class="profile-bio">${esc(data.bio)}</div>`:''}
         <div class="badge-line"><span class="pill">XP ${fmtNum(data.xp||0)}</span><span class="pill">${data.is_public?'Öffentlich':'Privat'}</span></div>
-        ${canCall?`<div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"><button id="profileCallBtn" type="button" class="profile-action-btn"><svg viewBox="0 0 24 24" fill="currentColor" width="16" height="16"><path d="M20.01 15.38c-1.23 0-2.42-.2-3.53-.56a.977.977 0 0 0-1.01.24l-1.57 1.97c-2.83-1.35-5.48-3.9-6.89-6.83l1.95-1.66c.27-.28.35-.67.24-1.02-.37-1.11-.56-2.3-.56-3.53 0-.54-.45-.99-.99-.99H4.19C3.65 3 3 3.24 3 3.99 3 13.28 10.73 21 20.01 21c.71 0 .99-.63.99-1.18v-3.45c0-.54-.45-.99-.99-.99z"/></svg>Anrufen</button><button id="profileDmBtn" type="button" class="profile-action-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="16" height="16"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>Nachricht</button></div>`:''}
         ${(data.show_stats||data.show_balance)?`<div class="stat-grid">
           ${data.show_balance?`<div class="stat-box"><small>Guthaben</small><b>${fmtNum(data.balance||0)}</b></div>`:''}
           ${data.show_stats?`<div class="stat-box"><small>Investiert</small><b>${fmtNum(data.invested||0)}</b></div><div class="stat-box"><small>Umsatz/Gewinne</small><b>${fmtNum(data.revenue||0)}</b></div><div class="stat-box"><small>Best Win</small><b>${fmtNum(data.best_win||0)}</b></div><div class="stat-box"><small>Spins</small><b>${fmtNum(data.spins||0)}</b></div><div class="stat-box"><small>Spielzeit</small><b>${fmtPlay(data.playtime_ms||0)}</b></div>`:''}
