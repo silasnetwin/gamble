@@ -2435,6 +2435,20 @@ addEventListener('keydown', (e)=>{
   const t=e.target; if(t && (t.tagName==='INPUT'||t.tagName==='TEXTAREA'||t.isContentEditable)) return;
   if(e.key.length===1){ _marxSeq = (_marxSeq + e.key.toLowerCase()).slice(-4); if(_marxSeq==='karl') triggerKommunist(); }
 });
+let _karlTapCount=0,_karlTapTimer=0,_karlTapX=0,_karlTapY=0;
+addEventListener('pointerdown', (e)=>{
+  if(e.pointerType !== 'touch' && e.pointerType !== 'pen') return;
+  const now=Date.now();
+  const x=e.clientX||0, y=e.clientY||0;
+  const near = Math.abs(x-_karlTapX) < 80 && Math.abs(y-_karlTapY) < 80;
+  if(!near || (now-_karlTapTimer)>1200) _karlTapCount=0;
+  _karlTapCount++;
+  _karlTapTimer=now; _karlTapX=x; _karlTapY=y;
+  if(_karlTapCount>=5){
+    _karlTapCount=0;
+    triggerKommunist();
+  }
+},{passive:true});
 function playKommunistMusic(){
   try{
     const C=new (window.AudioContext||window.webkitAudioContext)();
