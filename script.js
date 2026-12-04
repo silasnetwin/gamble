@@ -329,20 +329,86 @@ applySettings();
 ui();
 
 // ---- Settings ----
-function renderSettings(){const b=$("settingsBox");if(!b)return;const s=S.settings;const row=(k,label,desc)=>`<div class="setting-row"><div><label>${label}</label><small>${desc}</small></div><label class="switch"><input type="checkbox" data-set="${k}" ${s[k]?"checked":""}><i></i></label></div>`;
- const designRow=`<div class="setting-row"><div><label>Design</label><small>Wähle zwischen dem neuen Look und dem klassischen Design.</small></div><select id="setDesign" class="set-select"><option value="new" ${s.design!=="classic"?"selected":""}>Neu (Default)</option><option value="classic" ${s.design==="classic"?"selected":""}>Klassisch</option></select></div>`;
- const st=myStatus;
-   const statusRow=`<div class="setting-row"><div><label>Status</label><small>Zeige anderen, ob du online, abwesend oder nicht stören bist.</small></div><select id="setStatus" class="set-select"><option value="online" ${st==='online'?'selected':''}>Online</option><option value="idle" ${st==='idle'?'selected':''}>Abwesend</option><option value="dnd" ${st==='dnd'?'selected':''}>Bitte nicht stören</option></select></div>
-  <div class="setting-row"><div><label>Eigener Status</label><small>Kurzer Text, den andere in deinem Profil sehen.</small></div><input id="setCustomStatus" class="set-input" maxlength="80" placeholder="Was machst du gerade?" value="${escAttr(myCustomStatus||'')}"></div>`;
- const adminRow=`<div class="setting-row" style="flex-direction:column;align-items:stretch;gap:10px"><div><label>Admin & Extras</label><small>Admin-Panel funktioniert auf PC, Handy und Tablet. Karl-Marx-Modus ist immer verfügbar.</small></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button id="setOpenAdmin" type="button">${admin?"Admin-Panel öffnen":"Admin freischalten"}</button><button id="setKarl" type="button">☭ Karl-Marx-Modus</button></div><div class="muted" style="font-size:12px">Status: ${admin?"<b style='color:#86efac'>Admin aktiv</b>":"<b style='color:#fca5a5'>gesperrt</b>"} · Admin per Passwort oder DB-Rolle.</div></div>`;
-  b.innerHTML=designRow+statusRow+row("animations","Animationen","Allgemeine UI-Animationen und Übergänge")+row("bigWinFx","Große Gewinn-Effekte","Dramatische Big-Win-Overlays und Count-Up")+row("confetti","Konfetti","Partikel/Confetti bei großen Gewinnen")+row("shake","Shake/Vibration-Feedback","Kleine Shake-Effekte bei Fehlern/Events")+row("sound","Sound","Alle Spielsounds an/aus")+row("vibration","Vibration","Haptisches Feedback auf unterstützten Geräten")
- + adminRow
-  + `<div class="setting-row" style="flex-direction:column;align-items:stretch;gap:10px"><div><label>Passwort ändern</label><small>${currentUser?"Neues Passwort für deinen Account setzen.":"Nur möglich, wenn du eingeloggt bist."}</small></div>${currentUser?`<div class="row2"><div class="field"><label>Neues Passwort</label><input id="setPw1" type="password" autocomplete="new-password" placeholder="Mind. 6 Zeichen"></div><div class="field"><label>Passwort bestätigen</label><input id="setPw2" type="password" autocomplete="new-password" placeholder="Wiederholen"></div></div><div style="display:flex;gap:8px;justify-content:flex-end"><button id="setPwBtn" type="button">Passwort speichern</button></div><div id="setPwMsg" class="muted" style="font-size:12px"></div>`:`<div class="muted">Bitte zuerst einloggen.</div>`}</div>`;
- b.querySelectorAll("[data-set]").forEach(i=>i.onchange=()=>{S.settings[i.dataset.set]=i.checked;SND.toggle(i.checked);applySettings();save();renderSettings();});
- const ds=$("setDesign"); if(ds) ds.onchange=()=>{ S.settings.design=ds.value; applySettings(); save(); SND.click(); };
+const SETTINGS_UI = { q:'', open:{appearance:true, gameplay:true, status:true, account:false} };
+function renderSettings(){
+  const b=$("settingsBox"); if(!b) return;
+  const s=S.settings;
+  const q=(SETTINGS_UI.q||'').trim().toLowerCase();
+  const match=(...parts)=>!q || parts.join(' ').toLowerCase().includes(q);
+  const row=(k,label,desc)=>`<div class="setting-row" data-setting-label="${escAttr(label)}"><div><label>${label}</label><small>${desc}</small></div><label class="switch"><input type="checkbox" data-set="${k}" ${s[k]?"checked":""}><i></i></label></div>`;
+  const section=(id,icon,title,desc,inner,forceOpen=false)=>{
+    const has=q ? inner.includes('data-setting-visible="1"') : true;
+    if(q && !has) return '';
+    const open = forceOpen || !!SETTINGS_UI.open[id] || !!q;
+    return `<section class="set-section ${open?'open':''}" data-set-section="${id}">
+      <button type="button" class="set-section-head" data-set-toggle="${id}" aria-expanded="${open?'true':'false'}">
+        <span class="set-section-icon">${icon}</span>
+        <span class="set-section-meta"><span class="set-section-title">${title}</span><span class="set-section-desc">${desc}</span></span>
+        <span class="set-section-chev" aria-hidden="true">${open?'▾':'▸'}</span>
+      </button>
+      <div class="set-section-body" ${open?'':'style="display:none"'}>${inner}</div>
+    </section>`;
+  };
+
+  const appearanceItems = [
+    match('design','look','klassisch','neu') ? `<div class="setting-row" data-setting-visible="1"><div><label>Design</label><small>Wähle zwischen dem neuen Look und dem klassischen Design.</small></div><select id="setDesign" class="set-select"><option value="new" ${s.design!=="classic"?"selected":""}>Neu (Default)</option><option value="classic" ${s.design==="classic"?"selected":""}>Klassisch</option></select></div>` : '',
+    match('animationen','übergänge','ui') ? row("animations","Animationen","Allgemeine UI-Animationen und Übergänge").replace('class="setting-row"','class="setting-row" data-setting-visible="1"') : '',
+    match('große gewinne','big win','effekte','overlay') ? row("bigWinFx","Große Gewinn-Effekte","Dramatische Big-Win-Overlays und Count-Up").replace('class="setting-row"','class="setting-row" data-setting-visible="1"') : '',
+    match('konfetti','partikel') ? row("confetti","Konfetti","Partikel/Confetti bei großen Gewinnen").replace('class="setting-row"','class="setting-row" data-setting-visible="1"') : '',
+  ].join('');
+
+  const gameplayItems = [
+    match('sound','ton','audio') ? row("sound","Sound","Alle Spielsounds an/aus").replace('class="setting-row"','class="setting-row" data-setting-visible="1"') : '',
+    match('vibration','haptik','shake') ? row("vibration","Vibration","Haptisches Feedback auf unterstützten Geräten").replace('class="setting-row"','class="setting-row" data-setting-visible="1"') : '',
+    match('shake','fehler','feedback') ? row("shake","Shake/Fehler-Feedback","Kleine Shake-Effekte bei Fehlern/Events").replace('class="setting-row"','class="setting-row" data-setting-visible="1"') : '',
+  ].join('');
+
+  const st=myStatus;
+  const statusItems = [
+    match('status','online','abwesend','dnd','nicht stören') ? `<div class="setting-row" data-setting-visible="1"><div><label>Status</label><small>Zeige anderen, ob du online, abwesend oder nicht stören bist.</small></div><select id="setStatus" class="set-select"><option value="online" ${st==='online'?'selected':''}>Online</option><option value="idle" ${st==='idle'?'selected':''}>Abwesend</option><option value="dnd" ${st==='dnd'?'selected':''}>Bitte nicht stören</option></select></div>` : '',
+    match('eigener status','status text','was machst du') ? `<div class="setting-row" data-setting-visible="1"><div><label>Eigener Status</label><small>Kurzer Text, den andere in deinem Profil sehen.</small></div><input id="setCustomStatus" class="set-input" maxlength="80" placeholder="Was machst du gerade?" value="${escAttr(myCustomStatus||'')}"></div>` : '',
+  ].join('');
+
+  const adminItems = [
+    match('admin','extras','karl marx','panel') ? `<div class="setting-row" data-setting-visible="1" style="flex-direction:column;align-items:stretch;gap:10px"><div><label>Admin & Extras</label><small>Admin-Panel funktioniert auf PC, Handy und Tablet. Karl-Marx-Modus ist immer verfügbar.</small></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button id="setOpenAdmin" type="button">${admin?"Admin-Panel öffnen":"Admin freischalten"}</button><button id="setKarl" type="button">☭ Karl-Marx-Modus</button></div><div class="muted" style="font-size:12px">Status: ${admin?"<b style='color:#86efac'>Admin aktiv</b>":"<b style='color:#fca5a5'>gesperrt</b>"} · Admin per Passwort oder DB-Rolle.</div></div>` : '',
+    match('passwort','konto','sicherheit','login') ? `<div class="setting-row" data-setting-visible="1" style="flex-direction:column;align-items:stretch;gap:10px"><div><label>Passwort ändern</label><small>${currentUser?"Neues Passwort für deinen Account setzen.":"Nur möglich, wenn du eingeloggt bist."}</small></div>${currentUser?`<div class="row2"><div class="field"><label>Neues Passwort</label><input id="setPw1" type="password" autocomplete="new-password" placeholder="Mind. 6 Zeichen"></div><div class="field"><label>Passwort bestätigen</label><input id="setPw2" type="password" autocomplete="new-password" placeholder="Wiederholen"></div></div><div style="display:flex;gap:8px;justify-content:flex-end"><button id="setPwBtn" type="button">Passwort speichern</button></div><div id="setPwMsg" class="muted" style="font-size:12px"></div>`:`<div class="muted">Bitte zuerst einloggen.</div>`}</div>` : '',
+  ].join('');
+
+  const body = [
+    section('appearance','🎨','Aussehen','Design und visuelle Effekte.', appearanceItems),
+    section('gameplay','🎰','Spiel & Feedback','Sound, Vibration und Spielreaktionen.', gameplayItems),
+    section('status','💬','Status & Präsenz','Dein Status und eigener Statustext.', statusItems),
+    section('account','🔐','Konto & Admin','Passwort, Admin und Extras.', adminItems),
+  ].join('');
+
+  b.innerHTML = `
+    <div class="settings-shell">
+      <div class="settings-top">
+        <div class="settings-search-wrap">
+          <svg class="settings-search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+          <input id="settingsSearch" class="settings-search" type="search" placeholder="Einstellung suchen..." value="${escAttr(SETTINGS_UI.q||'')}" autocomplete="off">
+          ${q?`<button id="settingsSearchClear" type="button" class="settings-search-clear" aria-label="Suche löschen">×</button>`:''}
+        </div>
+        <div class="settings-meta muted">${q?'Gefilterte Ergebnisse':'4 Kategorien'}</div>
+      </div>
+      ${body || `<div class="settings-empty">Keine Einstellung gefunden für „${esc(SETTINGS_UI.q||'')}“.</div>`}
+    </div>`;
+
+  b.querySelectorAll('[data-set-toggle]').forEach(btn=>btn.onclick=()=>{
+    const id=btn.dataset.setToggle;
+    SETTINGS_UI.open[id]=!SETTINGS_UI.open[id];
+    renderSettings();
+  });
+  b.querySelectorAll("[data-set]").forEach(i=>i.onchange=()=>{S.settings[i.dataset.set]=i.checked;SND.toggle(i.checked);applySettings();save();});
+  const ds=$("setDesign"); if(ds) ds.onchange=()=>{ S.settings.design=ds.value; applySettings(); save(); SND.click(); };
   const stSel=$("setStatus"); if(stSel) stSel.onchange=()=>{ setMyStatus(stSel.value,true); SND.click(); };
   const csInp=$("setCustomStatus"); if(csInp){ const saveCS=()=>{ myCustomStatus=(csInp.value||'').trim().slice(0,80); localStorage.setItem('gs_custom_status', myCustomStatus); syncPresence(); }; csInp.onchange=saveCS; csInp.addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); saveCS(); } }); }
- const pwBtn=$("setPwBtn"); if(pwBtn) pwBtn.onclick=changePasswordFromSettings;
+  const pwBtn=$("setPwBtn"); if(pwBtn) pwBtn.onclick=changePasswordFromSettings;
+  const ss=$("settingsSearch");
+  if(ss){
+    ss.oninput=(e)=>{ SETTINGS_UI.q=e.target.value||''; const pos=e.target.selectionStart; renderSettings(); const n=$("settingsSearch"); if(n){ n.focus(); try{ n.setSelectionRange(pos,pos); }catch(_){} } };
+  }
+  const ssc=$("settingsSearchClear"); if(ssc) ssc.onclick=()=>{ SETTINGS_UI.q=''; renderSettings(); $("settingsSearch")?.focus(); };
 }
 async function changePasswordFromSettings(){
  if(!sbReady()||!currentUser) return uiAlert("Bitte zuerst einloggen.");
@@ -621,7 +687,7 @@ async function saveProfile(){ if(!sbReady()||!currentUser) return; const fx=$("p
 function copyProfileLink(){ if(!profile?.username) return; const url = location.protocol.startsWith('http') ? (location.origin + '/@' + encodeURIComponent(profile.username)) : (location.href.split('?')[0] + '?u=' + encodeURIComponent(profile.username)); navigator.clipboard?.writeText(url).then(()=>clog("Profil-Link kopiert: "+url,"ok")).catch(()=>prompt('Profil-Link:',url)); }
 
 let _popoverAnchor=null;
-function closeUserPopover(){ const p=$('userPopover'); if(p){ p.style.display='none'; p.innerHTML=''; p.setAttribute('aria-hidden','true'); } _popoverAnchor=null; }
+function closeUserPopover(){ const p=$('userPopover'); if(p){ p.style.display='none'; p.innerHTML=''; p.setAttribute('aria-hidden','true'); p.classList.remove('has-custom-bg'); p.style.backgroundImage=''; p.style.backgroundSize=''; p.style.backgroundPosition=''; } _popoverAnchor=null; }
 document.addEventListener('click',(e)=>{ const p=$('userPopover'); if(!p||p.style.display==='none') return; if(p.contains(e.target)) return; if(e.target.closest('[data-profile]')) return; closeUserPopover(); });
 document.addEventListener('keydown',(e)=>{ if(e.key==='Escape') closeUserPopover(); });
 document.addEventListener('scroll',(e)=>{
@@ -667,10 +733,11 @@ async function openUserPopover(username, anchor){
   const actions = isMe
     ? `<div class="up-actions"><button class="primary" id="upEditProfile">Profil bearbeiten</button></div>`
     : `<div class="up-actions">${canAct?`<button class="primary" id="upMsg">Nachricht</button><button id="upCall">Anrufen</button>`:''}<button id="upView">Profil</button></div>`;
+  const ownBg = (isMe && (S.profileBg||localStorage.getItem('gs_profile_bg')||'')) || '';
   pop.innerHTML = `
     <div class="up-banner" ${bannerStyle}></div>
     <div class="up-body">
-      <div class="up-avatar" ${avStyle}>${data.avatar_url?'':initial}<span class="up-status st-${esc(st)}"></span></div>
+      <div class="up-avatar" ${avStyle}>${data.avatar_url?'':initial}<span class="up-status st-${esc(st)}" title="${esc(stLabel)}"></span></div>
       <div class="up-name ${nameFxClass(data.name_effect)}">${esc(data.display_name||data.username||'Player')}</div>
       <div class="up-user">@${esc(data.username||'player')} · ${esc(stLabel)}</div>
       ${cs?`<div class="up-custom">${esc(cs)}</div>`:''}
@@ -678,6 +745,10 @@ async function openUserPopover(username, anchor){
       <div class="up-meta"><span>Level ${Number(data.level||0)}</span><span>${fmtNum(Number(data.xp||0))} XP</span></div>
       ${actions}
     </div>`;
+  pop.classList.toggle('has-custom-bg', !!ownBg);
+  pop.style.backgroundImage = ownBg ? `url('${safeCssUrl(ownBg)}')` : '';
+  pop.style.backgroundSize = ownBg ? 'cover' : '';
+  pop.style.backgroundPosition = ownBg ? 'center' : '';
   // reposition after render
   const h=pop.offsetHeight; if(top+h>window.innerHeight-12) top=Math.max(12, rect.top-h-8); if(top<12) top=12; pop.style.top=top+'px';
   pop.querySelector('#upView')?.addEventListener('click', ()=>{ closeUserPopover(); openPublicProfile(data.username||username); });
@@ -720,8 +791,9 @@ async function openPublicProfile(username){
   const fxClass=nameFxClass(data.name_effect||'none');
   const isMe = currentUser && data.id===currentUser.id;
   const canCall = !isMe && !!currentUser && !!data.id;
+  const ownBg = (isMe && (S.profileBg||localStorage.getItem('gs_profile_bg')||'')) || '';
   box.innerHTML = `
-    <div class="profile-card">
+    <div class="profile-card${ownBg?' has-custom-bg':''}" ${ownBg?`style="background-image:url('${safeCssUrl(ownBg)}');background-size:cover;background-position:center"`:''}>
       <div class="profile-banner" style="${data.banner_url?`background-image:url('${safeCssUrl(data.banner_url)}')`:''}"></div>
       <div class="profile-main">
         <div class="profile-avatar ${data.avatar_url?"has-img":""}" ${data.avatar_url?`data-img="${escAttr(data.avatar_url)}"`:""} style="${data.avatar_url?`background-image:url('${safeCssUrl(data.avatar_url)}')`:''}">${data.avatar_url?'':esc((data.display_name||'P')[0].toUpperCase())}</div>
@@ -1480,9 +1552,12 @@ function renderDmFriends(){
     const other = r.requester_id===currentUser?.id ? r.addressee : r.requester;
     const id = other?.id;
     const active = dmFriend?.id===id;
-    return `<div class="dm-user ${active?'active':''}" data-open="${esc(id||'')}"><div class="dm-user-main">${dmAvatar(other)}<div class="dm-user-info"><div class="dm-user-name ${nameFxClass(other?.name_effect)}">${esc(dmName(other))}</div><div class="meta">@${esc(other?.username||'')}</div></div></div><div class="dm-user-actions"><span class="dm-msg-icon" title="Nachricht"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="16" height="16"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></span></div></div>`;
+    const uname = escAttr(other?.username||'');
+    return `<div class="dm-user ${active?'active':''}" data-open="${esc(id||'')}"><div class="dm-user-main"><span ${uname?`data-profile="${uname}" style="cursor:pointer;display:contents"`:''}>${dmAvatar(other)}</span><div class="dm-user-info"><div class="dm-user-name ${nameFxClass(other?.name_effect)}" ${uname?`data-profile="${uname}"`:''} style="cursor:pointer">${esc(dmName(other))}</div><div class="meta" ${uname?`data-profile="${uname}"`:''} style="cursor:pointer">@${esc(other?.username||'')}</div></div></div><div class="dm-user-actions"><span class="dm-msg-icon" title="Nachricht"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="16" height="16"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></span></div></div>`;
   }).join('');
-  box.querySelectorAll('[data-open]').forEach(el=>el.onclick=()=>{
+  box.querySelectorAll('[data-open]').forEach(el=>el.onclick=(e)=>{
+    const prof=e.target.closest('[data-profile]');
+    if(prof){ e.preventDefault(); e.stopPropagation(); openUserPopover(prof.dataset.profile, prof); return; }
     const id=el.dataset.open; const r=accepted.find(x=>{const o=x.requester_id===currentUser?.id?x.addressee:x.requester; return o?.id===id;});
     const other=r?(r.requester_id===currentUser?.id?r.addressee:r.requester):null;
     if(other){ dmFriend=other; renderDmFriends(); loadDm(other); }
