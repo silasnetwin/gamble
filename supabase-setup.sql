@@ -255,3 +255,14 @@ create policy "friendships update addressee" on public.friendships
     or
     (auth.uid() = requester_id and status = 'declined')
   );
+
+-- 9) Stabile öffentliche UUID pro User (auch für bestehende User)
+alter table public.profiles add column if not exists public_uid uuid;
+update public.profiles set public_uid = gen_random_uuid() where public_uid is null;
+alter table public.profiles alter column public_uid set default gen_random_uuid();
+create unique index if not exists profiles_public_uid_key on public.profiles(public_uid);
+do  begin
+  alter table public.profiles alter column public_uid set not null;
+exception when others then null; end ;
+
+notify pgrst, 'reload schema';

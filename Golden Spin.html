@@ -18,10 +18,10 @@
 <meta name="twitter:image" content="og-image.svg">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="favicon.svg">
-<link rel="stylesheet" href="style.css?v=6">
+<link rel="stylesheet" href="style.css?v=83">
 </head>
-<body data-astryx-theme="neutral">
-<div id="authGate" class="auth-gate">
+<body data-astryx-theme="neutral" class="design-new" style="overflow:hidden">
+<div id="authGate" class="auth-gate show">
  <div class="auth-card">
   <div class="auth-brand"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 180" role="img" aria-hidden="true">
   <defs>
@@ -55,7 +55,7 @@
  </div>
 </div>
 <div class="app">
- <div class="top"><h1 class="logo" aria-label="Golden Spin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 180" role="img" aria-hidden="true"><rect width="800" height="180" fill="none"/><text x="400" y="105" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="66" font-weight="600" letter-spacing="3" fill="#F4F1E9">GOLDEN<tspan fill="#C9A45C"> SPIN</tspan></text><rect x="330" y="127" width="140" height="2" rx="1" fill="#C9A45C"/></svg></h1><div class="top-menu-wrap"><button id="bMenu" class="menu-btn" type="button" aria-expanded="false" aria-controls="topActions">☰ Menü</button><div class="top-actions" id="topActions"><button id="bProfile">Profil</button> <button id="bBoard">Leaderboard</button> <button id="bChat">Chat <span id="chatBadge" class="badge-dot" style="display:none"></span></button> <button id="bBonus">Bonus</button> <button id="bInfo">Paytable</button> <button id="bSettings">Settings</button> <button id="bSnd">Ton an</button></div></div></div>
+  <div class="top"><h1 class="logo" aria-label="Golden Spin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 180" role="img" aria-hidden="true"><rect width="800" height="180" fill="none"/><text x="400" y="105" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="66" font-weight="600" letter-spacing="3" fill="#F4F1E9">GOLDEN<tspan fill="#C9A45C"> SPIN</tspan></text><rect x="330" y="127" width="140" height="2" rx="1" fill="#C9A45C"/></svg></h1><div class="top-menu-wrap"><button id="bMenu" class="menu-btn" type="button" aria-expanded="false" aria-controls="topActions">☰ Menü</button><div class="top-actions" id="topActions"><button id="bProfile">Profil</button> <button id="bBoard">Leaderboard</button> <button id="bChat">Chat <span id="chatBadge" class="badge-dot" style="display:none"></span></button> <button id="bShop">Shop</button> <button id="bBonus">Bonus</button> <button id="bInfo">Paytable</button> <button id="bWinHistory" type="button">Gewinne</button> <button id="bSettings">Einstellungen</button> <button id="bSnd">Ton an</button></div></div></div>
  <div class="card stats"><div class="stat"><small>Guthaben</small><b id="bal">0</b></div><div class="stat"><small>Letzter Gewinn</small><b id="last">0</b></div><div class="stat"><small id="fsl">Einsatz</small><b id="betv">0</b></div><div class="stat"><small id="lvlLbl">Level 1</small><b id="xpTxt">0 XP</b><div class="xpbar"><i id="xpFill"></i></div></div></div>
  <div class="reels" id="reels"></div>
  <div class="msg" id="msg">Nur Spielgeld – kein echtes Glücksspiel.</div>
@@ -64,43 +64,50 @@
   <div><button id="bTurbo">Turbo</button> <button id="bAuto">Auto</button></div>
   <button class="spin" id="bSpin">SPIN</button>
  </div>
- <div class="hint"><span><kbd class="kbd">Space</kbd>/<kbd class="kbd">Enter</kbd> Spin</span><span><kbd class="kbd">↑</kbd><kbd class="kbd">↓</kbd> Einsatz</span><span><kbd class="kbd">A</kbd> Auto</span><span><kbd class="kbd">T</kbd> Turbo</span><span><kbd class="kbd">I</kbd> Paytable</span><span><kbd class="kbd">M</kbd> Ton</span><span><kbd class="kbd">F1</kbd> Admin</span></div>
+ <div class="hint"><span><kbd class="kbd">Space</kbd>/<kbd class="kbd">Enter</kbd> Spin</span><span><kbd class="kbd">↑</kbd><kbd class="kbd">↓</kbd> Einsatz</span><span><kbd class="kbd">A</kbd> Auto</span><span><kbd class="kbd">T</kbd> Turbo</span><span><kbd class="kbd">I</kbd> Paytable</span><span><kbd class="kbd">M</kbd> Ton</span></div>
 </div>
 <canvas id="coinFx" aria-hidden="true"></canvas>
 <div class="big" id="big"><canvas id="fx"></canvas><div class="big-inner"><div class="big-badge" id="bigB">GEWINN</div><h2 id="bigT">BIG WIN</h2><p id="bigA">0</p><div class="big-mult" id="bigM">x0,0 Einsatz</div><div class="big-actions"><button id="bShareWin">Gewinn teilen</button><!-- <button id="bSaveRound">Runde speichern</button> --></div><small>SPACE / Klick zum Fortfahren</small></div></div>
-<dialog id="info"><h3>Paytable (× Linieneinsatz)</h3><table id="pt"></table><p><small>10 Gewinnlinien, Wild ersetzt alles außer Scatter. 3+ Scatter: Gewinn × Gesamteinsatz und 10/15/25 Free Spins mit 2× Gewinn.</small></p><button onclick="info.close()">Schließen</button></dialog>
+ <dialog id="info"><div class="paytable-head"><h3>Paytable</h3><p class="muted" style="margin:4px 0 0">Auszahlungen als Multiplikator auf deinen Linieneinsatz</p></div><table id="pt"></table><div class="paytable-notes"><div class="paytable-note"><b>Wild</b><span>Ersetzt alle Symbole außer Scatter.</span></div><div class="paytable-note"><b>Scatter</b><span>3+ irgendwo = Auszahlung × Gesamteinsatz + Freispiele (10/15/25) mit 2× auf Gewinne.</span></div><div class="paytable-note"><b>Linien</b><span>10 feste Gewinnlinien, Auszahlung von links nach rechts.</span></div></div><button onclick="info.close()">Schließen</button></dialog>
+ <dialog id="dlgWinHistory" class="panel" aria-label="Gewinn-History"><div class="panel-head"><h3>Gewinn-History</h3><button class="xbtn" type="button" onclick="dlgWinHistory.close()">✕</button></div><div class="panel-body"><p class="muted">Hier stehen nur ausgezahlte Gewinne aus deinen Spins.</p><div id="winHistoryList"></div></div></dialog>
+ <dialog id="dlgLevelJourney" class="panel level-journey-dialog" aria-label="Level-Fortschritt"><div class="panel-head"><h3>Dein Level-Aufstieg</h3><button class="xbtn" type="button" onclick="dlgLevelJourney.close()">✕</button></div><div class="panel-body" id="levelJourneyBox"></div></dialog>
 <dialog id="dlgProfile" class="panel" aria-label="Profil">
  <div class="panel-head"><h3>Profil</h3><button onclick="dlgProfile.close()">Schließen</button></div>
  <div id="authBox" class="panel-body"></div>
  <div id="profileBox" class="panel-body" style="display:none"></div>
 </dialog>
-<dialog id="dlgBoard" class="panel" aria-label="Leaderboard">
- <div class="panel-head"><h3>Leaderboard</h3><button onclick="dlgBoard.close()">Schließen</button></div>
- <div class="chat-tabs" style="padding-top:12px"><button id="boardAll" class="tab on" type="button">Alle</button><button id="boardFriends" class="tab" type="button">Nur Freunde</button></div>
+ <dialog id="dlgBoard" class="panel leaderboard-dialog" aria-label="Leaderboard">
+  <div class="panel-head"><h3>Rangliste</h3><button class="xbtn" aria-label="Schließen" onclick="dlgBoard.close()">✕</button></div>
+  <div class="leaderboard-intro"><div><span class="leaderboard-eyebrow">GOLDEN SPIN</span><h2>Wer führt heute?</h2><p>Die stärksten Spieler nach erzielten Gewinnen.</p></div><div class="leaderboard-trophy">🏆</div></div>
+  <div class="chat-tabs leaderboard-tabs" role="tablist" aria-label="Rangliste filtern"><button id="boardAll" class="tab on" type="button" role="tab" aria-selected="true"><span>Alle Spieler</span></button><button id="boardFriends" class="tab" type="button" role="tab" aria-selected="false"><span>Freunde</span></button></div>
  <div id="boardBox" class="panel-body">Lade...</div>
 </dialog>
+<dialog id="dlgShop" class="panel" aria-label="Shop">
+ <div class="panel-head"><h3>Shop</h3><button class="xbtn" aria-label="Schließen" onclick="dlgShop.close()">✕</button></div>
+ <div id="shopBox" class="panel-body"></div>
+</dialog>
 <dialog id="dlgChat" class="panel" aria-label="Chat">
- <div class="panel-head"><h3>Chat</h3><button class="xbtn" aria-label="Schließen" onclick="dlgChat.close()">✕</button></div>
- <div class="chat-tabs" role="tablist" aria-label="Chat Bereiche"><button id="tabGlobal" class="tab on" type="button" role="tab" aria-selected="true">Global</button><button id="tabDm" class="tab" type="button" role="tab" aria-selected="false">DMs</button></div>
+ <div class="panel-head"><h3 id="chatHeadTitle"># global</h3><div style="display:flex;gap:8px;align-items:center"><button id="chatSearchBtn" type="button" class="xbtn" title="Suchen" aria-label="Suchen"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button><button id="chatPinsBtn" type="button" class="xbtn chat-pins-btn" style="display:none" title="Gepinnte Nachrichten" aria-label="Gepinnte Nachrichten"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 17v5M9 10V4h6v6l2 2v3H7v-3l2-2z"/></svg><span id="chatPinsCount">0</span></button><button class="xbtn" aria-label="Schließen" onclick="dlgChat.close()">✕</button></div></div>
+  <div class="chat-tabs" role="tablist" aria-label="Chat Bereiche"><button id="tabDm" class="tab on" type="button" role="tab" aria-selected="true" title="Direktnachrichten"><span class="chat-rail-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></span><span class="chat-rail-label">Direkt</span></button><div class="chat-rail-divider"></div><button id="tabGlobal" class="tab" type="button" role="tab" aria-selected="false" title="Golden Spin Server"><span class="chat-rail-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18"/></svg></span><span class="chat-rail-label">Global</span></button><button id="chatCreateGroup" class="tab chat-create-group" type="button" title="Gruppe erstellen" aria-label="Gruppe erstellen"><span class="chat-rail-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span><span class="chat-rail-label">Gruppe</span></button></div><div id="chatSearchBar" class="chat-search-bar" style="display:none"><input id="chatSearchInput" type="text" placeholder="Nachrichten suchen..." autocomplete="off"><button id="chatSearchClose" type="button" class="xbtn">×</button></div>
  <div id="chatGlobalPane">
-  <div id="chatLog" class="chat-log"></div>
+  <div class="chat-log-wrap"><div id="chatLog" class="chat-log"></div><button id="chatJumpBottom" class="jump-bottom" type="button" style="display:none">Neueste Nachrichten ↓</button></div>
   <div id="gifPanel" class="gif-panel" style="display:none">
  <div class="gif-panel-head"><input id="gifSearch" placeholder="GIFs durchsuchen..." autocomplete="off"><button id="gifClose" type="button" class="gif-close">✕</button></div>
  <div class="gif-cats" id="gifCats">
-  <button type="button" class="gif-cat on" data-q="__trending__">🔥 Trending</button>
-  <button type="button" class="gif-cat" data-q="haha">😂 Haha</button>
-  <button type="button" class="gif-cat" data-q="sad">😢 Sad</button>
-  <button type="button" class="gif-cat" data-q="love">❤️ Love</button>
-  <button type="button" class="gif-cat" data-q="wow">😮 Wow</button>
-  <button type="button" class="gif-cat" data-q="yes">👍 Yes</button>
-  <button type="button" class="gif-cat" data-q="no">👎 No</button>
-  <button type="button" class="gif-cat" data-q="celebrate">🎉 Celebrate</button>
+  <button type="button" class="gif-cat on" data-q="__trending__">Trending</button>
+  <button type="button" class="gif-cat" data-q="haha">Haha</button>
+  <button type="button" class="gif-cat" data-q="sad">Sad</button>
+  <button type="button" class="gif-cat" data-q="love">Love</button>
+  <button type="button" class="gif-cat" data-q="wow">Wow</button>
+  <button type="button" class="gif-cat" data-q="yes">Yes</button>
+  <button type="button" class="gif-cat" data-q="no">No</button>
+  <button type="button" class="gif-cat" data-q="celebrate">Celebrate</button>
  </div>
  <div id="gifPreview" class="gif-preview" style="display:none"><img id="gifPreviewImg" alt="Preview" draggable="false"><div class="gif-preview-actions"><button id="gifPreviewSend" type="button">Senden</button><button id="gifPreviewCancel" type="button" class="gif-cancel">Abbrechen</button></div></div>
- <div class="gif-section-title" id="gifTitle">🔥 Trending GIFs</div>
+ <div class="gif-section-title" id="gifTitle">Trending GIFs</div>
  <div id="gifResults" class="gif-results"></div>
 </div>
-  <div id="voiceBar" class="voice-bar" style="display:none"><span id="voiceRecDot" class="voice-dot"></span><span id="voiceStatus">Aufnahme...</span><span id="voiceTimer">0:00</span><div class="voice-bar-actions"><button id="voiceCancel" type="button" class="voice-cancel">Abbrechen</button><button id="voiceSend" type="button" class="voice-send">Senden</button></div></div><form id="chatForm" class="chat-form"><button id="gifBtn" type="button">GIF</button><button id="micBtn" type="button" class="mic-btn" title="Sprachnachricht">🎤</button><input id="chatInput" autocomplete="off" placeholder="Nachricht..." maxlength="300"><button>Senden</button></form>
+  <div id="chatTyping" class="typing-indicator" style="display:none"></div><div id="chatReplyBar" class="reply-bar" style="display:none"></div><div id="voiceBar" class="voice-bar" style="display:none"><span id="voiceRecDot" class="voice-dot"></span><span id="voiceStatus">Aufnahme...</span><span id="voiceTimer">0:00</span><div class="voice-bar-actions"><button id="voiceCancel" type="button" class="voice-cancel">Abbrechen</button><button id="voiceSend" type="button" class="voice-send">Senden</button></div></div><div id="chatMentionSuggest" class="chat-mention-suggest" style="display:none"></div><form id="chatForm" class="chat-form"><div class="composer"><button id="chatAttachBtn" type="button" class="composer-btn attach-btn" title="Datei hochladen" aria-label="Datei hochladen"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.00098C6.486 2.00098 2 6.48698 2 12.001C2 17.515 6.486 22.001 12 22.001C17.514 22.001 22 17.515 22 12.001C22 6.48698 17.514 2.00098 12 2.00098ZM17 13.001H13V17.001H11V13.001H7V11.001H11V7.00098H13V11.001H17V13.001Z"/></svg></button><input id="chatFileInput" type="file" accept="image/*,.gif,.webp,.png,.jpg,.jpeg" style="display:none"><textarea id="chatInput" rows="1" autocomplete="off" placeholder="Nachricht an #global senden" maxlength="300"></textarea><div class="composer-right"><button id="gifBtn" type="button" class="composer-btn gif-btn" title="GIF" aria-label="GIF">GIF</button><button id="chatEmojiBtn" type="button" class="composer-btn emoji-btn" title="Emoji" aria-label="Emoji"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2C6.486 2 2 6.486 2 12s4.486 10 10 10 10-4.486 10-10S17.514 2 12 2zm0 18c-4.411 0-8-3.589-8-8s3.589-8 8-8 8 3.589 8 8-3.589 8-8 8z"/><circle cx="8.5" cy="10.5" r="1.5"/><circle cx="15.5" cy="10.5" r="1.5"/><path d="M12 18c2.28 0 4.22-1.66 5-4H7c.78 2.34 2.72 4 5 4z"/></svg></button><button id="micBtn" type="button" class="composer-btn mic-btn" title="Sprachnachricht" aria-label="Sprachnachricht"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3Z"/><path d="M19 11v1a7 7 0 0 1-14 0v-1h2v1a5 5 0 1 0 10 0v-1h2Z"/><path d="M11 19.95V22H8v2h8v-2h-3v-2.05A7.002 7.002 0 0 0 19 13v-1h-2v1a5 5 0 0 1-10 0v-1H5v1a7.002 7.002 0 0 0 6 6.95Z"/></svg></button><button type="submit" class="composer-btn send-btn" title="Senden" aria-label="Senden"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M2 21l21-9L2 3v7l15 2-15 2v7z"/></svg></button></div></div></form>
  </div>
  <div id="chatDmPane" style="display:none">
   <div class="dm-wrap">
@@ -111,8 +118,10 @@
   </div>
   <div id="dmAddBox" class="dm-add-box">
     <div class="dm-add-title">Freund hinzufügen</div>
-    <div class="dm-add-desc">Du kannst Freunde mit ihrem Golden-Spin-Username hinzufügen.</div>
-    <div class="dm-add"><input id="dmUserInput" placeholder="Username eingeben..." autocomplete="off"><button id="dmAddBtn" type="button">Anfrage senden</button></div>
+    <div class="dm-add-desc">Namen eingeben – Vorschläge erscheinen automatisch.</div>
+    <div class="dm-add"><input id="dmUserInput" placeholder="Username eingeben..." autocomplete="off"><button id="dmAddBtn" type="button">Add</button></div>
+    <div id="dmSuggest" class="dm-suggest"></div>
+    <div class="dm-add-actions"><button id="dmAddEveryone" type="button" class="dm-add-everyone">Alle hinzufügen</button></div>
   </div>
   <div class="dm-section" id="dmPendingSection" style="display:none">
     <div class="dm-section-title">Ausstehend — <span id="dmPendingCount">0</span></div>
@@ -125,23 +134,59 @@
  </div>
  <div class="dm-main">
     <div id="dmHead" class="dm-head muted">Wähle einen Freund für DMs.</div>
-    <div id="dmLog" class="chat-log dm-log"></div>
-    <div id="dmVoiceBar" class="voice-bar" style="display:none"><span class="voice-dot"></span><span class="dm-voice-status">Aufnahme...</span><span class="dm-voice-timer">0:00</span><div class="voice-bar-actions"><button id="dmVoiceCancel" type="button" class="voice-cancel">Abbrechen</button><button id="dmVoiceSend" type="button" class="voice-send">Senden</button></div></div><form id="dmForm" class="chat-form"><button id="dmMicBtn" type="button" class="mic-btn" title="Sprachnachricht">🎤</button><input id="dmInput" autocomplete="off" placeholder="DM schreiben..." maxlength="500"><button>Senden</button></form>
+    <div class="chat-log-wrap"><div id="dmLog" class="chat-log dm-log"><div class="dm-empty-state"><div class="dm-empty-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" width="40" height="40"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></div><div class="dm-empty-title">Deine Direktnachrichten</div><div class="dm-empty-sub">Wähle links einen Freund aus oder füge einen neuen hinzu.</div></div></div><button id="dmJumpBottom" class="jump-bottom" type="button" style="display:none">Neueste Nachrichten ↓</button></div>
+    <div id="dmTyping" class="typing-indicator" style="display:none"></div><div id="dmReplyBar" class="reply-bar" style="display:none"></div><div id="dmVoiceBar" class="voice-bar" style="display:none"><span class="voice-dot"></span><span class="dm-voice-status">Aufnahme...</span><span class="dm-voice-timer">0:00</span><div class="voice-bar-actions"><button id="dmVoiceCancel" type="button" class="voice-cancel">Abbrechen</button><button id="dmVoiceSend" type="button" class="voice-send">Senden</button></div></div><form id="dmForm" class="chat-form"><div class="composer"><button id="dmAttachBtn" type="button" class="composer-btn attach-btn" title="Datei hochladen" aria-label="Datei hochladen"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.00098C6.486 2.00098 2 6.48698 2 12.001C2 17.515 6.486 22.001 12 22.001C17.514 22.001 22 17.515 22 12.001C22 6.48698 17.514 2.00098 12 2.00098ZM17 13.001H13V17.001H11V13.001H7V11.001H11V7.00098H13V11.001H17V13.001Z"/></svg></button><input id="dmFileInput" type="file" accept="image/*,.gif,.webp,.png,.jpg,.jpeg" style="display:none"><textarea id="dmInput" rows="1" autocomplete="off" placeholder="Nachricht senden..." maxlength="500"></textarea><div class="composer-right"><button id="dmEmojiBtn" type="button" class="composer-btn emoji-btn" title="Emoji" aria-label="Emoji"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2C6.486 2 2 6.486 2 12s4.486 10 10 10 10-4.486 10-10S17.514 2 12 2zm0 18c-4.411 0-8-3.589-8-8s3.589-8 8-8 8 3.589 8 8-3.589 8-8 8z"/><circle cx="8.5" cy="10.5" r="1.5"/><circle cx="15.5" cy="10.5" r="1.5"/><path d="M12 18c2.28 0 4.22-1.66 5-4H7c.78 2.34 2.72 4 5 4z"/></svg></button><button id="dmMicBtn" type="button" class="composer-btn mic-btn" title="Sprachnachricht" aria-label="Sprachnachricht"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3Z"/><path d="M19 11v1a7 7 0 0 1-14 0v-1h2v1a5 5 0 1 0 10 0v-1h2Z"/><path d="M11 19.95V22H8v2h8v-2h-3v-2.05A7.002 7.002 0 0 0 19 13v-1h-2v1a5 5 0 0 1-10 0v-1H5v1a7.002 7.002 0 0 0 6 6.95Z"/></svg></button><button type="submit" class="composer-btn send-btn" title="Senden" aria-label="Senden"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M2 21l21-9L2 3v7l15 2-15 2v7z"/></svg></button></div></div></form>
    </div>
   </div>
  </div>
- <div id="msgMenu" class="msg-menu" style="display:none"></div>
- <div id="emojiPicker" class="emoji-picker" style="display:none"><input id="emojiSearch" placeholder="Emoji suchen..." autocomplete="off"><div id="emojiGrid" class="emoji-grid"></div></div>
+   <div class="chat-userbar" id="chatUserBar">
+    <div class="chat-userbar-left" id="chatUserBarProfile" role="button" tabindex="0" title="Profil öffnen">
+      <div class="chat-userbar-av" id="chatUserBarAv"><span id="chatUserBarAvTxt">?</span><span class="status-dot st-online" id="chatUserBarDot"></span></div>
+      <div class="chat-userbar-meta">
+        <div class="chat-userbar-name" id="chatUserBarName">Nicht angemeldet</div>
+        <div class="chat-userbar-sub" id="chatUserBarSub">Offline</div>
+      </div>
+    </div>
+    <div class="chat-userbar-actions">
+      <button type="button" class="chat-userbar-btn" id="chatUserBarStatus" title="Status wechseln" aria-label="Status wechseln"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg></button>
+      <button type="button" class="chat-userbar-btn" id="chatUserBarSettings" title="Einstellungen" aria-label="Einstellungen"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1 1 0 0 0 .2 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1 1 0 0 0-1.8.2 1 1 0 0 0-.2.6V21a2 2 0 0 1-4 0v-.1a1 1 0 0 0-1.8-.2 1 1 0 0 0-1.8-.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1 1 0 0 0-.2-1.8 1 1 0 0 0-.6-.2H3a2 2 0 0 1 0-4h.1a1 1 0 0 0 .2-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1 1 0 0 0 1.8-.2 1 1 0 0 0 .2-.6V3a2 2 0 0 1 4 0v.1a1 1 0 0 0 1.8.2 1 1 0 0 0 1.8.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1 1 0 0 0 .2 1.8 1 1 0 0 0 .6.2H21a2 2 0 0 1 0 4h-.1a1 1 0 0 0-.6.2z"/></svg></button>
+    </div>
+  </div>
+<div id="msgMenu" class="msg-menu" style="display:none"></div>
+ <div id="emojiPicker" class="emoji-picker" style="display:none"><div class="emoji-picker-head"><input id="emojiSearch" placeholder="Emoji suchen" autocomplete="off"></div><div id="emojiGrid" class="emoji-grid"></div></div>
+  <div id="userPopover" class="user-popover" style="display:none" aria-hidden="true"></div>
 </dialog>
 <dialog id="dlgSettings" class="panel" aria-label="Einstellungen">
- <div class="panel-head"><h3>Settings</h3><button onclick="dlgSettings.close()">Schließen</button></div>
+ <div class="panel-head"><h3>Einstellungen</h3><button onclick="dlgSettings.close()">Schließen</button></div>
  <div class="panel-body" id="settingsBox"></div>
 </dialog>
 <dialog id="dlgUser" class="panel">
  <div class="panel-head"><h3>Profil</h3><button onclick="dlgUser.close()">Schließen</button></div>
  <div class="panel-body" id="userViewBox">Lade...</div>
 </dialog>
-<div class="con" id="con">
+<div id="callOverlay" class="call-overlay" style="display:none" aria-live="polite">
+ <div class="call-card" id="callCard">
+  <div class="call-card-bg"></div>
+  <div class="call-avatar-wrap"><div class="call-avatar-ring"></div><div class="call-avatar" id="callAvatar"></div></div>
+  <div class="call-name" id="callName">Anruf</div>
+  <div class="call-sub" id="callSub">Sprachanruf</div>
+  <div class="call-status" id="callStatus">Verbindet...</div>
+  <div class="call-actions" id="callActions"></div>
+ </div>
+</div>
+<div id="callBar" class="call-bar" style="display:none">
+ <div class="call-bar-left">
+  <div class="call-bar-status"><span class="call-bar-dot"></span><span id="callBarStatusText">Sprachverbindung</span></div>
+  <div class="call-bar-meta"><span id="callBarName">Anruf</span> <span class="call-bar-sep">•</span> <span id="callBarTime">00:00</span></div>
+ </div>
+ <div class="call-bar-actions">
+  <button id="callMuteBtn" type="button" class="call-ctrl" title="Stummschalten" aria-label="Stummschalten"><svg viewBox="0 0 24 24" fill="currentColor" width="20" height="20"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3Z"/><path d="M19 11v1a7 7 0 0 1-14 0v-1h2v1a5 5 0 1 0 10 0v-1h2Z"/><path d="M11 19.95V22H8v2h8v-2h-3v-2.05A7.002 7.002 0 0 0 19 13v-1h-2v1a5 5 0 0 1-10 0v-1H5v1a7.002 7.002 0 0 0 6 6.95Z"/></svg></button>
+  <button id="callDeafenBtn" type="button" class="call-ctrl" title="Ton deaktivieren" aria-label="Ton deaktivieren"><svg viewBox="0 0 24 24" fill="currentColor" width="20" height="20"><path d="M12 1a9 9 0 0 0-9 9v5a3 3 0 0 0 3 3h1a2 2 0 0 0 2-2v-4a2 2 0 0 0-2-2H5a7 7 0 1 1 14 0h-2a2 2 0 0 0-2 2v4a2 2 0 0 0 2 2h1a3 3 0 0 0 3-3v-5a9 9 0 0 0-9-9Z"/></svg></button>
+  <button id="callHangupBtn" type="button" class="call-ctrl call-hangup" title="Trennen" aria-label="Trennen"><svg viewBox="0 0 24 24" fill="currentColor" width="20" height="20"><path d="M21 15.46l-5.27-.61-2.52 2.52a15.045 15.045 0 0 1-6.59-6.59l2.53-2.53L8.54 3H3.03C2.45 13.18 10.82 21.55 21 20.97v-5.51z"/></svg></button>
+ </div>
+</div>
+<audio id="callRemoteAudio" autoplay playsinline></audio>
+<div class="con" id="con" aria-hidden="true" inert>
  <div class="head">
   <div>
    <div class="title">Admin Panel</div>
@@ -155,7 +200,12 @@
   </div>
   <button class="close" id="bConClose">Schließen</button>
  </div>
- <div class="section">
+   <div class="section" id="adminLockSection">
+   <h3>Admin freischalten</h3>
+   <form id="adminUnlockForm" class="row" style="gap:8px" onsubmit="event.preventDefault();"><input id="adminPw" type="password" autocomplete="off" spellcheck="false" placeholder="Admin-Passwort…" style="flex:1"><button id="bAdminUnlock" type="submit">OK</button></form>
+   <div class="muted" style="font-size:12px;margin-top:8px">Mit lokalem Admin-Passwort oder <code>/login &lt;passwort&gt;</code> in der Konsole freischalten.</div>
+  </div>
+<div class="section">
   <h3>Konsole</h3>
   <div class="log" id="log"></div>
   <div class="row" style="margin-top:10px"><span class="prompt">&gt;</span><input id="cin" autocomplete="off" spellcheck="false" placeholder="Befehl eingeben… (/help)"></div>
@@ -181,6 +231,6 @@
 <dialog id="uiModal" class="ui-modal"><div class="ui-modal-card"><div id="uiModalMsg" class="ui-modal-msg"></div><div class="ui-modal-actions"><button id="uiModalCancel" type="button">Abbrechen</button><button id="uiModalOk" type="button">OK</button></div></div></dialog>
 <dialog id="imgViewer" class="img-viewer"><img id="imgViewerImg" alt="Bild" draggable="false"></dialog>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="script.js?v=6" defer></script>
+<script src="script.js?v=83" defer></script>
 </body>
 </html>

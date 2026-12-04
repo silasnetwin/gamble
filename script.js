@@ -163,7 +163,10 @@ function tweenNum(key,el,to,dur=500){
 }
 function ui(){$("bet").textContent=fmt(bet());$("fsl").textContent=inFs?"Freispiele \u00fcbrig":"Einsatz";$("betv").textContent=inFs?fsLeft:fmt(bet());
  tweenNum('bal',$("bal"),S.balance,450); tweenNum('last',$("last"),lastWin,450);
- $("bAuto").classList.toggle("on",auto);$("bTurbo").classList.toggle("on",turbo);$("bSpin").textContent=busy?"STOPP":"SPIN";["bm","bp","bMax"].forEach(i=>$(i).disabled=busy||inFs);
+ const _bAuto=$("bAuto"), _bTurbo=$("bTurbo");
+ _bAuto.classList.toggle("on",auto); _bAuto.textContent=auto?"Auto: AN":"Auto"; _bAuto.setAttribute("aria-pressed", auto?"true":"false");
+ _bTurbo.classList.toggle("on",turbo); _bTurbo.textContent=turbo?"Turbo: AN":"Turbo"; _bTurbo.setAttribute("aria-pressed", turbo?"true":"false");
+ $("bSpin").textContent=busy?"STOPP":"SPIN";["bm","bp","bMax"].forEach(i=>$(i).disabled=busy||inFs);
  const need=xpNeed(S.level);$("lvlLbl").textContent="Level "+S.level;$("xpTxt").textContent=fmt(S.xp)+" / "+fmt(need)+" XP";$("xpFill").style.width=Math.min(100,100*S.xp/need)+"%";
  const claimed=S.daily===new Date().toDateString();$("bBonus").textContent=claimed?"Bonus \u2713":"Bonus";$("bBonus").disabled=claimed;
   if(typeof conSync==="function")conSync()}
@@ -570,8 +573,10 @@ async function refreshAuth(){
   renderAuth(); renderProfile(); updateGate();
   if(currentUser) { subscribeChat(); loadBoard(); loadChat(); }
 }
-function authForm(prefix){return `<div class="row2"><div class="field"><label>E-Mail</label><input id="${prefix}Email" type="email" placeholder="du@example.com"></div><div class="field"><label>Passwort</label><input id="${prefix}Pass" type="password" placeholder="Passwort"></div></div><label class="pill" style="margin:0 0 12px;display:inline-flex;gap:8px;align-items:center"><input type="checkbox" id="${prefix}Remember" ${rememberMe?"checked":""}> Angemeldet bleiben</label><div style="display:flex;gap:8px;flex-wrap:wrap"><button id="${prefix}Login">Login</button><button id="${prefix}Register">Registrieren</button></div><p class="muted" style="margin-top:10px">Melde dich mit deiner E-Mail an, um deinen Fortschritt zu speichern.</p>`}
-function wireAuth(prefix){const l=$(prefix+"Login"),r=$(prefix+"Register");if(l)l.onclick=()=>login(prefix);if(r)r.onclick=()=>register(prefix)}
+function authForm(prefix){return `<form id="${prefix}AuthForm" class="auth-form" novalidate><div class="row2"><div class="field"><label for="${prefix}Email">E-Mail</label><input id="${prefix}Email" name="email" type="email" autocomplete="email" placeholder="du@example.com"></div><div class="field"><label for="${prefix}Pass">Passwort</label><input id="${prefix}Pass" name="password" type="password" autocomplete="current-password" placeholder="Passwort"></div></div><label class="pill" style="margin:0 0 12px;display:inline-flex;gap:8px;align-items:center"><input type="checkbox" id="${prefix}Remember" ${rememberMe?"checked":""}> Angemeldet bleiben</label><div style="display:flex;gap:8px;flex-wrap:wrap"><button id="${prefix}Login" type="submit">Login</button><button id="${prefix}Register" type="button">Registrieren</button></div><p class="muted" style="margin-top:10px">Melde dich mit deiner E-Mail an, um deinen Fortschritt zu speichern.</p></form>`}
+
+function wireAuth(prefix){const f=$(prefix+"AuthForm"),r=$(prefix+"Register");if(f)f.onsubmit=(e)=>{e.preventDefault();login(prefix);};if(r)r.onclick=()=>register(prefix);}
+
 function renderAuth(){
   const boxes=["authBox","gateAuthBox"].map(id=>$(id)).filter(Boolean);
   for(const box of boxes){
@@ -760,6 +765,8 @@ function renderProfile(){
       </div>
       <div class="profile-name ${fxClass}">${esc(profile.display_name||profile.username||"Player")}</div>
       <div class="profile-sub">@${esc(profile.username||"player")} · ${esc(levelTitle(S.level))} · Level ${S.level}</div>
+
+      <div class="profile-sub" style="opacity:.75;font-size:12px">ID: <span id="pUid"></span> <button id="pCopyUid" type="button" class="profile-action-btn" style="padding:2px 8px;font-size:11px;margin-left:6px">Kopieren</button></div>
       ${profile.bio?`<div class="profile-bio">${esc(profile.bio)}</div>`:""}
       <div class="badge-line"><span class="pill">XP ${fmtNum(S.xp)}</span><span class="pill">${S.daily===new Date().toDateString()?"Tagesbonus geholt":"Tagesbonus verfügbar"}</span><span class="pill">${profile.is_public?"Öffentlich":"Privat"}</span></div>
       <div class="stat-grid">
@@ -808,8 +815,9 @@ function renderProfile(){
       <button id="pSave" class="btn-primary">Speichern</button>
     </div>
   </div>`;
-  $("pSave").onclick=saveProfile;
+  $("pSave").onclick=saveProfile;
   $("pShare").onclick=copyProfileLink;
+  const _pCopyUid=$("pCopyUid"); if(_pCopyUid) _pCopyUid.onclick=async()=>{ const uid=String(profile?.public_uid||profile?.id||""); if(!uid) return; try{ await navigator.clipboard.writeText(uid); msg("ID kopiert: "+uid); }catch{ prompt("ID kopieren:", uid); } };
   const pBgR=$("pBgRemove"); if(pBgR) pBgR.onclick=()=>{ setProfileBg(''); applyProfileBg(); SND.click(); }; 
   $("pAccentReset")?.addEventListener('click', ()=>{ S.profileAccent=''; applyProfileCustomization(); const a=$("pAccent"); if(a) a.value='#d4af37'; const defBan=defaultBannerColor(profile?.id||currentUser?.id||profile?.username); const b=$("pBannerColor"); if(b && !S.profileBannerColor) b.value=defBan; const ban=document.querySelector('#profileBox .profile-banner'); if(ban && !profile?.banner_url){ ban.style.backgroundImage='none'; ban.style.backgroundColor=S.profileBannerColor||defBan; } save(); SND.click(); });
   $("pAccent")?.addEventListener('input', e=>{ S.profileAccent=e.target.value; applyProfileCustomization(); const defBan=defaultBannerColor(profile?.id||currentUser?.id||profile?.username); const b=$("pBannerColor"); if(b && !S.profileBannerColor) b.value=defBan; const ban=document.querySelector('#profileBox .profile-banner'); if(ban && !profile?.banner_url){ ban.style.backgroundImage='none'; ban.style.backgroundColor=S.profileBannerColor||defBan; } save(); });
