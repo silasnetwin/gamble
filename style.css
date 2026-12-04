@@ -2584,3 +2584,143 @@ body[data-profile-card="outline"] .profile-card,body[data-profile-card="outline"
 #profileBox.has-custom-bg::before,.profile-card.has-custom-bg::before,.user-popover.has-custom-bg::before{background:linear-gradient(180deg,rgba(10,10,14,calc(var(--profile-bg-dim)*.75)),rgba(10,10,14,calc(var(--profile-bg-dim) + .18)))}
 .user-popover .up-banner{background-image:linear-gradient(135deg,color-mix(in srgb,var(--profile-accent) 35%, #1a1a1f),rgba(255,255,255,.03) 45%,rgba(120,120,140,.12))}
 .profile-banner-fallback{background:linear-gradient(135deg,color-mix(in srgb,var(--profile-accent) 28%, transparent),transparent 55%),linear-gradient(180deg,rgba(255,255,255,.04),transparent)}
+
+/* Anti-AI-slop visual pass */
+body.design-new{
+  --bg:#0f1012;
+  --text:#f5f5f5;
+  --muted:#a3a3a3;
+  --gold:#d6b25e;
+  --gold2:#f0d78a;
+  --card:rgba(255,255,255,.04);
+  --card2:rgba(255,255,255,.06);
+  --radius:14px;
+  --radius-sm:10px;
+  background:
+    linear-gradient(180deg,#121316 0%, #0f1012 100%) !important;
+  color:var(--text);
+}
+body.design-new::before{display:none !important;}
+body.design-new .app{max-width:1160px}
+body.design-new .top{
+  background:rgba(20,21,24,.88) !important;
+  border:1px solid rgba(255,255,255,.08) !important;
+  box-shadow:none !important;
+  border-radius:18px !important;
+  backdrop-filter:blur(10px);
+}
+body.design-new .logo{
+  width:44px;height:44px;border-radius:12px;
+  background:#1a1b1f !important;
+  border:1px solid rgba(255,255,255,.08) !important;
+  box-shadow:none !important;
+  color:#f0d78a;
+}
+body.design-new .logo::after, body.design-new .logo::before{display:none !important}
+body.design-new h1{font-size:24px;letter-spacing:-.02em}
+body.design-new .sub{color:#9a9a9a}
+body.design-new .panel,
+body.design-new .auth-gate .card,
+body.design-new dialog,
+body.design-new .con{
+  background:#16171a !important;
+  border:1px solid rgba(255,255,255,.08) !important;
+  box-shadow:0 10px 30px rgba(0,0,0,.28) !important;
+}
+body.design-new .stat{
+  background:rgba(255,255,255,.03) !important;
+  border:1px solid rgba(255,255,255,.07) !important;
+  box-shadow:none !important;
+  border-radius:14px !important;
+}
+body.design-new .stat:hover{transform:none !important; box-shadow:none !important}
+body.design-new .stat b{color:#f3f3f3}
+body.design-new .stage, body.design-new .side, body.design-new .modal{
+  background:transparent !important;
+}
+body.design-new .reels{
+  background:#131417 !important;
+  border:1px solid rgba(255,255,255,.08) !important;
+  box-shadow:none !important;
+  border-radius:18px !important;
+}
+body.design-new .reel{
+  background:#101113 !important;
+  border:1px solid rgba(255,255,255,.07) !important;
+  box-shadow:none !important;
+  border-radius:14px !important;
+}
+body.design-new button,
+body.design-new .icon-btn,
+body.design-new .small-btn,
+body.design-new .profile-action-btn{
+  border-radius:10px !important;
+  box-shadow:none !important;
+}
+body.design-new button{
+  background:#1d1f23 !important;
+  border:1px solid rgba(255,255,255,.1) !important;
+  color:#f2f2f2 !important;
+}
+body.design-new button:hover{
+  background:#24262b !important;
+  transform:none !important;
+  box-shadow:none !important;
+}
+body.design-new button.primary,
+body.design-new .btn-primary,
+body.design-new #spinBtn{
+  background:#e7c76a !important;
+  color:#141414 !important;
+  border-color:#e7c76a !important;
+  font-weight:700 !important;
+}
+body.design-new button.primary:hover,
+body.design-new .btn-primary:hover,
+body.design-new #spinBtn:hover{background:#f0d37e !important}
+body.design-new .pill, body.design-new .pill-btn{
+  background:rgba(255,255,255,.03) !important;
+  border:1px solid rgba(255,255,255,.08) !important;
+  box-shadow:none !important;
+  color:#d8d8d8 !important;
+}
+body.design-new .pay, body.design-new .card, body.design-new .shop-item, body.design-new .profile-card, body.design-new .profile-editor, body.design-new .set-section, body.design-new .lb-row, body.design-new .lb-pod{
+  box-shadow:none !important;
+}
+body.design-new .shop-item{
+  background:#16171a !important;
+  border:1px solid rgba(255,255,255,.08) !important;
+  border-radius:16px !important;
+}
+body.design-new .shop-item:hover{transform:none !important; border-color:rgba(255,255,255,.16) !important}
+body.design-new .shop-top{background:transparent !important}
+body.design-new .shop-icon-wrap{background:#1c1d21 !important; border:1px solid rgba(255,255,255,.08) !important}
+body.design-new .lb-pod-1{box-shadow:none !important}
+body.design-new .chat-log, body.design-new #dlgChat .dlg{background:#16171a !important}
+body.design-new .chat-msg:hover{background:rgba(255,255,255,.03) !important}
+body.design-new .msg-hover-bar{box-shadow:none !important}
+body.design-new .composer,
+body.design-new .chat-form .composer{
+  background:#1b1d21 !important;
+  border:1px solid rgba(255,255,255,.08) !important;
+  box-shadow:none !important;
+}
+body.design-new input, body.design-new select, body.design-new textarea{
+  background:#141518 !important;
+  border:1px solid rgba(255,255,255,.1) !important;
+  color:#f2f2f2 !important;
+  box-shadow:none !important;
+}
+body.design-new input:focus, body.design-new select:focus, body.design-new textarea:focus{
+  border-color:rgba(214,178,94,.55) !important;
+  outline:none !important;
+}
+body.design-new .mention{background:rgba(214,178,94,.12) !important; color:#f0d78a !important}
+body.design-new .new-sep span{color:#e7c76a !important}
+body.design-new .date-sep span{background:#16171a !important; color:#9a9a9a !important}
+body.design-new .user-popover{background:#17181b !important; border:1px solid rgba(255,255,255,.08) !important; box-shadow:0 16px 40px rgba(0,0,0,.35) !important}
+body.design-new .modal-head h3, body.design-new .panel-head h3, body.design-new .chat-head h2{letter-spacing:-.01em}
+body.design-new .win-banner, body.design-new .big, body.design-new .fs-banner{box-shadow:none !important}
+@media (max-width:700px){
+  body.design-new .top{border-radius:16px !important}
+}
