@@ -1207,9 +1207,23 @@ dialog::backdrop{background:var(--color-overlay,#000a)}
 #info p{margin:12px 0 0;color:#a1a1aa}
 #info>button{margin-top:14px}
 table{width:100%;border-collapse:collapse}td,th{padding:8px 6px;text-align:left;border-bottom:1px solid var(--color-border,#2a2a33);vertical-align:middle}
-#pt th{color:#a1a1aa;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.03em}
+#pt th{color:#a1a1aa;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.03em;padding:10px 10px;text-align:center}
+#pt th:first-child,#pt td:first-child{text-align:left}
+#pt td{padding:10px 10px;text-align:center;font-variant-numeric:tabular-nums}
 #pt td:first-child{font-weight:600;white-space:nowrap}
-#pt svg{width:22px;height:22px;vertical-align:middle;margin-right:8px;display:inline-block}
+#pt svg{width:24px;height:24px;vertical-align:middle;margin-right:8px;display:inline-block}
+#pt .pt-sym{display:flex;align-items:center;gap:8px}
+#pt .pt-sym span{display:inline-block}
+#pt .pt-best{color:#f5d76e;font-weight:800}
+#pt .pt-dash{color:#666}
+#pt .pt-special td{background:rgba(232,185,35,.04)}
+#pt .pt-note{color:#cfc6b0;text-align:left !important;font-size:13px}
+.paytable-head h3{margin:0;font-size:24px}
+.paytable-notes{display:grid;gap:8px;margin-top:14px}
+.paytable-note{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.06)}
+.paytable-note b{min-width:64px;color:#f5d76e;font-size:13px}
+.paytable-note span{color:#cfc6b0;font-size:13px;line-height:1.45}
+#info{max-width:min(620px,calc(100% - 32px))}
 .big{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:radial-gradient(ellipse at center,rgba(232,185,35,.12),rgba(0,0,0,.88) 60%,rgba(0,0,0,.94));z-index:50;text-align:center;overflow:hidden}
 .big.show{display:flex}
 #coinFx{position:fixed;left:0;top:0;width:1px;height:1px;pointer-events:none;opacity:0}

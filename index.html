@@ -18,7 +18,7 @@
 <meta name="twitter:image" content="og-image.svg">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="favicon.svg">
-<link rel="stylesheet" href="style.css?v=51">
+<link rel="stylesheet" href="style.css?v=52">
 </head>
 <body data-astryx-theme="neutral" class="design-new" style="overflow:hidden">
 <div id="authGate" class="auth-gate show">
@@ -68,7 +68,7 @@
 </div>
 <canvas id="coinFx" aria-hidden="true"></canvas>
 <div class="big" id="big"><canvas id="fx"></canvas><div class="big-inner"><div class="big-badge" id="bigB">GEWINN</div><h2 id="bigT">BIG WIN</h2><p id="bigA">0</p><div class="big-mult" id="bigM">x0,0 Einsatz</div><div class="big-actions"><button id="bShareWin">Gewinn teilen</button><!-- <button id="bSaveRound">Runde speichern</button> --></div><small>SPACE / Klick zum Fortfahren</small></div></div>
-<dialog id="info"><h3>Paytable (× Linieneinsatz)</h3><table id="pt"></table><p><small>10 Gewinnlinien, Wild ersetzt alles außer Scatter. 3+ Scatter: Gewinn × Gesamteinsatz und 10/15/25 Free Spins mit 2× Gewinn.</small></p><button onclick="info.close()">Schließen</button></dialog>
+<dialog id="info"><div class="paytable-head"><h3>Paytable</h3><p class="muted" style="margin:4px 0 0">Auszahlungen als Multiplikator auf deinen Linieneinsatz</p></div><table id="pt"></table><div class="paytable-notes"><div class="paytable-note"><b>Wild</b><span>Ersetzt alle Symbole außer Scatter.</span></div><div class="paytable-note"><b>Scatter</b><span>3+ irgendwo = Auszahlung × Gesamteinsatz + Freispiele (10/15/25) mit 2× auf Gewinne.</span></div><div class="paytable-note"><b>Linien</b><span>10 feste Gewinnlinien, Auszahlung von links nach rechts.</span></div></div><button onclick="info.close()">Schließen</button></dialog>
 <dialog id="dlgProfile" class="panel" aria-label="Profil">
  <div class="panel-head"><h3>Profil</h3><button onclick="dlgProfile.close()">Schließen</button></div>
  <div id="authBox" class="panel-body"></div>
@@ -215,6 +215,6 @@
 <dialog id="uiModal" class="ui-modal"><div class="ui-modal-card"><div id="uiModalMsg" class="ui-modal-msg"></div><div class="ui-modal-actions"><button id="uiModalCancel" type="button">Abbrechen</button><button id="uiModalOk" type="button">OK</button></div></div></dialog>
 <dialog id="imgViewer" class="img-viewer"><img id="imgViewerImg" alt="Bild" draggable="false"></dialog>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="script.js?v=51" defer></script>
+<script src="script.js?v=52" defer></script>
 </body>
 </html>

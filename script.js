@@ -186,13 +186,14 @@ function showWinBanner(amount,m,tier){
   const el=document.createElement('div');
   el.id='winBanner';
   el.className='win-banner win-banner-'+tier;
-  const label=tier==='great'?'GROSSER GEWINN':tier==='good'?'STARKER GEWINN':tier==='nice'?'SCHÖNER GEWINN':'GEWINN';
-  const multTxt='x'+(amount/Math.max(1,bet())).toLocaleString('de-DE',{minimumFractionDigits:1,maximumFractionDigits:1});
+  const label=tier==='great'?'GROSSER GEWINN!':tier==='good'?'STARKER GEWINN!':tier==='nice'?'SCHÖNER GEWINN!':'GEWINN!';
+  const multTxt=(m||amount/Math.max(1,bet())).toLocaleString('de-DE',{minimumFractionDigits:1,maximumFractionDigits:1})+'x';
   el.innerHTML=`<div class="win-banner-inner"><div class="win-banner-label">${label}</div><div class="win-banner-amt">+${fmt(amount)}</div><div class="win-banner-mult">${multTxt} Einsatz</div></div>`;
   document.body.appendChild(el);
   requestAnimationFrame(()=>el.classList.add('show'));
-  const dur=tier==='great'?2200:tier==='good'?1700:tier==='nice'?1300:1000;
-  _winBannerT=setTimeout(()=>{ el.classList.remove('show'); el.classList.add('hide'); setTimeout(()=>el.remove(),350); }, turbo||auto||inFs?Math.min(dur,900):dur);
+  const dur=tier==='great'?3200:tier==='good'?2600:tier==='nice'?2000:1600;
+  const cap = (turbo||inFs) ? Math.max(1400, Math.min(dur, 1800)) : (auto ? Math.max(1600, Math.min(dur, 2200)) : dur);
+  _winBannerT=setTimeout(()=>{ el.classList.remove('show'); el.classList.add('hide'); setTimeout(()=>el.remove(),350); }, cap);
 }
 function pulseWinStats(){
   if(S.settings.design==="classic" || !S.settings.animations) return;
@@ -227,12 +228,13 @@ async function spin(){if(!currentUser){updateGate();return}if(busy){skip=true;re
      showWinBanner(total,m,winTier);
      if(S.settings.animations){ FX.fountain(cells,Math.max(m,3)); if(m>=5) SND.coin(); }
      pulseWinStats();
-     await sleep(turbo||auto||inFs?(m>=5?900:550):(m>=10?1800:m>=5?1400:m>=2?1000:750));
+     const winPause = (turbo||inFs) ? (m>=10?1500:m>=5?1300:1100) : (auto ? (m>=10?1900:m>=5?1600:m>=2?1300:1100) : (m>=10?2400:m>=5?1900:m>=2?1400:1100));
+     await sleep(winPause);
    }
  }
  if(res.scatter){if(!inFs){inFs=true;fsTotal=0}fsLeft+=res.scatter.fs;say(res.scatter.fs+" Freispiele! (Gewinne x"+FSM+")");SND.big();await sleep(1800)}
  if(inFs&&fsLeft===0){inFs=false;say(`Freispiele beendet – Gesamtgewinn: ${fmt(fsTotal)}`);if(fsTotal>0)await bigShow(fsTotal,"GESAMTGEWINN",fsTotal/b)}
- save();busy=false;ui();mark(null,[]);await sleep(turbo?100:400);if(!conOpen&&((inFs&&fsLeft>0)||auto))spin()};
+ save();busy=false;ui();const _keepMarks = lastWin>0 && !inFs; if(!_keepMarks) mark(null,[]); await sleep(turbo?160:(_keepMarks?520:420)); if(!conOpen&&((inFs&&fsLeft>0)||auto))spin()};
  if(_spinLockHeld){ await run(); return; }
  if(navigator.locks?.request){
   let got=false;
@@ -248,7 +250,11 @@ const tAuto=()=>{auto=!auto;ui();if(auto&&!busy)spin()},tTurbo=()=>{turbo=!turbo
 $("bAuto").onclick=tAuto;$("bTurbo").onclick=tTurbo;$("bSnd").onclick=tSnd;
 const info=$("info");$("bInfo").onclick=()=>info.showModal();$("bBonus").onclick=()=>{dailyBonus()};
 const icon=s=>{const map={}; return ICON[s].replace(/\bg([A-Z][a-z][A-Za-z0-9]*)\b/g,m=>map[m]||(map[m]=m+Math.random().toString(36).slice(2,6)));};
-$("pt").innerHTML="<tr><th>Symbol</th><th>2×</th><th>3×</th><th>4×</th><th>5×</th></tr>"+SYMS.filter(s=>PAY[s]).reverse().map(s=>`<tr><td>${icon(s)} ${NAME[s]}</td>${[2,3,4,5].map(n=>`<td>${PAY[s][n]||"–"}</td>`).join("")}</tr>`).join("")+`<tr><td>${icon("scatter")} Scatter</td><td>–</td><td>${SPAY[3]}×</td><td>${SPAY[4]}×</td><td>${SPAY[5]}×</td></tr>`;
+$("pt").innerHTML=`<thead><tr><th>Symbol</th><th>2×</th><th>3×</th><th>4×</th><th>5×</th></tr></thead><tbody>`+
+  SYMS.filter(s=>PAY[s]).slice().reverse().map(s=>`<tr><td><div class="pt-sym">${icon(s)} <span>${NAME[s]}</span></div></td>${[2,3,4,5].map(n=>{const v=PAY[s][n]; return `<td class="${n===5&&v?'pt-best':''}">${v?('x'+v):'<span class="pt-dash">–</span>'}</td>`;}).join("")}</tr>`).join("")+
+  `<tr class="pt-special"><td><div class="pt-sym">${icon("scatter")} <span>Scatter</span></div></td><td><span class="pt-dash">–</span></td><td>x${SPAY[3]}</td><td>x${SPAY[4]}</td><td class="pt-best">x${SPAY[5]}</td></tr>`+
+  `<tr class="pt-special"><td><div class="pt-sym">${icon("wild")} <span>Wild</span></div></td><td colspan="4" class="pt-note">Ersetzt alle außer Scatter</td></tr>`+
+  `</tbody>`;
 // ---- Admin-Konsole ----
 let conOpen=false;const con=$("con"),cin=$("cin"),logEl=$("log"),hist=[];let hi=0;
 const clog=(t,type="info")=>{const d=document.createElement("div");d.className="l "+type;d.textContent=t;logEl.appendChild(d);while(logEl.childNodes.length>250)logEl.firstChild.remove();logEl.scrollTop=1e9};
