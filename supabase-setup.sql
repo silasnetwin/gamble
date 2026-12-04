@@ -296,11 +296,11 @@ begin
   if p_level is null or p_level < 1 or p_level > 9999 then raise exception 'invalid_level'; end if;
   if p_xp is null or p_xp < 0 or p_xp > 9000000000000000 then raise exception 'invalid_xp'; end if;
   if p_balance is null or p_balance < 0 or p_balance > 9000000000000000 then raise exception 'invalid_balance'; end if;
-  if p_invested is null or p_invested < 0 then raise exception 'invalid_invested'; end if;
-  if p_revenue is null or p_revenue < 0 then raise exception 'invalid_revenue'; end if;
-  if p_best_win is null or p_best_win < 0 then raise exception 'invalid_best_win'; end if;
-  if p_spins is null or p_spins < 0 then raise exception 'invalid_spins'; end if;
-  if p_playtime_ms is null or p_playtime_ms < 0 then raise exception 'invalid_playtime_ms'; end if;
+  if p_invested is null or p_invested < 0 or p_invested > 9000000000000000 then raise exception 'invalid_invested'; end if;
+  if p_revenue is null or p_revenue < 0 or p_revenue > 9000000000000000 then raise exception 'invalid_revenue'; end if;
+  if p_best_win is null or p_best_win < 0 or p_best_win > 9000000000000000 then raise exception 'invalid_best_win'; end if;
+  if p_spins is null or p_spins < 0 or p_spins > 9000000000000 then raise exception 'invalid_spins'; end if;
+  if p_playtime_ms is null or p_playtime_ms < 0 or p_playtime_ms > 9000000000000000 then raise exception 'invalid_playtime_ms'; end if;
 
   select * into cur from public.profiles where id = uid for update;
   if not found then

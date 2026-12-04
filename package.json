@@ -1,0 +1,24 @@
+{
+  "name": "casino_schule",
+  "version": "1.0.0",
+  "description": "**Golden Spin** ist ein browserbasierter Spielgeld-Slot (kein Echtgeld, kein Glücksspiel) mit modernem UI, Accounts, Chat und Leaderboard.",
+  "main": "script.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/silasnetwin/gamble.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/silasnetwin/gamble/issues"
+  },
+  "homepage": "https://github.com/silasnetwin/gamble#readme",
+  "devDependencies": {
+    "supabase": "^3.5.0"
+  }
+}

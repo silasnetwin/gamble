@@ -12,3 +12,7 @@ Thumbs.db
 # playground
 .playwright-mcp/
 golden-spin-*.png
+
+node_modules/
+supabase/.temp/
+supabase/.branches/
