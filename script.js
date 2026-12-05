@@ -1771,7 +1771,7 @@ if(_chatInp){
 }
 $("chatForm").addEventListener("submit",e=>{e.preventDefault(); const v=$("chatInput").value.trim(); if(v){ hideChatMention(); sendChat(v,null); } });
 $("bProfile").onclick=async()=>{ $("dlgProfile").showModal(); await refreshAuth(); };
-$("bBoard").onclick=async()=>{ $("dlgBoard").showModal(); if(sbReady()) loadBoard(); };
+$("bBoard").onclick=async()=>{ document.body.style.overflow="hidden"; $("dlgBoard").showModal(); if(sbReady()) loadBoard(); };$("dlgBoard").addEventListener("close",()=>{document.body.style.overflow="";});
 const _ba=$("boardAll"); if(_ba) _ba.onclick=()=>{ boardFilter="all"; $("boardAll").classList.add("on"); $("boardFriends").classList.remove("on"); $("boardAll").setAttribute('aria-selected','true'); $("boardFriends").setAttribute('aria-selected','false'); loadBoard(); };
 const _bf=$("boardFriends"); if(_bf) _bf.onclick=()=>{ boardFilter="friends"; $("boardFriends").classList.add("on"); $("boardAll").classList.remove("on"); $("boardFriends").setAttribute('aria-selected','true'); $("boardAll").setAttribute('aria-selected','false'); loadBoard(); };
 function chatBasePath(){

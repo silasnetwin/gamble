@@ -2333,7 +2333,7 @@ body.design-new #bal{
 @keyframes reel-land{0%{transform:translateY(0)}35%{transform:translateY(2px)}70%{transform:translateY(-1px)}100%{transform:translateY(0)}}
 @keyframes reel-land-glow{0%{opacity:0}25%{opacity:1}100%{opacity:0}}
 @media(prefers-reduced-motion:reduce){.reel.spinning::after,.reel.landed,.reel.landed::after{animation:none}.reel.spinning .cell svg{filter:none}}
-.leaderboard-dialog{width:min(820px,calc(100vw - 28px));max-height:min(90dvh,900px);padding:0;overflow:hidden;display:flex;flex-direction:column}
+.leaderboard-dialog{width:min(820px,calc(100vw - 28px));max-height:min(90dvh,900px);padding:0;overflow:hidden;display:flex;flex-direction:column;overscroll-behavior:contain}
 .leaderboard-dialog>.panel-head{padding:16px 22px;border-bottom:1px solid rgba(255,255,255,.07);flex:0 0 auto}
 .leaderboard-intro{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:24px 24px 18px;background:radial-gradient(ellipse at 82% 25%,rgba(201,164,92,.16),transparent 42%),linear-gradient(120deg,rgba(201,164,92,.07),transparent 58%);flex:0 0 auto}
 .leaderboard-eyebrow{font-size:10px;font-weight:800;letter-spacing:.18em;color:#d9bd72}
