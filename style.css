@@ -2344,7 +2344,7 @@ body.design-new #bal{
 .leaderboard-tabs .tab{min-height:36px;padding:8px 16px;border:0;border-radius:8px;background:transparent;color:#a7aab2;font-size:13px;font-weight:700;box-shadow:none}
 .leaderboard-tabs .tab:hover{background:rgba(255,255,255,.06);color:#f4f4f5;transform:none}
 .leaderboard-tabs .tab.on{background:#29251b;color:#f1d78c;box-shadow:inset 0 0 0 1px rgba(201,164,92,.19)}
-#dlgBoard #boardBox{padding:0 24px 24px;overflow-y:auto;flex:1 1 auto;min-height:0}
+#dlgBoard #boardBox{padding:0 24px 24px;overflow-y:auto;overflow-x:hidden;flex:1 1 auto;min-height:0;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
 #dlgBoard .lb-wrap{gap:18px}
 #dlgBoard .lb-podium{align-items:end;gap:10px}
 #dlgBoard .lb-pod{min-width:0;padding:18px 10px 15px;border-radius:16px;background:#18191d;border-color:rgba(255,255,255,.07);box-shadow:none}
