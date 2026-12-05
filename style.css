@@ -2333,18 +2333,18 @@ body.design-new #bal{
 @keyframes reel-land{0%{transform:translateY(0)}35%{transform:translateY(2px)}70%{transform:translateY(-1px)}100%{transform:translateY(0)}}
 @keyframes reel-land-glow{0%{opacity:0}25%{opacity:1}100%{opacity:0}}
 @media(prefers-reduced-motion:reduce){.reel.spinning::after,.reel.landed,.reel.landed::after{animation:none}.reel.spinning .cell svg{filter:none}}
-.leaderboard-dialog{width:min(820px,calc(100vw - 28px));max-height:min(90dvh,900px);padding:0;overflow:hidden;display:flex;flex-direction:column;overscroll-behavior:contain}
-.leaderboard-dialog>.panel-head{padding:16px 22px;border-bottom:1px solid rgba(255,255,255,.07);flex:0 0 auto}
-.leaderboard-intro{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:24px 24px 18px;background:radial-gradient(ellipse at 82% 25%,rgba(201,164,92,.16),transparent 42%),linear-gradient(120deg,rgba(201,164,92,.07),transparent 58%);flex:0 0 auto}
+.leaderboard-dialog{width:min(820px,calc(100vw - 28px));max-height:min(90dvh,900px);padding:0;overflow:hidden;overscroll-behavior:contain}
+.leaderboard-dialog>.panel-head{padding:16px 22px;border-bottom:1px solid rgba(255,255,255,.07)}
+.leaderboard-intro{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:24px 24px 18px;background:radial-gradient(ellipse at 82% 25%,rgba(201,164,92,.16),transparent 42%),linear-gradient(120deg,rgba(201,164,92,.07),transparent 58%)}
 .leaderboard-eyebrow{font-size:10px;font-weight:800;letter-spacing:.18em;color:#d9bd72}
 .leaderboard-intro h2{margin:5px 0 3px;font-size:26px;letter-spacing:-.04em;color:#f6f1e4}
 .leaderboard-intro p{margin:0;color:#a6a4a0;font-size:13px}
 .leaderboard-trophy{width:54px;height:54px;display:grid;place-items:center;border-radius:17px;background:rgba(201,164,92,.12);border:1px solid rgba(201,164,92,.2);font-size:27px}
-.leaderboard-tabs{display:flex;gap:5px;width:max-content;max-width:calc(100% - 32px);margin:0 24px 16px;padding:4px;border:1px solid rgba(255,255,255,.08);border-radius:12px;background:#111216;flex:0 0 auto}
+.leaderboard-tabs{display:flex;gap:5px;width:max-content;max-width:calc(100% - 32px);margin:0 24px 16px;padding:4px;border:1px solid rgba(255,255,255,.08);border-radius:12px;background:#111216}
 .leaderboard-tabs .tab{min-height:36px;padding:8px 16px;border:0;border-radius:8px;background:transparent;color:#a7aab2;font-size:13px;font-weight:700;box-shadow:none}
 .leaderboard-tabs .tab:hover{background:rgba(255,255,255,.06);color:#f4f4f5;transform:none}
 .leaderboard-tabs .tab.on{background:#29251b;color:#f1d78c;box-shadow:inset 0 0 0 1px rgba(201,164,92,.19)}
-#dlgBoard #boardBox{padding:0 24px 24px;overflow-y:auto;overflow-x:hidden;flex:1 1 auto;min-height:0;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+#dlgBoard #boardBox{padding:0 24px 24px;overflow-y:auto;overflow-x:hidden;max-height:calc(min(90dvh,900px) - 240px);-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
 #dlgBoard .lb-wrap{gap:18px}
 #dlgBoard .lb-podium{align-items:end;gap:10px}
 #dlgBoard .lb-pod{min-width:0;padding:18px 10px 15px;border-radius:16px;background:#18191d;border-color:rgba(255,255,255,.07);box-shadow:none}
@@ -2372,7 +2372,7 @@ body.design-new #bal{
   .leaderboard-intro{padding:18px 16px 14px}
   .leaderboard-intro h2{font-size:22px}
   .leaderboard-tabs{margin-left:16px}
-  #dlgBoard #boardBox{padding:0 14px 18px}
+  #dlgBoard #boardBox{padding:0 14px 18px;max-height:calc(min(90dvh,900px) - 260px)}
   #dlgBoard .lb-podium{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
   #dlgBoard .lb-pod,#dlgBoard .lb-pod-1{padding:12px 5px}
   #dlgBoard .lb-pod-av,#dlgBoard .lb-pod-1 .lb-pod-av{width:44px;height:44px;border-radius:14px}
