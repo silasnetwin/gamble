@@ -1,86 +1,96 @@
-# Golden Spin
+# Golden Spin (Casino Schule)
 
-**Golden Spin** ist ein browserbasierter Spielgeld-Slot (kein Echtgeld, kein Glücksspiel) mit modernem UI, Accounts, Chat und Leaderboard.
+A browser-based play-money slot project (**no real money, no gambling payouts**) with a modern UI, accounts, chat, and leaderboard.
 
 **Live:** https://gamble.silasnet.win
 
+## Overview
+
+Golden Spin is a static frontend app backed by Supabase for authentication, profile data, social features, and persistence.
+
 ## Features
 
-- **Slot:** 5 Walzen, 10 Gewinnlinien, Freispiele, Big-Win-Effekte, Turbo/Auto, Schnellstopp, Sound/Animationen
-- **Accounts (Supabase):** Registrierung/Login, Profil-Sync, persistenter Spielstand
-- **Profile:** Avatar/Banner, Bio, Namenseffekte, öffentliche Profilseite (`/@username`), kopierbare Profil-/User-ID
-- **Social:** Global Chat, DMs, Freundschaften, Reaktionen, GIFs, Sprachnachrichten
-- **Leaderboard:** Gesamt & Freunde
-- **Admin:** Admin-Panel (F1) für Konten mit `is_admin = true` in der Datenbank
-- **Mobile:** responsives Layout, Mobile-Menü, Full-Screen-Chat
+- **Slot gameplay:** 5 reels, 10 paylines, free spins, big-win effects, turbo/auto mode, quick stop, sound/animations
+- **Accounts (Supabase):** registration/login, profile sync, persistent game state
+- **Profiles:** avatar/banner, bio, name effects, public profile page (`/@username`), copyable profile/user IDs
+- **Social:** global chat, DMs, friendships, reactions, GIFs, voice messages
+- **Leaderboard:** global and friends views
+- **Admin panel:** available for accounts with `is_admin = true` in the database (press `F1` in-game)
+- **Mobile support:** responsive layout, mobile menu, full-screen chat
 
-## Projektstruktur
+## Tech Stack
+
+- **Frontend:** HTML, CSS, Vanilla JavaScript
+- **Backend services:** Supabase (Auth, Database, Storage, Realtime)
+- **Hosting:** Static hosting (e.g. GitHub Pages / custom domain)
+
+## Project Structure
 
 ```text
 .
-├── index.html            # Haupt-App (Einstieg)
-├── Golden Spin.html      # Kopie von index.html (Kompatibilität/Alter Link)
-├── style.css             # Styles
-├── script.js             # App-Logik
-├── supabase-setup.sql    # Supabase Schema, RLS, Storage, Realtime, Migrationen
-├── 404.html              # Redirect für /@username auf Static Hosts
-├── Chat/index.html       # Redirect zu #chat
-├── assets/               # SVG-Assets
-├── CNAME                 # Custom Domain (GitHub Pages)
-└── .env.example          # Beispiel für lokale Env-Werte
+├── index.html                 # Main app entry
+├── Golden Spin.html           # Compatibility copy of index.html
+├── style.css                  # Styles
+├── script.js                  # App logic
+├── supabase-setup.sql         # Supabase schema, RLS, storage, realtime, migrations
+├── 404.html                   # Redirect for /@username on static hosts
+├── Chat/index.html            # Redirect to #chat
+├── assets/                    # SVG assets
+├── CNAME                      # Custom domain (GitHub Pages)
+└── .env.example               # Example local env values
 ```
 
-## Lokal starten
+## Local Development
 
-Die App als statische Seite über einen lokalen Server starten (nicht per Doppelklick), damit Routing/Module sauber funktionieren:
+Run a local static server (do not open via double-click), so routing/modules work correctly:
 
 ```bash
 python -m http.server 8080
 ```
 
-Dann öffnen: http://localhost:8080/
+Then open: `http://localhost:8080/`
 
-## Supabase einrichten
+## Supabase Setup
 
-1. Supabase-Projekt anlegen.
-2. SQL aus `supabase-setup.sql` im Supabase SQL Editor ausführen.
-3. In `script.js` `SUPABASE_URL` und `SUPABASE_ANON_KEY` prüfen/eintragen.
-4. In Supabase Auth die URL-Konfiguration setzen (Site URL + Redirect URLs), z. B.:
+1. Create a Supabase project
+2. Run the SQL from `supabase-setup.sql` in the Supabase SQL Editor
+3. Check/set `SUPABASE_URL` and `SUPABASE_ANON_KEY` in `script.js`
+4. Configure Supabase Auth URLs (Site URL + Redirect URLs), for example:
    - `http://localhost:8080`
    - `https://gamble.silasnet.win`
 
-> Der Anon Key ist für Frontend-Apps vorgesehen, aber nur zusammen mit korrekt konfigurierten RLS-Policies sicher.
+> The anon key is intended for frontend use, but only safe when RLS policies are configured correctly.
 
-### Bestehende Datenbank aktualisieren
+### Updating an existing database
 
-Wenn das Projekt schon läuft, den aktuellen Inhalt von `supabase-setup.sql` erneut im SQL Editor ausführen. Die Migrationen sind idempotent (u. a. `public_uid`-UUID für bestehende Profile).
+Re-run the current contents of `supabase-setup.sql` in the SQL Editor. The migrations are written to be idempotent.
 
-## Admin-Zugriff
+## Admin Access
 
-Admin ist rollenbasiert in der Datenbank (nicht nur Frontend):
+Admin access is role-based in the database (not frontend-only):
 
 ```sql
 update public.profiles
 set is_admin = true
-where username = 'DEIN_USERNAME';
+where username = 'YOUR_USERNAME';
 ```
 
-Danach im Spiel mit dem Konto einloggen und **F1** drücken.
+Then sign in with that account and press **F1** in-game.
 
 ## Deployment (GitHub Pages)
 
-- Repository nach GitHub pushen
-- GitHub Pages aktivieren: `Settings → Pages → Deploy from branch → main / (root)`
-- Custom Domain in `CNAME` prüfen
-- DNS beim Domain-Provider passend setzen
-- Supabase Auth Redirect URLs für die Domain ergänzen
+- Push the repository to GitHub
+- Enable GitHub Pages: `Settings → Pages → Deploy from branch → main / (root)`
+- Verify `CNAME` for the custom domain
+- Configure DNS at your domain provider
+- Add the production domain to Supabase Auth redirect URLs
 
-## Hinweise
+## Security Notes
 
-- **Nur Spielgeld.** Kein echtes Glücksspiel, keine Echtgeld-Auszahlungen.
-- Frontend-Validierung ist keine echte Sicherheit. Kritische Werte/Aktionen langfristig serverseitig absichern (RLS/RPC/Edge Functions).
-- Keine `service_role` Keys im Frontend verwenden.
+- **Play money only.** No real gambling, no real-money payouts.
+- Frontend validation is not sufficient for critical security guarantees. Use RLS/RPC/Edge Functions for sensitive operations.
+- Never expose a `service_role` key in frontend code.
 
-## Lizenz
+## License
 
-Noch keine Lizenz festgelegt.
+No license file is currently included in this repository. Add a license before public distribution.
