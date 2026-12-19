@@ -4,7 +4,7 @@
   "description": "**Golden Spin** ist ein browserbasierter Spielgeld-Slot (kein Echtgeld, kein Glücksspiel) mit modernem UI, Accounts, Chat und Leaderboard.",
   "main": "script.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "node --check script.js"
   },
   "repository": {
     "type": "git",
